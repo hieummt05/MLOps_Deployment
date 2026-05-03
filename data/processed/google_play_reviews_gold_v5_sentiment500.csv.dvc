@@ -1,0 +1,5 @@
+outs:
+- md5: 9e21a7e4a2f014d2e8bf0772ba62240a
+  size: 5582178
+  hash: md5
+  path: google_play_reviews_gold_v5_sentiment500.csv
