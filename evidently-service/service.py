@@ -33,7 +33,7 @@ SNAPSHOTS_DIR = PROJECT_DIR / "snapshots"
 DATASETS_DIR.mkdir(parents=True, exist_ok=True)
 SNAPSHOTS_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="evidently-collector")
+app = FastAPI(title="evidently-collector v2")
 _buffer: List[Dict[str, Any]] = []
 _lock = Lock()
 
