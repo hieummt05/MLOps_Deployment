@@ -1,0 +1,47 @@
+{
+  "task": "sentiment",
+  "accuracy": 0.8213957759412305,
+  "macro_f1": 0.6674286426843091,
+  "weighted_f1": 0.8370610983581026,
+  "test_size": 2178,
+  "train_size": 8714,
+  "removed_labels": {},
+  "label_counts": {
+    "negative": 5878,
+    "positive": 4474,
+    "neutral": 540
+  },
+  "classification_report": {
+    "negative": {
+      "precision": 0.8979409131602507,
+      "recall": 0.8536170212765958,
+      "f1-score": 0.87521815008726,
+      "support": 1175.0
+    },
+    "neutral": {
+      "precision": 0.20179372197309417,
+      "recall": 0.4166666666666667,
+      "f1-score": 0.2719033232628399,
+      "support": 108.0
+    },
+    "positive": {
+      "precision": 0.8842482100238663,
+      "recall": 0.8279329608938547,
+      "f1-score": 0.8551644547028274,
+      "support": 895.0
+    },
+    "accuracy": 0.8213957759412305,
+    "macro avg": {
+      "precision": 0.6613276150524037,
+      "recall": 0.6994055496123724,
+      "f1-score": 0.6674286426843091,
+      "support": 2178.0
+    },
+    "weighted avg": {
+      "precision": 0.8577945100586543,
+      "recall": 0.8213957759412305,
+      "f1-score": 0.8370610983581026,
+      "support": 2178.0
+    }
+  }
+}

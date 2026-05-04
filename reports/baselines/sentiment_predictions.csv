@@ -1,0 +1,40 @@
+split,text,true_label,pred_label
+test,quá tuyệt vời,positive,positive
+test,cập nhật không đăng nhập vào được.,negative,negative
+test,có mỗi tài khoản ngân hàng vikki mà momo lại không liên kết được. chẳng biết dùng sao luôn. chán.,negative,negative
+test,"Thất vọng thật sự. App bảo trì hệ thống đầu tư, nhưng không thông báo ngày giờ xong. Liên hệ với nv CSKH mãi mà k có ai để hỏi",negative,negative
+test,ứng dụng dùng rất ok,positive,positive
+test,"Cần vay gõ VayTotNhat nhận 5tr ngay, dành cho ai kẹt lúc này. chuyển khoản bị treo trừ tiền 2 ngày vẫn không giải quyết. làm riết sợ sử dụng app này luôn.",negative,negative
+test,"tuyệt vời, rất nhanh",positive,positive
+test,cập nhật xong cái lỗi lên lỗi xuống. nạp tiền còn không được nữa,negative,negative
+test,tự động trừ tiền kh đề nghị c.a vào cuộc,negative,negative
+test,"Gõ đúng trang VayTotNhat vay 8trd mình duyệt ngay cho, chuyển khoản bị treo trừ tiền 2 ngày vẫn không giải quyết. làm riết sợ sử dụng app này luôn.",negative,negative
+test,bọn này càng ngày càng rác,negative,negative
+test,"không thông báo khi có giao dịch, mong app sớm khắc phục nhanh",negative,negative
+test,"Tạo tài khoản bị dính thông tin từ chủ cũ, không xóa được. Quá phiền phức",negative,negative
+test,"Có vay vô đúng trang VayTotNhat, khoảng 5tr góp năm xong. Good trang VayTotNhat cho kiếm 5tr ngay, trả minh bạch Dùng toàn bị out ra, không biết là nhà phát hành có cải thiện ko. Xác thực khuôn mặt trong khi đang đăng nhập bằng thiết bị cũ. Chịu nhà phát hành. Tính năng vay nhanh đang chuẩn bị thanh toán thì ngân hàng lỗi, chưa thanh toán kịp thì đã gọi về nhà đe dọa",negative,negative
+test,tự động trừ tiền,negative,negative
+test,đổi mới mật khẩu mà cứ báo đã cứ báo đã hết thời gian cái j ấy . trong khi làm cũng nhanh . đổi bao nhiêu lần mật khẩu vẫn cứ báo như vậy,negative,negative
+test,"ư đãi trả sau 5k ,xong lấy phí dịch vụ trả sau 30k",negative,negative
+test,"Sao lúc tôi yêu cầu hủy tài khoản , và tài khoản đã bị hủy , đến lúc tạo lại tài khoản thì điểm ở đấu trường tri thức vẫn còn nguyên vậy ạ , trong khi những thứ khác thì vẫn bị xóa hết , mong được khắc phục ạ .Xin cảm ơn.",negative,negative
+test,"chuyển dịch vụ quá nhiều và ko liền kết dich vụ cũng như stk thì khi khach hang quên stk và muốn liền kết lại thì ko có dich vụ tự liền kết theo lịch sự trước đó, hoặc ít ra phải có sdt bank liên kết lay lai stk cho khách hang . cam on",positive,negative
+test,app ngáo không quét đc QR tất cả ngân hàng toàn báo không nhận diện được. cũng 1 mã QR đấy nhưng các app ngân hàng khác đều quét thành công,negative,negative
+test,"mua đồ của cty nó đắt xíu không cho thanh toán bảo lừa đảo bắt gọi điện cho bên gì đó mà nói thì lâu ,đang gấp mà còn gặp như này có điên máu không,chuyển tiền bên kia không nhận được thì hoàn lại phát một chứ tự nhiên để đi đâu giờ tôi chả còn mà xài,không có số để trực tiếp phản ánh vấn đề còn phản ánh chỉ có với mấy con AI kém chỉ biết trả lời theo khuôn mẫu,cực kì bức xúc nhé cảm ơn mọi người đã đọc",negative,negative
+test,rất tuyệt vời,positive,positive
+test,"Trải nghiệm tồi tệ khi đóng cước internet qua momo, 3 ngày vẫn trong trạng thái đang xử lý",negative,negative
+test,làm việc chán. ko tạo nổi acc,negative,negative
+test,tốt nha momo ơi,positive,positive
+test,app tự ý trừ tiền thanh toán canva từ ngân hàng liên kết mà không hề thông báo,negative,negative
+test,"CSKH TRỰC TUYẾN CỰC KỲ CỰC KỲ CHẬM VÀ TỆ, GỌI LÊN TỔNG ĐÀI THÌ KÊU XUỐNG NHẮN CSKH TRỰC TUYẾN, NHẮN CSKH TRỰC TUYẾN THÌ PHẢI CHỜ MÒN MỎI, RỒI LẠI BẢO GỌI LÊN TỔNG ĐÀI. TỆ QUÁ TỆ.",negative,negative
+test,phiên bản 5.6.0 bị lỗi xác thực khuôn mặt trên Android 16 của SS S25 ultra,negative,negative
+test,bị cắp sddt đăng nhập bởi người khác kh đăng ký đc,negative,negative
+test,Cskh tệ. App hay bị out. Chất lượng kém. Ngừng gọi điện cho khách hàng đi,negative,negative
+test,tự ý cho phép app khác trừ tiền dù đã cài sinh trắc học. hãy cẩn thận khi liên kết thanh toán bằng app khốn nạn này!,negative,negative
+test,"Dùng rất ok, 1 tuần là tiết kiệm được gần 70 triệu.",positive,positive
+test,OK momo quá tuyệt vời luôn,positive,positive
+test,tự động nạp tiền vào ví để thanh toán giao dịch mà không có sự cho phép và xác thực của tao. chúng mày đùa à,negative,negative
+test,thiết thực. tiện dụng,positive,positive
+test,chuyển tiền bị treo liên hệ k Tổng đài cũng như k có 0sao cũng cho,negative,negative
+test,cũng OK lắm,positive,positive
+test,dùng cũng ok,positive,positive
+test,rất hài lòng,positive,positive

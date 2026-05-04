@@ -1,0 +1,109 @@
+name: ci-build-and-gitops
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "backend/**"
+      - "model/server.py"
+      - "model/Dockerfile.serve"
+      - "model/requirements-serve.txt"
+      - "crawler/**"
+      - "k8s/**"
+
+env:
+  HARBOR_HOST: 172.31.130.58:8083
+  HARBOR_PROJECT: mlops
+  DEPLOY_BRANCH: deploy
+
+jobs:
+  detect:
+    runs-on: [self-hosted, Linux]
+    outputs:
+      frontend: ${{ steps.f.outputs.frontend }}
+      backend: ${{ steps.f.outputs.backend }}
+      model: ${{ steps.f.outputs.model }}
+      crawler: ${{ steps.f.outputs.crawler }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: f
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+            backend:
+              - 'backend/**'
+            model:
+              - 'model/server.py'
+              - 'model/Dockerfile.serve'
+              - 'model/requirements-serve.txt'
+            crawler:
+              - 'crawler/**'
+
+  build:
+    needs: detect
+    runs-on: [self-hosted, Linux]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { svc: frontend,      ctx: frontend, dockerfile: frontend/Dockerfile,        changed: "${{ needs.detect.outputs.frontend }}" }
+          - { svc: backend,       ctx: backend,  dockerfile: backend/Dockerfile,         changed: "${{ needs.detect.outputs.backend }}" }
+          - { svc: model-service, ctx: model,    dockerfile: model/Dockerfile.serve,     changed: "${{ needs.detect.outputs.model }}" }
+          - { svc: crawler,       ctx: crawler,  dockerfile: crawler/Dockerfile,         changed: "${{ needs.detect.outputs.crawler }}" }
+    steps:
+      - if: matrix.changed == 'true'
+        uses: actions/checkout@v4
+
+      - if: matrix.changed == 'true'
+        name: Login Harbor
+        run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login ${{ env.HARBOR_HOST }} -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
+
+      - if: matrix.changed == 'true'
+        name: Build & push ${{ matrix.svc }}
+        run: |
+          IMG=${{ env.HARBOR_HOST }}/${{ env.HARBOR_PROJECT }}/${{ matrix.svc }}:${{ github.sha }}
+          docker build -t "$IMG" -f "${{ matrix.dockerfile }}" "${{ matrix.ctx }}"
+          docker push "$IMG"
+
+  gitops:
+    needs: [detect, build]
+    runs-on: [self-hosted, Linux]
+    if: |
+      needs.detect.outputs.frontend == 'true' ||
+      needs.detect.outputs.backend  == 'true' ||
+      needs.detect.outputs.model    == 'true' ||
+      needs.detect.outputs.crawler  == 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, token: "${{ secrets.GITHUB_TOKEN }}" }
+
+      - name: Bump image tags trên branch deploy
+        run: |
+          set -euo pipefail
+          git config user.name  "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git fetch origin "${DEPLOY_BRANCH}" || true
+          git checkout -B "${DEPLOY_BRANCH}" "origin/${DEPLOY_BRANCH}" 2>/dev/null || git checkout -B "${DEPLOY_BRANCH}"
+          git checkout "${{ github.sha }}" -- k8s/ frontend/ backend/ model/ crawler/ .github/
+
+          SHA="${{ github.sha }}"
+          F='${{ needs.detect.outputs.frontend }}'
+          B='${{ needs.detect.outputs.backend }}'
+          M='${{ needs.detect.outputs.model }}'
+          C='${{ needs.detect.outputs.crawler }}'
+
+          [ "$F" = "true" ] && sed -i "s|mlops/frontend:[A-Za-z0-9_.-]*|mlops/frontend:${SHA}|g"               k8s/spotify-app.yaml || true
+          [ "$B" = "true" ] && sed -i "s|mlops/backend:[A-Za-z0-9_.-]*|mlops/backend:${SHA}|g"                 k8s/spotify-app.yaml || true
+          [ "$M" = "true" ] && sed -i "s|mlops/model-service:[A-Za-z0-9_.-]*|mlops/model-service:${SHA}|g"     k8s/spotify-app.yaml || true
+          [ "$C" = "true" ] && sed -i "s|mlops/crawler:[A-Za-z0-9_.-]*|mlops/crawler:${SHA}|g"                 k8s/spotify-app.yaml || true
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Không có thay đổi, bỏ qua push."
+          else
+            git commit -m "ci: deploy ${SHA::7} (frontend=$F backend=$B model=$M crawler=$C)"
+            git push origin "${DEPLOY_BRANCH}"
+          fi

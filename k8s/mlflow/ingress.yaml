@@ -1,0 +1,32 @@
+# 2 host:
+#   mlflow.spotify-mlops.local  →  MLflow UI (port 5000)
+#   minio.spotify-mlops.local   →  MinIO Console (port 9001)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mlflow
+  namespace: mlflow
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"        # 0 = không giới hạn (upload artifact lớn)
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: mlflow.spotify-mlops.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mlflow
+                port: { number: 5000 }
+    - host: minio.spotify-mlops.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: minio
+                port: { number: 9001 }
