@@ -30,3 +30,4 @@ if st.button("Phân tích", type="primary") and text.strip():
 
 st.divider()
 st.caption("Health: /api/health, Model: /model/predict, Drift: /evidently")
+# trigger CI re-run
