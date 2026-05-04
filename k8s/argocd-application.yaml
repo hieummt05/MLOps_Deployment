@@ -1,6 +1,10 @@
 # Apply 1 lần ở namespace argocd:
 #   kubectl apply -n argocd -f k8s/argocd-application.yaml
-# ArgoCD sẽ theo dõi branch `deploy` và auto-sync mỗi khi CI bump image tag.
+#
+# ArgoCD theo dõi branch `deploy`, watch toàn bộ k8s/ (recurse=true).
+# Resource có thể nằm ở nhiều namespace (mlops-sentiment, mlflow) — namespace
+# trong chính manifest sẽ được tôn trọng. Field destination.namespace ở đây
+# chỉ là default cho resource KHÔNG khai báo namespace (vd ClusterRole).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -15,11 +19,14 @@ spec:
     targetRevision: deploy
     path: k8s
     directory:
-      include: "{spotify-app.yaml,ingress.yaml,hpa.yaml,mlflow/*.yaml}"
       recurse: true
+      # Loại trừ:
+      #  - argocd-application.yaml (chính nó, không sync chính nó)
+      #  - secrets.example.yaml    (file ví dụ, có placeholder password)
+      exclude: "{argocd-application.yaml,secrets.example.yaml}"
   destination:
     server: https://kubernetes.default.svc
-    namespace: mlops-sentiment
+    namespace: mlops-sentiment      # default cho resource thiếu namespace
   syncPolicy:
     automated:
       prune: true
@@ -28,6 +35,7 @@ spec:
       - CreateNamespace=true
       - ApplyOutOfSyncOnly=true
       - PrunePropagationPolicy=foreground
+      - ServerSideApply=true        # cần thiết cho large manifest (CRD ArgoCD)
     retry:
       limit: 5
       backoff: { duration: 10s, factor: 2, maxDuration: 3m }
