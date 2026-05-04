@@ -10,6 +10,8 @@ on:
       - "model/Dockerfile.serve"
       - "model/requirements-serve.txt"
       - "crawler/**"
+      - "evidently-service/**"
+      - "mlflow-server/**"
       - "k8s/**"
       - ".github/workflows/**"
 
@@ -25,10 +27,12 @@ jobs:
   detect:
     runs-on: [self-hosted, Linux]
     outputs:
-      frontend: ${{ steps.f.outputs.frontend }}
-      backend: ${{ steps.f.outputs.backend }}
-      model: ${{ steps.f.outputs.model }}
-      crawler: ${{ steps.f.outputs.crawler }}
+      frontend:          ${{ steps.f.outputs.frontend }}
+      backend:           ${{ steps.f.outputs.backend }}
+      model:             ${{ steps.f.outputs.model }}
+      crawler:           ${{ steps.f.outputs.crawler }}
+      evidently_service: ${{ steps.f.outputs.evidently_service }}
+      mlflow_server:     ${{ steps.f.outputs.mlflow_server }}
     steps:
       - uses: actions/checkout@v4
       - id: f
@@ -45,6 +49,10 @@ jobs:
               - 'model/requirements-serve.txt'
             crawler:
               - 'crawler/**'
+            evidently_service:
+              - 'evidently-service/**'
+            mlflow_server:
+              - 'mlflow-server/**'
 
   build:
     needs: detect
@@ -53,10 +61,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { svc: frontend,      ctx: frontend, dockerfile: frontend/Dockerfile,        changed: "${{ needs.detect.outputs.frontend }}" }
-          - { svc: backend,       ctx: backend,  dockerfile: backend/Dockerfile,         changed: "${{ needs.detect.outputs.backend }}" }
-          - { svc: model-service, ctx: model,    dockerfile: model/Dockerfile.serve,     changed: "${{ needs.detect.outputs.model }}" }
-          - { svc: crawler,       ctx: crawler,  dockerfile: crawler/Dockerfile,         changed: "${{ needs.detect.outputs.crawler }}" }
+          - { svc: frontend,          ctx: frontend,          dockerfile: frontend/Dockerfile,         changed: "${{ needs.detect.outputs.frontend }}" }
+          - { svc: backend,           ctx: backend,           dockerfile: backend/Dockerfile,          changed: "${{ needs.detect.outputs.backend }}" }
+          - { svc: model-service,     ctx: model,             dockerfile: model/Dockerfile.serve,      changed: "${{ needs.detect.outputs.model }}" }
+          - { svc: crawler,           ctx: crawler,           dockerfile: crawler/Dockerfile,          changed: "${{ needs.detect.outputs.crawler }}" }
+          - { svc: evidently-service, ctx: evidently-service, dockerfile: evidently-service/Dockerfile, changed: "${{ needs.detect.outputs.evidently_service }}" }
+          - { svc: mlflow-server,     ctx: mlflow-server,     dockerfile: mlflow-server/Dockerfile,    changed: "${{ needs.detect.outputs.mlflow_server }}" }
     steps:
       - if: matrix.changed == 'true'
         uses: actions/checkout@v4
@@ -76,10 +86,12 @@ jobs:
     needs: [detect, build]
     runs-on: [self-hosted, Linux]
     if: |
-      needs.detect.outputs.frontend == 'true' ||
-      needs.detect.outputs.backend  == 'true' ||
-      needs.detect.outputs.model    == 'true' ||
-      needs.detect.outputs.crawler  == 'true'
+      needs.detect.outputs.frontend          == 'true' ||
+      needs.detect.outputs.backend           == 'true' ||
+      needs.detect.outputs.model             == 'true' ||
+      needs.detect.outputs.crawler           == 'true' ||
+      needs.detect.outputs.evidently_service == 'true' ||
+      needs.detect.outputs.mlflow_server     == 'true'
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, token: "${{ secrets.GITHUB_TOKEN }}" }
@@ -91,23 +103,27 @@ jobs:
           git config user.email "ci-bot@users.noreply.github.com"
           git fetch origin "${DEPLOY_BRANCH}" || true
           git checkout -B "${DEPLOY_BRANCH}" "origin/${DEPLOY_BRANCH}" 2>/dev/null || git checkout -B "${DEPLOY_BRANCH}"
-          git checkout "${{ github.sha }}" -- k8s/ 
+          git checkout "${{ github.sha }}" -- k8s/
 
           SHA="${{ github.sha }}"
           F='${{ needs.detect.outputs.frontend }}'
           B='${{ needs.detect.outputs.backend }}'
           M='${{ needs.detect.outputs.model }}'
           C='${{ needs.detect.outputs.crawler }}'
+          E='${{ needs.detect.outputs.evidently_service }}'
+          ML='${{ needs.detect.outputs.mlflow_server }}'
 
-          [ "$F" = "true" ] && sed -i "s|mlops/frontend:[A-Za-z0-9_.-]*|mlops/frontend:${SHA}|g"               k8s/spotify-app.yaml || true
-          [ "$B" = "true" ] && sed -i "s|mlops/backend:[A-Za-z0-9_.-]*|mlops/backend:${SHA}|g"                 k8s/spotify-app.yaml || true
-          [ "$M" = "true" ] && sed -i "s|mlops/model-service:[A-Za-z0-9_.-]*|mlops/model-service:${SHA}|g"     k8s/spotify-app.yaml || true
-          [ "$C" = "true" ] && sed -i "s|mlops/crawler:[A-Za-z0-9_.-]*|mlops/crawler:${SHA}|g"                 k8s/spotify-app.yaml || true
+          [ "$F"  = "true" ] && sed -i "s|mlops/frontend:[A-Za-z0-9_.-]*|mlops/frontend:${SHA}|g"                       k8s/spotify-app.yaml      || true
+          [ "$B"  = "true" ] && sed -i "s|mlops/backend:[A-Za-z0-9_.-]*|mlops/backend:${SHA}|g"                         k8s/spotify-app.yaml      || true
+          [ "$M"  = "true" ] && sed -i "s|mlops/model-service:[A-Za-z0-9_.-]*|mlops/model-service:${SHA}|g"             k8s/spotify-app.yaml      || true
+          [ "$C"  = "true" ] && sed -i "s|mlops/crawler:[A-Za-z0-9_.-]*|mlops/crawler:${SHA}|g"                         k8s/spotify-app.yaml      || true
+          [ "$E"  = "true" ] && sed -i "s|mlops/evidently-service:[A-Za-z0-9_.-]*|mlops/evidently-service:${SHA}|g"     k8s/evidently.yaml        || true
+          [ "$ML" = "true" ] && sed -i "s|mlops/mlflow-server:[A-Za-z0-9_.-]*|mlops/mlflow-server:${SHA}|g"             k8s/mlflow/mlflow.yaml    || true
 
           git add -A
           if git diff --cached --quiet; then
             echo "Không có thay đổi, bỏ qua push."
           else
-            git commit -m "ci: deploy ${SHA::7} (frontend=$F backend=$B model=$M crawler=$C)"
+            git commit -m "ci: deploy ${SHA::7} (fe=$F be=$B model=$M crawler=$C evidently=$E mlflow=$ML)"
             git push origin "${DEPLOY_BRANCH}"
           fi
