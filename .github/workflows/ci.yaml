@@ -11,6 +11,7 @@ on:
       - "model/requirements-serve.txt"
       - "crawler/**"
       - "k8s/**"
+      - ".github/workflows/**"
 
 env:
   HARBOR_HOST: 172.31.130.58:8083
