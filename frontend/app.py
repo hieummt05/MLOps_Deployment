@@ -5,7 +5,7 @@ import streamlit as st
 BACKEND_URL = os.getenv("BACKEND_URL", "http://backend:8000")
 
 st.set_page_config(page_title="Spotify Reviews Sentiment", page_icon=":musical_note:")
-st.title("Spotify Reviews Sentiment")
+st.title("Spotify Reviews Sentiment 🎵 (CI/CD demo)")
 st.caption(f"Backend: {BACKEND_URL}")
 
 text = st.text_area("Nhập review tiếng Việt", height=160)
