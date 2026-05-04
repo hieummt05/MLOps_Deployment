@@ -15,8 +15,8 @@ spec:
     targetRevision: deploy
     path: k8s
     directory:
-      include: "{spotify-app.yaml,ingress.yaml,hpa.yaml}"
-      recurse: false
+      include: "{spotify-app.yaml,ingress.yaml,hpa.yaml,mlflow/*.yaml}"
+      recurse: true
   destination:
     server: https://kubernetes.default.svc
     namespace: mlops-sentiment
