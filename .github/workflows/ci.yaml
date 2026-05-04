@@ -90,7 +90,7 @@ jobs:
           git config user.email "ci-bot@users.noreply.github.com"
           git fetch origin "${DEPLOY_BRANCH}" || true
           git checkout -B "${DEPLOY_BRANCH}" "origin/${DEPLOY_BRANCH}" 2>/dev/null || git checkout -B "${DEPLOY_BRANCH}"
-          git checkout "${{ github.sha }}" -- k8s/ frontend/ backend/ model/ crawler/ .github/
+          git checkout "${{ github.sha }}" -- k8s/ 
 
           SHA="${{ github.sha }}"
           F='${{ needs.detect.outputs.frontend }}'
