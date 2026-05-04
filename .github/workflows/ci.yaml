@@ -17,6 +17,9 @@ env:
   HARBOR_PROJECT: mlops
   DEPLOY_BRANCH: deploy
 
+permissions:
+  contents: write
+
 jobs:
   detect:
     runs-on: [self-hosted, Linux]
