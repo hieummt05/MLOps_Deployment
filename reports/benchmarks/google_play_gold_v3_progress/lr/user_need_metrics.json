@@ -1,0 +1,61 @@
+{
+  "task": "user_need",
+  "accuracy": 0.8741965105601469,
+  "macro_f1": 0.789807835732435,
+  "weighted_f1": 0.8758780128657769,
+  "test_size": 2178,
+  "train_size": 8714,
+  "removed_labels": {},
+  "label_counts": {
+    "other": 6260,
+    "bug_report": 2038,
+    "service_complaint": 2146,
+    "support_need": 103,
+    "feature_request": 345
+  },
+  "classification_report": {
+    "bug_report": {
+      "precision": 0.8013856812933026,
+      "recall": 0.8525798525798526,
+      "f1-score": 0.8261904761904761,
+      "support": 407.0
+    },
+    "feature_request": {
+      "precision": 0.7471264367816092,
+      "recall": 0.9420289855072463,
+      "f1-score": 0.8333333333333334,
+      "support": 69.0
+    },
+    "other": {
+      "precision": 0.9571678321678322,
+      "recall": 0.8746006389776357,
+      "f1-score": 0.9140233722871453,
+      "support": 1252.0
+    },
+    "service_complaint": {
+      "precision": 0.7771084337349398,
+      "recall": 0.9020979020979021,
+      "f1-score": 0.8349514563106796,
+      "support": 429.0
+    },
+    "support_need": {
+      "precision": 0.625,
+      "recall": 0.47619047619047616,
+      "f1-score": 0.5405405405405406,
+      "support": 21.0
+    },
+    "accuracy": 0.8741965105601469,
+    "macro avg": {
+      "precision": 0.7815576767955367,
+      "recall": 0.8094995710706225,
+      "f1-score": 0.789807835732435,
+      "support": 2178.0
+    },
+    "weighted avg": {
+      "precision": 0.8827338569195226,
+      "recall": 0.8741965105601469,
+      "f1-score": 0.8758780128657769,
+      "support": 2178.0
+    }
+  }
+}

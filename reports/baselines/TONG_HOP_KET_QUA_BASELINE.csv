@@ -1,0 +1,5 @@
+task,model_id,model_name,accuracy,macro_f1,weighted_f1,removed_labels,metrics_path,predictions_path
+sentiment,tfidf_lr,TF-IDF + Logistic Regression,0.9743589743589743,0.9691699604743083,0.9740346609911827,"{""neutral"": 1}",reports/baselines/sentiment_metrics.json,reports/baselines/sentiment_predictions.csv
+user_need,tfidf_lr,TF-IDF + Logistic Regression,0.8205128205128205,0.7330586080586081,0.8137033906264675,{},reports/baselines/user_need_metrics.json,reports/baselines/user_need_predictions.csv
+sentiment,tfidf_svm,TF-IDF + LinearSVM,0.9743589743589743,0.9691699604743083,0.9740346609911827,"{""neutral"": 1}",reports/baselines_svm/sentiment_metrics.json,reports/baselines_svm/sentiment_predictions.csv
+user_need,tfidf_svm,TF-IDF + LinearSVM,0.7692307692307693,0.6584757834757834,0.7518445467163416,{},reports/baselines_svm/user_need_metrics.json,reports/baselines_svm/user_need_predictions.csv

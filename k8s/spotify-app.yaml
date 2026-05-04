@@ -1,0 +1,181 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: mlops-sentiment
+  labels: { app: frontend, tier: ui }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: frontend } }
+  template:
+    metadata:
+      labels: { app: frontend, tier: ui }
+    spec:
+      imagePullSecrets:
+        - name: harbor-creds
+      containers:
+        - name: frontend
+          image: 172.31.130.58:8083/mlops/frontend:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8501 }]
+          env:
+            - { name: BACKEND_URL, value: "http://backend:8000" }
+          resources:
+            requests: { cpu: "50m", memory: "128Mi" }
+            limits:   { cpu: "300m", memory: "256Mi" }
+          readinessProbe:
+            httpGet: { path: /, port: 8501 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: mlops-sentiment
+spec:
+  selector: { app: frontend }
+  ports: [{ name: http, port: 8501, targetPort: 8501 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: mlops-sentiment
+  labels: { app: backend, tier: api }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: backend } }
+  template:
+    metadata:
+      labels: { app: backend, tier: api }
+    spec:
+      imagePullSecrets:
+        - name: harbor-creds
+      containers:
+        - name: backend
+          image: 172.31.130.58:8083/mlops/backend:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: MODEL_URL, value: "http://model-service:8000" }
+            - { name: EVIDENTLY_SERVICE_URL, value: "http://evidently-service:8085" }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: mlops-sentiment
+spec:
+  selector: { app: backend }
+  ports: [{ name: http, port: 8000, targetPort: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-service
+  namespace: mlops-sentiment
+  labels: { app: model-service, tier: ml }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: model-service } }
+  template:
+    metadata:
+      labels: { app: model-service, tier: ml }
+    spec:
+      imagePullSecrets:
+        - name: harbor-creds
+      containers:
+        - name: model-service
+          image: 172.31.130.58:8083/mlops/model-service:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlflow.svc:5000" }
+            - { name: MLFLOW_MODEL_NAME, value: "spotify-sentiment" }
+            - { name: MLFLOW_MODEL_STAGE, value: "Production" }
+            - { name: MLFLOW_S3_ENDPOINT_URL, value: "http://minio.mlflow.svc:9000" }
+            - { name: AWS_DEFAULT_REGION, value: "us-east-1" }
+          envFrom:
+            - secretRef: { name: mlflow-s3-credentials }
+          resources:
+            requests: { cpu: "200m", memory: "512Mi" }
+            limits:   { cpu: "1500m", memory: "1Gi" }
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-service
+  namespace: mlops-sentiment
+spec:
+  selector: { app: model-service }
+  ports: [{ name: http, port: 8000, targetPort: 8000 }]
+---
+# Crawler chạy theo lịch (CronJob) — không phải Deployment vì là one-shot job.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: crawler
+  namespace: mlops-sentiment
+  labels: { app: crawler, tier: data }
+spec:
+  schedule: "0 */6 * * *"  # mỗi 6 giờ
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels: { app: crawler, tier: data }
+        spec:
+          restartPolicy: OnFailure
+          imagePullSecrets:
+            - name: harbor-creds
+          containers:
+            - name: crawler
+              image: 172.31.130.58:8083/mlops/crawler:dev
+              imagePullPolicy: IfNotPresent
+              args: ["--count=2000", "--out=/data/spotify_reviews_raw.csv"]
+              env:
+                - { name: APP_ID, value: "com.spotify.music" }
+                - { name: LANG_CODE, value: "vi" }
+                - { name: COUNTRY, value: "vn" }
+              volumeMounts:
+                - { name: data, mountPath: /data }
+              resources:
+                requests: { cpu: "50m", memory: "128Mi" }
+                limits:   { cpu: "300m", memory: "256Mi" }
+          volumes:
+            - name: data
+              emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: evidently-service
+  namespace: mlops-sentiment
+spec:
+  selector: { app: evidently-service }
+  ports: [{ name: http, port: 8085, targetPort: 8085 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: evidently-ui
+  namespace: mlops-sentiment
+spec:
+  selector: { app: evidently-ui }
+  ports: [{ name: http, port: 8086, targetPort: 8000 }]

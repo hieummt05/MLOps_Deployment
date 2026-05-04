@@ -1,0 +1,65 @@
+# MySQL 8 backend store cho MLflow.
+# Lưu params, metrics, tags, run history. Artifact (model file) đi qua MinIO.
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-credentials
+  namespace: mlflow
+type: Opaque
+stringData:
+  MYSQL_ROOT_PASSWORD: "rootStrongPwd!2026"
+  MYSQL_DATABASE: mlflow
+  MYSQL_USER: mlflow
+  MYSQL_PASSWORD: "mlflowStrongPwd!2026"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: mlflow
+  labels: { app: mysql }
+spec:
+  selector: { app: mysql }
+  ports: [{ name: mysql, port: 3306, targetPort: 3306 }]
+  clusterIP: None       # headless, dành cho StatefulSet
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  namespace: mlflow
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector: { matchLabels: { app: mysql } }
+  template:
+    metadata:
+      labels: { app: mysql }
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 3306 }]
+          envFrom:
+            - secretRef: { name: mysql-credentials }
+          args:
+            - --default-authentication-plugin=caching_sha2_password
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/mysql }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -uroot -p\"$MYSQL_ROOT_PASSWORD\""]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "1", memory: "1Gi" }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 5Gi } }

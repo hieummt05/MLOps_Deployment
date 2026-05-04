@@ -1,0 +1,33 @@
+# Apply 1 lần ở namespace argocd:
+#   kubectl apply -n argocd -f k8s/argocd-application.yaml
+# ArgoCD sẽ theo dõi branch `deploy` và auto-sync mỗi khi CI bump image tag.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: spotify-mlops
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Hiunehihi/MLOps_Deployment.git
+    targetRevision: deploy
+    path: k8s
+    directory:
+      include: "{spotify-app.yaml,ingress.yaml,hpa.yaml}"
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mlops-sentiment
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PrunePropagationPolicy=foreground
+    retry:
+      limit: 5
+      backoff: { duration: 10s, factor: 2, maxDuration: 3m }

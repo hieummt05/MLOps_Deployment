@@ -1,0 +1,135 @@
+[
+  {
+    "model_id": "lr",
+    "label": "TF-IDF + Logistic Regression",
+    "tier": "Classical ML",
+    "training": {
+      "exit_code": 0,
+      "wall_time_s": 11.841,
+      "peak_ram_mb": 240.4,
+      "avg_cpu_pct": 617.8,
+      "monitor_samples": 233
+    },
+    "model_size_kb": {
+      "sentiment": 306.9,
+      "user_need": 385.2
+    },
+    "accuracy": {
+      "sentiment": {
+        "accuracy": 0.8119451170298628,
+        "macro_f1": 0.6517996864651244,
+        "weighted_f1": 0.82888884650728,
+        "train_size": 9914,
+        "test_size": 2478
+      },
+      "user_need": {
+        "accuracy": 0.8373688458434221,
+        "macro_f1": 0.7780080704797092,
+        "weighted_f1": 0.8407358913654988,
+        "train_size": 9914,
+        "test_size": 2478
+      }
+    },
+    "inference_latency": {
+      "sentiment": {
+        "status": "ok",
+        "n_calls": 200,
+        "mean_ms": 0.371,
+        "p50_ms": 0.357,
+        "p95_ms": 0.462,
+        "p99_ms": 0.721,
+        "min_ms": 0.311,
+        "max_ms": 0.775
+      },
+      "user_need": {
+        "status": "ok",
+        "n_calls": 200,
+        "mean_ms": 0.367,
+        "p50_ms": 0.36,
+        "p95_ms": 0.441,
+        "p99_ms": 0.532,
+        "min_ms": 0.311,
+        "max_ms": 0.569
+      }
+    }
+  },
+  {
+    "model_id": "svm",
+    "label": "TF-IDF + LinearSVM",
+    "tier": "Classical ML",
+    "training": {
+      "exit_code": 0,
+      "wall_time_s": 2.803,
+      "peak_ram_mb": 237.2,
+      "avg_cpu_pct": 139.6,
+      "monitor_samples": 56
+    },
+    "model_size_kb": {
+      "sentiment": 306.8,
+      "user_need": 385.1
+    },
+    "accuracy": {
+      "sentiment": {
+        "accuracy": 0.8373688458434221,
+        "macro_f1": 0.6317090050786316,
+        "weighted_f1": 0.8374071059115122,
+        "train_size": 9914,
+        "test_size": 2478
+      },
+      "user_need": {
+        "accuracy": 0.8688458434221146,
+        "macro_f1": 0.82291444010933,
+        "weighted_f1": 0.8696978501321462,
+        "train_size": 9914,
+        "test_size": 2478
+      }
+    },
+    "inference_latency": {
+      "sentiment": {
+        "status": "ok",
+        "n_calls": 200,
+        "mean_ms": 0.348,
+        "p50_ms": 0.334,
+        "p95_ms": 0.441,
+        "p99_ms": 0.528,
+        "min_ms": 0.281,
+        "max_ms": 0.734
+      },
+      "user_need": {
+        "status": "ok",
+        "n_calls": 200,
+        "mean_ms": 0.347,
+        "p50_ms": 0.337,
+        "p95_ms": 0.445,
+        "p99_ms": 0.666,
+        "min_ms": 0.282,
+        "max_ms": 0.698
+      }
+    }
+  },
+  {
+    "model_id": "mlp",
+    "label": "TF-IDF + MLP",
+    "tier": "Shallow Neural",
+    "training": {
+      "exit_code": 1,
+      "wall_time_s": 4.367,
+      "peak_ram_mb": 304.6,
+      "avg_cpu_pct": 481.4,
+      "monitor_samples": 86
+    },
+    "model_size_kb": {
+      "sentiment": 0.0,
+      "user_need": 0.0
+    },
+    "accuracy": {},
+    "inference_latency": {
+      "sentiment": {
+        "status": "skipped"
+      },
+      "user_need": {
+        "status": "skipped"
+      }
+    }
+  }
+]

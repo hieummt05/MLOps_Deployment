@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: spotify-mlops
+  namespace: mlops-sentiment
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-body-size: "8m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: spotify-mlops.local
+      http:
+        paths:
+          - path: /api(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: backend
+                port: { number: 8000 }
+          - path: /model(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: model-service
+                port: { number: 8000 }
+          - path: /evidently(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: evidently-ui
+                port: { number: 8086 }
+          - path: /()(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: frontend
+                port: { number: 8501 }

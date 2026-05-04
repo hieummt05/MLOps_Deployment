@@ -1,0 +1,494 @@
+split,text,true_label,pred_label
+test,Thường xuyên bị lỗi hệ thống,bug_report,bug_report
+test,"OK , good🫰",other,other
+test,"rất OK, mong tiện ích và hiệu quả hơn nữa",feature_request,other
+test,đặt đồ ăn đơn gh 57000 mà tài xế thu 68000. khiếu nại app không trả lời. tệ,service_complaint,service_complaint
+test,Rất OK hài lòng,other,other
+test,"App hay bị lỗi, thanh toán tiền load rất lâu, báo thất bại nhưng vẫn trừ tiền",bug_report,bug_report
+test,Lỗi thanh toán khác,other,bug_report
+test,"mún gặp nhân viên tư vấn rất khó,, lỗi chậm, ko thì đợi rất lâu, đến khi đợi r,, bấm chat thì nó tự thoát lun",support_need,service_complaint
+test,ê tính ra t tải app này chỉ vì muốn nạp game th ý:)),other,other
+test,áp hay lỗi xử lý bị treo làm mất thời gian.,bug_report,bug_report
+test,"bắt xe hơi chậm ,nhiều lúc không có xe ,,nói chung cần nâng cấp hơn",other,other
+test,tự ý khóa tài khoản của ng ta xong r cái h gọi hỏi thì lại vặn vẹo đủ điều! Chuyển tiền thì nhiều lúc ko chuyển đc,bug_report,service_complaint
+test,ok tốt hhhhbb,other,other
+test,Quảng cáo quá nhiều,service_complaint,service_complaint
+test,"CSKH rất tệ, có cũng như không, kém linh hoạt cả tự động và con người 👎",service_complaint,service_complaint
+test,chạy tốt tính tình vui vẻ,other,other
+test,dùng cho quãng đường 1km thì méo cho đặt. còn đổi trên 2km thì mới chịu nhả xe. chuyển ứng dụng khác cho lành...,other,service_complaint
+test,ứng mờ này rất tuyệt vời,other,other
+test,Gây lộn với shipper chỉ vì app vừa lag vừa văng và đ thông báo thất bại,bug_report,bug_report
+test,"dùng nạp điện thoại, thanh toán hóa đơn cứ hay bị lỗi. chán thật sự",bug_report,bug_report
+test,"Vay lãi cắt cổ. Ví trả sau thì đăng ký tung hô miễn phí, lúc thanh toán thì lòi ra đủ thứ phí dịch vụ. Chả khác gì app lừa đảo",service_complaint,service_complaint
+test,thằng nào đề xuất cái chuyện chạy quảng cáo full screen vậy? chuyển qua app Xanh đi mọi người,service_complaint,service_complaint
+test,cho đến hiện tại vẫn dùng tốt !,other,other
+test,app cực kỳ lag luôn.,bug_report,bug_report
+test,Dịch vụ tuyệt vòi,other,other
+test,ứng dụng mo của tôi mừng sai,other,other
+test,"quảng cáo ở app khác quá nhiều còn lâu nữa . vào app nào cũng thấy mặt . muốn bỏ qua phải đợi tận mấy bước , hay bẫy người dùng ấn vào .",service_complaint,service_complaint
+test,tài xế nhiệt tình và thân thiện,other,other
+test,Ứng dụng rất tệ bị lỗi app out liên tục,bug_report,bug_report
+test,"shiper giao hàng nhanh và thân thiện, bánh mì rất ngon",other,other
+test,dùng mới biet,other,other
+test,"yêu cầu lọc nhân viên dùm đi, 1 tháng toàn bị bọn chạy grap giật điện thoại k vậy?",service_complaint,service_complaint
+test,chuẩn 5 sao,other,other
+test,"cửa hàng tự ý đòi phụ thu, còn bắt shiper tự liên hệ???? xong cho đánh giá cửa hàng đó 1 sao thì hiện lỗi, không đánh giá được?? làm ăn lừa đảo à???",service_complaint,service_complaint
+test,"Thuận tiện, giá công khai minh bạch, mọi người lên sử dụng!",other,other
+test,Đừng nên dùng. Nó đang thu thập thông tin. Rồi làm khó chuyển tiền ra. Nhân viên CSKH không có chỉ chát với robot. cho -5*. Đang phá sản !,service_complaint,service_complaint
+test,Tuyệt vời! Cảm ơn!!!!,other,other
+test,tốt cho 10sao,other,other
+test,dùng rất tốt xin cảm ơn trí tuệ nhân tạo 👍,other,other
+test,Ứng dụng siêu siêu tệ. Vào chuyển khoản thì cứ tự động thoát. Cập nhật thì liên tục nhưng không có hiệu quả. Các chương trình khuyến mãi chả có cái nào đàng hoàng. Tệ siêu siêu tệ,service_complaint,service_complaint
+test,"trải nghiệm tuyệt vời của các dịch vụ momo,nhanh và nhiều tính năng nhiều chương trình ưu đãi đặc biệt,rế sử dụng",other,other
+test,chát hổ trợ bị lag,bug_report,bug_report
+test,"xe sạch sẽ ,tài xế thoải mái vui vẻ",other,other
+test,tự ý vạy nợ trong khi tài khoản chưa xác thực sinh trắc học,bug_report,bug_report
+test,chất lượng phù hợp với giá tiền!,other,other
+test,mở ví trả sau ko đc là sao,other,other
+test,xuất xắc nã❣️😘,other,other
+test,toàn lỗi đang thanh toán bị văng suốt,bug_report,bug_report
+test,"quảng cáo hoài, chán quá.",service_complaint,service_complaint
+test,chắc máy bạn yếu,other,other
+test,trải nghiệm quá tệ lỗi quá nhiều nhân CSKH trả lời yêu cầu hỗ trợ sau 5 ngày gửi yêu cầu hỏi trợ,service_complaint,service_complaint
+test,quét khuôn mặt báo lỗi mà trong khi làm đúng hết các quy trình????,bug_report,bug_report
+test,app lỗi k cập nhập được.. xóa cài lại vẫn treo k cài được,bug_report,bug_report
+test,đánh giá tốt,other,other
+test,"đt lag 1 cái lỡ ấn đặt vậy mà không cho hủy đơn, hotline thì không gọi được",bug_report,service_complaint
+test,tôi thấy rất hữu ích,other,other
+test,"giá hợp lý, tài xế tốt",other,other
+test,"app lỗi liên tục, mình đặt vé xem phim mà lag điên, ngân hàng liên kết trừ tiền, xong báo giao dịch không thành công. làm 5 lần y như thế, càng ngày càng lag. không load nổi trang",bug_report,bug_report
+test,"Mấy nay toàn bị văng ra trong lúc quét QR, cần nph fix lỗi lại ạ",bug_report,bug_report
+test,"Tự thanh toán tiền mà không có sự cho phép của chủ tài khoản. Tiền thì không biết trừ vì cái gì, cskh thì vô dụng.",service_complaint,service_complaint
+test,"Tôi thấy đồ ăn rất ngon, Ship giáo rất nhanh",other,other
+test,app quá chậm và lag,bug_report,bug_report
+test,ứng dụng khá hay,other,other
+test,ko đủ bảo mật và xác thực,bug_report,bug_report
+test,ngon nhưng thiếu nước canh nữa thì ngon hơn,other,other
+test,không có bản đồ vệ tinh khốn tìm điểm đến,other,other
+test,OK momo quá tuyệt vời luôn,other,other
+test,sp mang tính súc vật.nên xoá lun trên chplay. đề nghị grab cút khỏi VN,feature_request,feature_request
+test,rất là ổn rất ok,other,other
+test,rất nhiệt tình. thân thiện,other,other
+test,ko có j để nói quá tốt,other,other
+test,tốt và tiện lợi,other,other
+test,ứng dụng tiện lợi,other,other
+test,"cskh quá chán, vào app thì đơ xong bị thoát ra ngoài",service_complaint,bug_report
+test,mình sài cx lâu rồi thấy cx tốt khó cái chỗ là đôi khi cần xoay tiền gấp mà ko có khoản vay liền đc chứ còn lại là quá okay r,other,service_complaint
+test,Nguyễn Vũ Linh,other,other
+test,"quảng cáo gây phản cảm, thiết kế kiểu ép ấn nhầm vô trang khó chịu vô, tư dưng muốn sài bee ngang. cảm ơn đã quảng cáo để mất khách",service_complaint,service_complaint
+test,toi mua sam,other,other
+test,"tự động văng ra khỏi app, vào lại rất nhiều lần đều không được, không sử dụng được bất kì tính năng gì",bug_report,bug_report
+test,MoMo Là một app thanh toán nhanh chóng nhất rất là ok 5 sao nhé ♥️ mong được phản hồi từ app,feature_request,other
+test,nhân viên hướng dẫn rất tận tình dễ thương. tài xế rất nhiệt tình. cho 5 sao,support_need,other
+test,Sài rất tốt cảm ơn,other,other
+test,hay quá đi thôi người ơi,other,other
+test,"Thanh toán chuyển tiền mà cứ bị văng ra ngoài, rồi còn bị trừ 2 lần tiền. Sự kiện đị bộ với heo vàng không có",bug_report,bug_report
+test,định vị sai điểm đến của khách hàng.. tài xã ko khắc phục,bug_report,service_complaint
+test,"app có những phản hồi khách hàng rất tốt, mn nên thử sd app nha",other,other
+test,Momo rất hiệu quả chuyển khoản rất ok,other,other
+test,áp giao hàng nhanh uy tín ko giới hạn số km nh,other,other
+test,cskh như qq vậy !!!,service_complaint,service_complaint
+test,liên tục bị out trên samsung,other,bug_report
+test,cảm ơn bác tài,other,other
+test,"App láo cá, xài dịch vụ tốn phí mà bắt người dùng coi quảng cáo",service_complaint,service_complaint
+test,tài xế vui vẻ tốt,other,other
+test,"xuất hiện lừa đảo nhưng phía grab không giải quyết. chuyển tiền trước cho grab xong nv grab hủy đơn không giao( sau đó grab khác nhận đơn ), phía shop cũng không thông báo.",service_complaint,service_complaint
+test,tốt rất tốt,other,other
+test,Chú tài xế dễ thương,other,other
+test,tốt cổng thanh toán đa nền tảng,other,other
+test,"lag, k dùng được",bug_report,bug_report
+test,"grab rất tuyệt vời, tôi yêu grab 👍",other,other
+test,Grab rất tốt cho mọi người lựa chọn Grab,other,other
+test,"Tiện ích, nhanh chóng.",other,other
+test,Mô tả mã giới thiệu thì ghi mã giới thiệu đi còn ghi mã khuyến mãi. Định lừa người ak app,service_complaint,service_complaint
+test,cơ bản là hài lòng với app,other,other
+test,rất vừa lòng tuyệt vời,other,other
+test,ngan hàng tốt,other,other
+test,"đổi quảng cáo chạy trên các app liền đi, đọc truyện chơi game mà gặp hoài 1 cái mẫu quảng cáo đã thế còn dài",service_complaint,service_complaint
+test,trải nghiệm sản phẩm và dịch vụ tốt,other,other
+test,... rất cute,other,other
+test,"Đã đồng hành cùng momo rất lâu, mà momo không xử lý cho mình khi yêu cầu hoàn tiền, thất vọng",service_complaint,service_complaint
+test,quas tuyet voiw,other,other
+test,"Momo bị lỗi hoài á, đăng nhập bảo là mất kết nối internet, đang bị lỗi,trong khi xem Youtube phà phà mạng chả bị gì, fix với",bug_report,bug_report
+test,tài xế thân thiện lịch sự,other,other
+test,App trc kia bth Dạo này cực lag Trừ tiền gg store k thông báo trc,bug_report,bug_report
+test,OK nhưng không phải chính xác vì thông qua co trung giang chiết khấu 10 phần trăm,other,other
+test,"dịch vụ tốt, tiện ích, phù hợp người tiêu dùng",other,other
+test,có mỗi tài khoản ngân hàng vikki mà momo lại không liên kết được. chẳng biết dùng sao luôn. chán.,bug_report,bug_report
+test,"quán làm nuoc nhanh ,tài xế grap lich sự",other,other
+test,cskh có như không,service_complaint,service_complaint
+test,nhiệt tình hỗ trợ khách hàng tốt,other,other
+test,rất rất tốt,other,other
+test,Vô app nào cũng mượt riêng app này lag như là chuyển tiền mãi không được,bug_report,bug_report
+test,mình ck ko chuyển đc mà momo đã trừ tiền của mình r khuyên các bạn ko nên dùng momo,bug_report,service_complaint
+test,"bike tiết kiệm gi mà xe máy gấp ba xanh sm, không đặt dc xe nên bắt buộc ph đi",other,other
+test,đặt chuyến bị lỗi đặt lại thì giá lại tăng???? tính cho 1☆ mà thôi,bug_report,bug_report
+test,lái xe thân thiện .lịch sự rất tốt. cảm ơn bác tài,other,other
+test,"tay xế rất nhiệt tình,",other,other
+test,đợi chờ mỏi mòn.,other,service_complaint
+test,Siêu lag. Nạp tiền đth rất hay bị lỗi? Nạp 200 + 20 mà qua có 2 lần 20? Không bt là làm ăn kiểu gì,bug_report,bug_report
+test,nhanh và chi tiết 🥰,other,other
+test,đây là một ngân hàng khá tuyệt vời đang để sử dụng,other,other
+test,app lừa đảo tự động lấy tiền trong tk ngân hàng thanh toán cho bên thứ 3 gọi tổng đài hỏi thì cúp máy ko tư vấn chối quanh co,support_need,service_complaint
+test,tien loi linh hoạt. giup mình nhiều công viec,support_need,other
+test,"tối ưu hóa phần quét mã QR quá tệ, 1 lần chạy là lag out cả app",bug_report,bug_report
+test,Nền tảng tốt cho xã hội 👍,other,other
+test,rất nhiệt tình,other,other
+test,Thanh toán momo thì bị lỗi không thanh toán được mà nhắn tin với shiper xin stk để ck thì app không cho gửi,bug_report,bug_report
+test,"App càng ngày càng tệ. Lỗi tùm lum, treo tiền suốt, giờ thì k vào app đc . lậy",bug_report,bug_report
+test,"app bị văng liên tục , chuyển tiền rất phiền, không khắc phục được chắc đổi app",bug_report,bug_report
+test,giao hàng nhanh,other,other
+test,chất lượng 👌,other,other
+test,tài xế vv,other,other
+test,cháo rất ngon,other,other
+test,Món ăn ngon hợp khẩu vị,other,other
+test,không thể hoàn tiền khi bấm nhầm mua hàng quá tệ,service_complaint,service_complaint
+test,"ok, có vuorcher nạp điện thoại",other,other
+test,nuốt mất 17k tk ^_^,other,other
+test,"tính năng đặt xe rất tốt, tuy phần đặt xe vẫn chưa được tối ưu nhất có thể",other,other
+test,chán app không đặt được xe,other,other
+test,vô trách nhiệm chỉ vì cái vé phim mua trừ tiền cũng kh có mã qr báo lên cskh r bắt chạy đủ chỗ cuối cùng rất tiếc chịu app làm ăn nccc,service_complaint,service_complaint
+test,cskh rất tẹ.không giải quyết được vấn đề.,service_complaint,service_complaint
+test,"chờ quán quá lâu, không cho hủy đơn thì biết làm như nào?",service_complaint,service_complaint
+test,nhiệt tình nhé,other,other
+test,sao mấy nay chuyển tiền hay bị lỗi quá,bug_report,bug_report
+test,tài xế lịch sự. đúng giờ. có tâm,other,other
+test,lỗi không thanh toán được,bug_report,bug_report
+test,"giá thì đắt, chờ taid xế thì lâu",service_complaint,service_complaint
+test,rất tốt an toàn yên tâm,other,other
+test,"quảng cáo quá nhiều, phiền phức.",service_complaint,service_complaint
+test,ok vại cho mẹ,other,other
+test,lúc cần rút tiền nhất thì lại không rút được,bug_report,bug_report
+test,bịp 10k hoàn tiền mua sắm là biết uy tín cở nào rồi,service_complaint,service_complaint
+test,"App rất tiện lợi, nhưng đặt đồ ăn đợi mòn mỏi không có shipper nhận đơn thì không cho hủy???",other,service_complaint
+test,"quá lag giật, quá nhiều bloat, app hay crash và tự động thoát",bug_report,bug_report
+test,"ứng dụng không hỗ trợ các gói data, gói nào cũng hết, thậm chí ngừng cung cấp, load thì chậm mất thời gian, không đáng dùng",service_complaint,service_complaint
+test,tại xê quà nhiệt tình,other,other
+test,OK tốt 👍,other,other
+test,ê sao bạn tui chuyển tui 10k mà sao để thời gian lâu 10k đó chuyển lại tài khoản bạn tôi vậy :)),other,other
+test,Dịch vụ ok,other,other
+test,Rất cảm ơn,other,other
+test,TỚ XIN CHÂN THÀNH CẢM ƠN. CHÚC CÔNG TY NGÀY CÀNG PHÁT TRIỂN VÀ THỊNH VƯỢNG.,other,other
+test,"hỗ trợ chán ,nhắn tin toàn tin nhắn tự động không giải quyết được vấn đề gì",service_complaint,service_complaint
+test,"lỗi không vào app được, trước đó thì app lag, tự thoát app trước và sau khi đã quét mã. Quá thất vọng qua mỗi lần cập nhật",bug_report,bug_report
+test,phuc vu tot,other,other
+test,ví trả sau lừa đảo,service_complaint,service_complaint
+test,tốt ok chất lượng,other,other
+test,App không gửi được mã xác thực để đăng ký,bug_report,bug_report
+test,tốt hơn nhiều so với xe tắtxi,other,other
+test,"book toàn trúng mấy chị ko bít đường, ngồi đằng sau sợ vkl ok lần này book trúng 1 a nam chạy tốt, nên đây lên 5sao",other,other
+test,"cứ báo lỗi kêt nối máy chủ không thành công, gọi lên tổng đài gần 10 cuộc mà không ai nghe máy",service_complaint,service_complaint
+test,tiện lợi uy tín,other,other
+test,vừa chậm vừa lag quét mã QR cả chục phút mới hiện,bug_report,bug_report
+test,Hoan nghênh Momo đã tiếp nhận ý kiến của người dùng và đã khắc phục lỗi app.. Hôm nay Momo đã trở lại bình thường.. Cám ơn 👍..!,bug_report,bug_report
+test,vẫn lag lắm,bug_report,bug_report
+test,tất cả đều bth mà sao khi chuyển tiền lại bảo là ko dùng trên giả lập trong khi đang dùng điện thoại?,other,service_complaint
+test,"sinh lời không mất phí, dễ sử dụng",other,other
+test,hãy bị văng ứng dụng và lỗi,bug_report,bug_report
+test,tôi đã để quên điện thoại trên xe .và tài xế đâ quay xe lại trả lại cho tôi .cảm ơn tài xế và quý công ty .,other,other
+test,đội ngũ cskh lề mề bắt khách hàng chờ đợi 30p không gặp được tư vấn viên,support_need,service_complaint
+test,ứng dụng ok,other,other
+test,hài lòng với chuyen đi,other,other
+test,tệ..không đăng nhập được.,bug_report,bug_report
+test,ví thần tài không tự động nạp tiền hằng ngày nha ad,other,other
+test,Gọi nhân viên hỗ trợ thì y như 1 cái máy ko hỗ trợ được gì mặc dù là 1 vấn đề nhỏ xíu. Quá bất tiện.,service_complaint,service_complaint
+test,ho tro nhanh nhanh,other,other
+test,app rất lag chờ load trang chủ thôi cũng hết 3p,bug_report,bug_report
+test,ứng dụng rât ok,other,other
+test,vui vẽ cùng momo,other,other
+test,Đặt Gar rất khó,other,other
+test,quá tốt nên tôi cho 1 sao vì nó là độc nhất,other,other
+test,"trải nghiệm dịch vụ tệ, khi liên hệ với tổng đài mà cứ bị treo mái liên tục, không được giải quyết vấn đề của khách hàng",bug_report,service_complaint
+test,đặt đồ ăn chờ tài xế rất lâu lại còn không cho hủy,service_complaint,service_complaint
+test,Phong Nguyen Kien,other,other
+test,tài xế tốt nhiệt tình vui vẻ,other,other
+test,Quảng cáo quá nhiều.,service_complaint,service_complaint
+test,"Ôkê nha , cảm ơn ạ",other,other
+test,wá tuyệt vời.. cảm ơn dịch vụ,other,other
+test,ứng dụng lag. quét qr chuyển khoản toàn bị out. rất nhiều lần. mãi k thấy sửa lỗi. đội ngũ kĩ thuật quá kém,bug_report,bug_report
+test,chả hiểu sao cũng bị treo số điện thoại?,bug_report,bug_report
+test,Lỗi rút tiền mất mẹ 100k,other,bug_report
+test,"đến đúng giờ ,đi nhanh lẹ giá phải chăng",other,other
+test,ứng dụng tuyệt vời,other,other
+test,mong momo đăng ký ví trả sau ạ,feature_request,feature_request
+test,app rất tốt,other,other
+test,Tuyệt đối điện ảnh 👀 #1,other,other
+test,vào quỹ bị lag không bấn được gì 🥀,bug_report,bug_report
+test,"ưu đãi bịp người dùng, mời bạn bè mà khong nhận được tiền hoa hồng, lừa đảo",service_complaint,service_complaint
+test,lag như chưa từng đc lag,bug_report,bug_report
+test,Hay gặp sự cố chuyển tiền.,other,other
+test,"Tại sao lại báo đã hoàn tiền trên app, trong khi tôi chưa đc hoàn tiền.",service_complaint,service_complaint
+test,Tài xế rất dễ thương,other,other
+test,đúng giờ rước đúng chỗ vui vẻ,other,other
+test,từ ngày có grab đi du lịch mua sắm rất tiện lợi luôn á,other,other
+test,App 2 ngày liền không đăng nhập vào được luôn nạp tiền vào thì bị lag,bug_report,bug_report
+test,"ngày trc dùng ổn mà không hiểu sao h dùng tệ vậy, suốt ngày lag, chạy chậm nữa",bug_report,bug_report
+test,Giao hàng nhanh.,other,other
+test,cập nhật xong vào cứ bị treo ko vào được,bug_report,bug_report
+test,"đề nghị app giảm thời gian quá trình tài xế xác nhận đơn đi ,nhiều tài xế nhận đc đơn nhưng cứ giữ máy ở đấy,mãi ko bấm xác nhận",feature_request,feature_request
+test,dùng căn cước tạo tài khoản mới xác thực thông tin không thành công,bug_report,bug_report
+test,dễ sử dụng 👍👍👍,other,other
+test,grap rất tuyệt vời,other,other
+test,"....👍, rất hài lòng",other,other
+test,có cái mã OTP 8 tháng k gửi :))),other,other
+test,"giao dịch dễ dàng,thuận tiện,nhiều quà tặng ưu đãi",other,other
+test,toi muon dc ho tro,other,other
+test,"ví làm ăn dở quá dở treo tiền của khách hàng. Đã vậy còn bắt đới 6 ngày làm việc( không kể thứ 7 cn, ngày lễ)",bug_report,bug_report
+test,Tài xế vui tính nhiệt tình,other,other
+test,Ứng dụng chán lắm đừng tải. Đặt ly trà sữa phí ship 90k ai uống nổi,other,other
+test,Mấy ngày nay momo bị lỗi sao á. Vào mà cứ out ra liên tục vậy ???,bug_report,bug_report
+test,"ngày càng tệ, đặt loại tiết kiệm còn tốt hơn loại thường",other,other
+test,app đơ lag từ chối dùng,bug_report,bug_report
+test,chuyển khoản 18triệu thu phí 55k còn hơn ăn cướp.trong khi ngân hàng miễn phí chuyển khoản. vậy sử dụng momo làm gì ta?,service_complaint,service_complaint
+test,"good, momo đã hỗ trợ tôi",other,other
+test,t ko hài lòng,other,other
+test,tất cả mọi thứ đều ok nhưng phản ánh lại chết độ hủy hàng nha lỡ bấm đặt mà lơ là 5s là k hủy đc luôn😑,other,other
+test,tài xế nhiệt tình vui vẻ thân thiện,other,other
+test,chạy xe cẩn thận chu đáo với khách,other,other
+test,dùng rất nhiều năm rồi. từ năm ngoái tới nay thanh toán nhiều chỗ hay chậm. cứ vào quỹ là bị đơ luôn app.,other,bug_report
+test,"Lái xe 13844 lấy không đúng giá trên app, thoá mạ khách khi trả đúng tiền trên app, quá tồi tệ, đề nghị xử lý thái độ đó",feature_request,feature_request
+test,hôm nay nạp tiền từ ngân hàng bvbank toàn bị lỗi,bug_report,bug_report
+test,app giờ bắt xe đêm chuyến nhanh 4p mà toàn gặp xe đứng im không di chuyển là sao? Trải nghiệm trước đây thì rất tốt giờ thì khá tệ !,other,other
+test,Rap ok quá,other,other
+test,DV rất tốt,other,other
+test,"tài xế cho đợi hơn 10 phút nhưng không đến đón, gọi thì không bắt máy, xong còn tự hủy chuyến. tổng đài không hỗ trợ",service_complaint,service_complaint
+test,tuyệt vời ông mặt trời,other,other
+test,cảm ơn a,other,other
+test,app lag quá sài wifi hay 3g gì cũng lag có mục còn hiện không có internet trong khi vẫn sài mạng vào banking hay ứng dụng khác bình thường,bug_report,bug_report
+test,sao app nó cứ bị k định vị được vị trí vậy trời tui ở bình dương mà sao lại k định vị đc vậy,other,other
+test,mình đặt hàng mà áp mã giảm không được áp cai nào cũng lỗi mình kh hiểu bị làm sao nữa cập nhật rùi mà đều bị lỗi hết ạ,support_need,bug_report
+test,App dùng tốt có ưu đãi liên kết tiktok shop rất tốt,other,other
+test,tai xe vui ve nhiet tinh,other,other
+test,"sau tết ứng dụng hay lag, giờ vô dùng chức năng nào của ứng dụng cũng ko được, quay mãi, phản hồi cũng ko đc",bug_report,bug_report
+test,Lần đầu tiên mình book Grab và rất hài lòng,other,other
+test,app lag quá trên samsung a25,bug_report,bug_report
+test,App tuyệt vời k có gì để chê hết,other,other
+test,"chat với CSKH thì nhắn tin hồi được hồi không, vô app thì load nhanh mà tới hồi nhắn với CSKH là bực mình",service_complaint,service_complaint
+test,"app grab là nhất, mọi thứ đều rất tốt",other,other
+test,mo vi tra sao,other,other
+test,đang vội ngồi chờ xe lâu vcl ra xong thg xe nó hủy chuyến ?,service_complaint,service_complaint
+test,chai nhiem tot,other,other
+test,"gíao hàng nhanh, lịch sự",other,other
+test,Tôi không cập nhật được bước chân,other,other
+test,tự động hủy chuyến xong không hoàn tiền là như nào?? hệ thống cskh dùng AI không giải quyết dc 1 cái vấn đề gì hết,service_complaint,service_complaint
+test,"Giật lag không ổn định, mỗi lần vào app coi chứng khoán là giật lag lỗi liên tục",bug_report,bug_report
+test,"Bị mất sim liên kết ngân hàng từ lâu, không vào được. Phải bắt xác nhận tài khỏan còn bao nhiêu mới cho hủy trong khi đã điền đầy đủ sdt, cccd, tên ngân hàng... rất ức chế",bug_report,bug_report
+test,Ngày càng lag,bug_report,bug_report
+test,đặt xe nhiều lúc đợi quá lâu còn bị hủy chuyến hai ba lần nữa,other,other
+test,Dùng hoàn tiền mua sắm không được. Cứ hiện đang chuyển sang lazada xong không sang được app laz để mua hàng. Chả sử dụng được,service_complaint,service_complaint
+test,5 sao cho ví an toàn tiện lợi,other,other
+test,tốt nha mn,other,other
+test,mình ở xa muốn mua đồ ăn cho người nhà bị ốm mà ko book được quán gần chỗ người nhà mình ấy.,other,service_complaint
+test,momo dạo này cập nhật cái gì mà lag quá trời lag vào phải đợi cả phút mới load nhất la trong giờ hành chính cho 3 sao,bug_report,bug_report
+test,Mọi thứ ổn về giao hàng và di chuyển. Nhưng GrabPlus xe máy ko nên để xe điện vào. Vì có khách nặng cỡ trên 80kg lên xe điện thấy hơi khó chịu khi đi đường có ổ gà,other,other
+test,chú quá ok,other,other
+test,dich vu mo mo quy tinh an toan,other,other
+test,trên cả tuyệt vời chú các bác tài vạn dặm bình an.,other,other
+test,"tệ kinh, bấm vào xài là văng ra, đứng ngay đơ, càng này càng lag, chuyện gì vậy momo",bug_report,bug_report
+test,nhanh gọn tiện lợi 😘😘😘,other,other
+test,"App lừa đảo, chả ra làm sao",support_need,service_complaint
+test,quên nón bảo hiểm,other,other
+test,ko thanh toán đc,bug_report,bug_report
+test,trải nghiệm rất tốt,other,other
+test,ok!@ tốt hơn rồi.,other,other
+test,toàn bọn lừa đảo,service_complaint,service_complaint
+test,"lẩu Bò ngon. nấu ăn sạch sẽ, đóng gói rất ok. giao hàng nhanh và thân thiện",other,other
+test,LỪA ĐẢO trong 1 ngày: trưa không nhận được hàng. tối giao thiếu đồ ăn (đặt 2 nhưng giao 1) tiền thì toàn thanh toán trước,service_complaint,service_complaint
+test,ứng dụng toàn tiếng anh biết sau mà đặt trong khi cài tiếng việt rồi chả hiểu kiểu gì,other,other
+test,đăng nhập thẻ visa nhưng app hok hiện bot của app hok giải quyết đc vấn đề app hok có phần gửi mail để giải quyết vấn đề cho khách hàng,other,service_complaint
+test,rất huy tính,other,other
+test,mong nhiều ưu đãi hơn mỗi ngày 1 tí ưu đãi cũng được,feature_request,feature_request
+test,nhạn và tiện lợi,other,other
+test,nhân viên mất dạy mới chậm 1 ngày đã đe doạ người dùng rồi,service_complaint,service_complaint
+test,Cho em hỏi cấp quyền camera trước của momo là ở đâu,other,other
+test,nhanh chóng chín xác.,other,other
+test,T cho 1 * vì chạy quảng cáo quá nhiều nên mấy app khác,service_complaint,service_complaint
+test,"momo dạo này tệ quá, vào là bị văng ra , ứng dụng siêu lag lun",bug_report,bug_report
+test,app lại lỗi . dạo này app lỗi giao dịch liên tục khá bực mình về vấn đề này. đôi khi cần chuyển tiền gấp lại không chuyển được,bug_report,bug_report
+test,"liên hệ tổng đài không được,bị trừ tiền mà không hoàn lại luôn",service_complaint,service_complaint
+test,app chậm vl cứ out ra hoài :),bug_report,bug_report
+test,sao cập nhật lên rồi cái chỗ đi bộ không có bước đi đếm số bước nữa mong admin xem lại,feature_request,feature_request
+test,quảng cáo ko tắt dc bực vcl,service_complaint,service_complaint
+test,ứng dụng lag vl t phải lập thêm acc nữa chỉ để cho 1 sao,bug_report,bug_report
+test,lâu lâu app hơi bị đơ nha hệ thống . Nên khắc phục sớm nhất hệ thống .Cảm ơn nhiều vẫn cho 5 sao nên xử lý sớm nhé!!!!,bug_report,other
+test,tài xế chu đáo tận tình,other,other
+test,ok good 👍,other,other
+test,có cái mặt xác thực mãi không xong xóa mẹ app đi,bug_report,bug_report
+test,nâng cấp gì thế,other,other
+test,"lừa đảo, mất thời gian.",service_complaint,service_complaint
+test,chạy xe hơi ẩu rất nguy hiểm cho người ngồi sau rất mong bác tài lần sau chạy cẩn thận hơn ạ,feature_request,other
+test,bạn của tôi,other,other
+test,"sao mà cứ lag quài á, chuyển hay nạp tiền gì cũng load rất là lâu",bug_report,bug_report
+test,app trừ tiền vô lí do :)) không hoàn tiền lại cho khách hàng,service_complaint,service_complaint
+test,OK rất tốt,other,other
+test,"lần nào vào app cũng rất lag, có mua vé xem phim thôi mà cứ bị tự động out",bug_report,bug_report
+test,sử dụng êm,other,other
+test,như cc đang chuyển thì cứ văng ra liên tục làm được cái app mà không khắc phục được lõi,bug_report,bug_report
+test,bị lọc tk mã khuyến mãi của momo cũng chán lắm ạ🙂,service_complaint,service_complaint
+test,"App này tệ quá, mỗi khi cộng lại vào tài khoản ngân hàng thì bị trừ lại như ban đầu! Mong app khắc phục lại",feature_request,feature_request
+test,ok đầy tiện lợi,other,other
+test,được nhiều ưu đái,other,other
+test,mình rất thích cách cư xử của mấy anh grab,other,other
+test,ok bác tài,other,other
+test,hơi lagg xíu nhưng được cái UI đẹp,other,other
+test,"chuyển nhầm tiền, gọi hỗ trợ cskh không trả lời, gửi yêu cầu trợ giúp cũng không phản hồi.",service_complaint,service_complaint
+test,"quét nhận dạng khuôn mặt ngu vãi , quét gần chục lần không nhận diện được",bug_report,bug_report
+test,10 điểm ko có những,other,other
+test,"nice nha, bên trung tâm trợ giúp hỗ trợ rất nhanh và uy tín",other,other
+test,cảm ơn anh,other,other
+test,tài xế rất nhiệt tình! cảm ơn!,other,other
+test,đón xe rất lâu,other,other
+test,tại sao khi thanh toán bằng thẻ thì cước phí lại cao hơn thanh toán bằng tiền mặt,other,bug_report
+test,app lag điên. thanh toán mất cở 1 phút là ít,bug_report,bug_report
+test,Ứng dụng tiện lợi tích hợp đa dạng nhưng bị lỗi lâu lâu bị lag hoặc bị đơ trong khi mạng bình thường,bug_report,bug_report
+test,"wifi 5 cục mà quay 5p vận k load để thanh toán, chập chờn lắm luôn",other,bug_report
+test,rất tiện ích cho việc thanh toán,other,other
+test,tai xế vui vẻ,other,other
+test,app đã nhanh hơn. nhưng hỗ trợ tệ quá chậm. con Ai chatbot thi chả giúp được gì. Cái khách hàng cần là nhân viên hỗ trợ,service_complaint,service_complaint
+test,nhạc hay năm bác tài,other,other
+test,người khác chuyển tiền vào ko nhận dc. liên hệ cskh lâu lắc. ko hỗ trợ.,service_complaint,service_complaint
+test,bác tài khá nhiệt tình.,other,other
+test,Có cảm giác momo tải rất ì ạch,other,other
+test,trừ tiền nhưng gói dịch vụ lại không xử lý??? hỗ trợ thì load rất chậm và không hỗ trợ luôn. cần hoàn tiền thì lại bắt hỗ trợ,service_complaint,service_complaint
+test,ứng dụng đặt xe mà lại chứa nhiều quảng cáo,service_complaint,service_complaint
+test,cứ vào app là bị out ra,bug_report,bug_report
+test,không như shopee food,other,other
+test,momo có ví trả sau xịn hơn zalopay,other,other
+test,nhiệt tình với khách hàng của mình,other,other
+test,quá tệ !!! làm trễ thời gian tài xế vô lẽ mong grab chỉnh lại với tài xế của mình hơn không được thì dẹp luôn ứng dụng đi !!!,feature_request,feature_request
+test,momo bị sao v đăng nhập otp ko đc xác khuôn mặt cũng ko đc yêu cầu momo sửa lỗi,bug_report,bug_report
+test,5 sao ko có nhưng,other,other
+test,Nhanh tốt nhé!,other,other
+test,"9h30 đặt quán chưa tới 2km trả 20k tiền ship còn bị bắt ghép đơn hơn 1 tiếng chưa có đồ ăn, lừa đảo 1 sao",service_complaint,service_complaint
+test,vv và thân thiện,other,other
+test,ráp này rẻ hơn be ek hài log,other,other
+test,saoo tôi đg ở. vn mà grap hiển thị ở Singapore mà đặt xe thành đạt bên kia luôn .. làm hủy đơn người ta ...mong đv giải quyết,feature_request,service_complaint
+test,lỗi xác thực khuôn mặt,bug_report,bug_report
+test,"Khoảng 1 tháng gần đây lỗi đi bộ cùng momo, không đếm bước chân. Báo lỗi hệ thống mấy lần chưa được xử lý.",other,bug_report
+test,tài xế có trách nhiệm!,other,other
+test,quá hay cảm ơn bạn,other,other
+test,"bực mình, quét QR thanh toán ngân hàng, bắt phải chuyển thành qr momo???? không chuyển là không thanh toán được luôn. ép mua ép bán à",bug_report,bug_report
+test,cuoc xe rất tuyệt vời,other,other
+test,cảm ơn momo nhé chất lượng khỏi phải bàn 👌😍😍😍,other,other
+test,"chịu thua grab, hôm nay mình đang lướt xem đồ ăn ( đã out ra khỏi app grab chưa đặt chưa bị trừ tiền), rồi tự nhiên có thông báo trừ tiền, ai ngờ grab tự đặt đơn????",bug_report,service_complaint
+test,Tài xế tốt bụng lắm,other,other
+test,quá tuyêt vời,other,other
+test,Cảm ơn đã được giúp đỡ,other,other
+test,ứng dụng bị cái j k chuyển ngân hàng đc v ? tk có bị lỗi đâu mà nói lỗi ?,bug_report,bug_report
+test,tài xế nhiệt tình,other,other
+test,"t thề lun chs game bị nó phìn, quảng cáo hơi bị nhìu, khó chịu vô cùng",service_complaint,service_complaint
+test,DM máy đã lag rồi còn nhiều cái điều kiên nữa,bug_report,bug_report
+test,"Good app, cuối năm nhiều khi cũng kẹt nên vào trang mình tham khảo, đảm bảo tốt nhất. Về app thì",other,other
+test,ngon khẩu vị vừa miền tốt,other,other
+test,mua limited mà kh đc dùng là sao 😭,other,other
+test,best driver and delivery food app,other,other
+test,"sau 30/4 app lag điên, liên tục bị văng ra trong lúc thanh toán",bug_report,bug_report
+test,bị văng ra liên tục,bug_report,bug_report
+test,"cuốc đặt xe trước thì 0 sao. báo CA luôn, nói sai tọa độ nhờ hủy chuyến. có bị hacker!?",other,other
+test,ok xe êm chạy luột,other,other
+test,"Rẻ hơn sp, mình mong có thêm mục xem và sửa lại đánh giá tài xế giao đồ ăn ạ",feature_request,feature_request
+test,app tự động thanh toán tiền cho google play trong khi chưa hề có sự đồng ý của tôi tôi yêu cầu được hoàn tiền,service_complaint,service_complaint
+test,Đang cần xài Zalo cứ bắt vào App Grab đọc quảng cáo. Điên thật. Đã xoá App và ko thèm đặt bên này nữa,service_complaint,service_complaint
+test,grab giảm giá gói tiết kiệm nên giờ đơn food nào cũng phải ghép đơn nên mấy món mà ăn nóng hay nước uống tới nơi thì đều nguội với tan hết đá rồi,other,other
+test,hiện tại thông tin của toi thoi gian nay có mấy người nào sam nhập vào tài khoản aapp ngân hàng liên kết với momo thời gian mà giờ bị khóa lại,other,bug_report
+test,lag vãi đái,bug_report,bug_report
+test,rất tuyệt vời,other,other
+test,nhieu tài xế liên tục bắt tôi đợi rồi lại hủy chuyến. app không có hình thức phạt nào cho tài xế khốn nạn. làm tôi phải đợi rất lâu và hỏng hết công việc,service_complaint,service_complaint
+test,vào lâu quá vào cứ quay tròn mãi v còn hay văng nữa 😡😡😡,bug_report,bug_report
+test,"vui vẻ, chu đáo",other,other
+test,không có số tổng đài hỗ trợ toàn ai không giải quyết được vấn đề rất tệ về trải nghiệm,service_complaint,service_complaint
+test,chưa nhận hàng mà không hoàn tiền lại,service_complaint,service_complaint
+test,OK quá OK,other,other
+test,tự động trừ tiền xong tôi hoàn tiền về đến đây cũng được nửa tháng nhưng kh thấy phản hồi gì quá thất vọng,service_complaint,service_complaint
+test,momo quá tuyệt vời,other,other
+test,rất hài lòng với dịch vụ hỗ trợ,other,other
+test,sao bị lỗi hoài. vậy ad,bug_report,bug_report
+test,nếu đc đánh giá 0 sao tao đánh giá liền . tiền chuyển quá hạn mức cho phép thì trừ phí cực kỳ cao thái độ nhân viên vô cùng mất dạy,service_complaint,service_complaint
+test,tài xế chuyến đến Dream sky Tô Hiệu nhiệt tình,other,other
+test,ứng dụng đặt xe mà cứ quảng cáo tùm lum thấy ko ưa dc,service_complaint,service_complaint
+test,ok tuyệt vời,other,other
+test,ứng dụng wak tệ. chuyển tiền bị treo .mất tiền không hiểu vì sao. tôi sẽ xóa ra khỏi điện thoại vĩnh viễn.,bug_report,bug_report
+test,tuyệt con mẹ nó là vời lun khỏi chê,other,other
+test,rất tốt .,other,other
+test,"ở tp lớn thì k bt, chứ ở tp ít nhu cầu dùng app này hơn thì t nói siêu ô sờ kê=)",other,other
+test,chuyển khoản thì delay kêu hủy thì k giải quyết đơn hoàn thành rồi thì không giải quyết luôn mất tiền oan thật,service_complaint,service_complaint
+test,chảy xe vừa ý,other,other
+test,mong app cố gắng giải quyết vấn đề chuyển tiền giúp tôi cái cảm ơn,feature_request,feature_request
+test,"gói data 2.5g/ngày nạp 23h50p tới 23h59p hết data, nhắn CSKH cũng không được giải quyết",service_complaint,service_complaint
+test,đơn hàng đã thanh toán rồi xong lại báo thanh toán thêm xong treo luôn tài khoản của khách tổng đài thì không xử lý,bug_report,service_complaint
+test,"liên kết zalo pay nhận voucher, liên kết xong mất luôn voucher =))",service_complaint,service_complaint
+test,"Ứng dụng rất tiện ích, quản lý thanh toán tốt",other,other
+test,quên mã pin lấy lại ko đc😭,other,bug_report
+test,"dạo này lỗi quá nhiều, quét mã thanh toán bị out ra liên tục, ko bị out ra thì cũng rất chậm. đã update app mà vẫn ko cải thiện",bug_report,bug_report
+test,làm app mà tích hợp nhiều dịch vụ thì tiện thật nhưng có một số phần nhấn vào mà trắng cả màn hình phải out ra không sử dụng tính năng đấy nữa,bug_report,bug_report
+test,Dịch vụ ổn,other,other
+test,trai nghiem tot,other,other
+test,chải nhiệm những chuyến xe gapp,other,other
+test,CSKH kiểu gì mà hỏi 1 đằng trả lời 1 đường dị,service_complaint,service_complaint
+test,vào quỹ lừ bị treo màn hình không bấm được không thao tác được,bug_report,bug_report
+test,ok ok nhé 👍👍👌👌👍,other,other
+test,chế độ hủy hàng đồ ăn nên thêm vào nha,feature_request,feature_request
+test,"momo khi rút tiền về ngân hàng thu phí 0,5% các bạn chú ý rút 20 triệu về ngân hàng mất oan 100 ngàn tôi giã từ momo luôn xài zalopay rút về ko tồn 1 đồng",service_complaint,service_complaint
+test,"Không hoàn tiền cho tôi, đã hơn 30 ngày 2 đơn tự hủy, tiền thì trừ, đơn thì hủy, k liên hệ được để lấy lại, cái này là lừa đảo rồi 🤬🤬",service_complaint,service_complaint
+test,rất dễ sử dụng 😀,other,other
+test,"BA nào thiết kế ra cái tính năng ko cho hủy này ngu vậy hả, đề nghị hủy cái tính năng này ngay đi nhé. Hủy đơn nhiều thì cảnh cáo xoá nik nó đi chứ. Bực cả mk",feature_request,feature_request
+test,tài xe rất nhiệt tình,other,other
+test,thuê bọn nhân viên đòi nợ thiếu học nch khó nghe vl,service_complaint,service_complaint
+test,"má vay momo vay nhanh ngày nào cũng gọi điện thoại hối , thách thức xuống nhà , ok t đợi , xuống nhà đi",other,other
+test,rất tốt và oan toàn,other,other
+test,"Không muốn cho người dùng voucher thì đừng có hiện lên, hiện lên có sẵn xong lúc dùng thì không cho dùng mà điều kiện thì không ghi rõ. App tệ nhất từng dùng",service_complaint,service_complaint
+test,"dạo này hay bị văng hoài nha, vô chuyển tiền mấy lầnn k đcc. 😡",bug_report,bug_report
+test,ip sài bị lag,bug_report,bug_report
+test,"tệ thật sự, app chậm hay văng ra ngoài, lỗi thanh toán rất nhiều lần, đã sử dụng lâu năm lần đầu thấy bị vậy, nhà phát hành nên chú tâm cập nhật cho tốt hon",bug_report,bug_report
+test,"Thiik quâ đi qiy iz ạ. nhập mã là các số "" O chín sáu ba tám tám bảy O I hai"" là có tiền về nha",other,other
+test,app bị văng liên tục lol. dev kém vậy nghỉ hết đi ạ,bug_report,bug_report
+test,"lag, treo app, trừ tiền r mà ko có thông báo , bên nhận cũng lâu nhận đc tiền",bug_report,bug_report
+test,"thui mò aiu cho em xài tiền đi mà, e iu a🥺❤️",other,other
+test,OK luôn gọi là có,other,other
+test,"cập nhật một cái là đơ luôn, không vào được ứng dụng",bug_report,bug_report
+test,"Ko hủy đơn hàng đc, mà chờ cũng lâu",service_complaint,service_complaint
+test,momo ứng dụng này thay đổi đt phải giao dịch xác thực khuôn mặt rất cực..ae nên bỏ đi,bug_report,bug_report
+test,"Quán làm nhanh, bánh mì ngon, ổn trong tầm giá, sạch sẽ. Like",other,other
+test,"Lũ 🐕 tạo ra cái app 🐕. App lỗi xác thực khuôn mặt ko dc, báo lỗi 400. Tụi nó kêu chờ 7 ngày làm việc rồi tụi nó mới xử lý",bug_report,bug_report
+test,dịch vụ tuyệt vời,other,other
+test,Anh ấy kỹ lưỡng quá phù hợp cho các cụ già. dù sao cũng rất an toàn.,other,other
+test,"k nên sử dụng ,toàn lừa đảo ,tự ý chuyển tiền",service_complaint,service_complaint
+test,"momo cho ưu đãi đều, dùng rất hay",other,other
+test,Rat hai lòng,other,other
+test,"tài xế dễ thương, cảm ơn e",other,other
+test,"app quảng cáo quá nhiều, trả tiền đi xe rồi còn phải coi quảng cáo??? app giẻ rách",service_complaint,service_complaint
+test,kiếm xe nhanh,other,other
+test,rất haid lòng,other,other
+test,app rất tiện nha,other,other
+test,nhân viên nói chuyện không có cảm tình 😏,service_complaint,service_complaint
+test,quang cáo tiếng mèo ồn ào,service_complaint,service_complaint
+test,tại sao vào dùng toàn out ra vậy? chuyển khoản mà vào lại out tới 3-4 lần,bug_report,bug_report
+test,làm viêc lề mề nhân viên thái độ không tốt,service_complaint,service_complaint
+test,momo bi giựt giựt phần vietlot sms k thấy gì Momo sao hay bi lag.k có giao diện tối và k có chức năng xóa tin nhắn cuộc trò chuyện nha.qá tệ.,bug_report,other
+test,Làm gì chỗ nào cũng thấy quảng cáo :) 1*,service_complaint,service_complaint
+test,a ơi quên cái mũ rồi quay lại lấy e với a,other,other
+test,gần đây lag. toàn bị out ra. đề nghị xử lý gấp chứ ko chuyển qua app khác dùng cho rồi,feature_request,bug_report
+test,nhân viên grab thô lỗ ko giá cũg cao hơn mấy hãng khác,service_complaint,service_complaint
+test,cảm ơn chị Hương nhiều,other,other
+test,chuyển tiền kém hay bị lỗi hoàn tiền không đúng nên không Sài,bug_report,bug_report
+test,làm Sinh học cả ngày ko đc toàn bị văng chịu chết,bug_report,bug_report
+test,"Không cập nhật khôngk cho chuyển tiền quá dở. lâu lâu nó lag nữa nên tối ưu thêm vì là chuyển tiền cần tốc độ nhanh, bỏ bớt mấy cái linh tinh",bug_report,bug_report
+test,dạo này app lỗi kinh khủng.. không khắc phục được xoá luôn app đi,bug_report,bug_report
+test,dùng mono rất tiện lợi và được nhiều khuyến mại nạp thẻ và quà tặng khác.v.v,other,other
+test,momo này miu mô,other,other
+test,rất ok nhanh gọn,other,other
+test,phải nói là app ok. ko có j chê nhiều người rất thích. nhưng chỗ đồ ăn khá ít món.,other,other
+test,"Phần mềm hiện khá dở, vào Đấu trường tri thức và Lì xì hóa đơn đều bị lỗi trắng xóa màn hình! Momo cập nhật vá lỗi ngay đi!",bug_report,bug_report
+test,văn minh lịch sự vui vẻ hay thuong cho bác tài chút chút uống cafr nhé bạn hiền,other,other
+test,ứng dụng tốt,other,other
+test,"good sometimes too many errors, also hangs for no reason",other,other
+test,tài xe rất tốt,other,other
+test,momo rất an toàn và thanh toán tiền lợi ...5* ok,other,other
+test,"Tới phần đó quỹ rút ra là out ra, rất tệ nha, vô cùng luôn á.",bug_report,bug_report
+test,ko làm gì tự nhiên bị treo ko rõ lý do luôn ý,bug_report,bug_report
+test,tai xế thân thiện,other,other
+test,toàn bị hủy chuyến quá kém,other,bug_report
+test,"mấy nay vô lại, toàn bị văng ra?? là lỗI gì, sài mấy năm rồi, giờ bị lỗi vậy, cập nhật xong là lỗi văng ra. app càng ngày càng tệ",bug_report,bug_report
+test,lúc cần giao dịch thì treo,bug_report,bug_report
+test,rất tốt tôi rất hai long,other,other
+test,Giáo hàng nhanh,other,other

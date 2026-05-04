@@ -1,0 +1,62 @@
+# MLflow Tracking Server.
+# Yêu cầu: namespace `mlflow` đã có Secret `mysql-credentials` và `minio-credentials`.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+  namespace: mlflow
+spec:
+  selector: { app: mlflow }
+  ports: [{ name: http, port: 5000, targetPort: 5000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+  namespace: mlflow
+  labels: { app: mlflow }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: mlflow } }
+  template:
+    metadata:
+      labels: { app: mlflow }
+    spec:
+      initContainers:
+        # Đợi MySQL sẵn sàng nhận kết nối trước khi mlflow server upgrade schema.
+        - name: wait-mysql
+          image: mysql:8.0
+          command: ["sh", "-c"]
+          envFrom:
+            - secretRef: { name: mysql-credentials }
+          args:
+            - |
+              until mysqladmin ping -h mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --silent; do
+                echo "wait mysql…"; sleep 3
+              done
+              echo "mysql ready"
+      containers:
+        - name: mlflow
+          image: 172.31.130.58:8083/mlops/mlflow-server:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5000 }]
+          env:
+            - name: BACKEND_STORE_URI
+              value: "mysql+pymysql://mlflow:$(MYSQL_PASSWORD)@mysql.mlflow.svc:3306/mlflow"
+            - name: DEFAULT_ARTIFACT_ROOT
+              value: "s3://mlflow-artifacts/"
+            - name: MLFLOW_S3_ENDPOINT_URL
+              value: "http://minio.mlflow.svc:9000"
+            - name: AWS_DEFAULT_REGION
+              value: "us-east-1"
+          envFrom:
+            - secretRef: { name: mysql-credentials }   # MYSQL_PASSWORD, MYSQL_USER, MYSQL_DATABASE
+            - secretRef: { name: minio-credentials }   # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+          readinessProbe:
+            httpGet: { path: /health, port: 5000 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: "200m", memory: "512Mi" }
+            limits:   { cpu: "1", memory: "1Gi" }
