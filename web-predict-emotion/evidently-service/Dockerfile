@@ -3,14 +3,12 @@ FROM python:3.11-slim
 WORKDIR /app
 COPY requirements.txt .
 
-# Robust pip: timeout dài + retry nhiều, dùng mirror Tsinghua (nhanh ở VN)
-# fallback sang PyPI gốc nếu mirror miss package.
-RUN pip install --no-cache-dir \
+ARG PIP_INDEX_URL=https://pypi.org/simple
+RUN python -m pip install --no-cache-dir --upgrade pip && \
+    python -m pip install --no-cache-dir \
         --default-timeout=300 \
         --retries 10 \
-        --index-url https://pypi.tuna.tsinghua.edu.cn/simple/ \
-        --extra-index-url https://pypi.org/simple/ \
-        --trusted-host pypi.tuna.tsinghua.edu.cn \
+        --index-url "${PIP_INDEX_URL}" \
         -r requirements.txt
 
 COPY service.py .
