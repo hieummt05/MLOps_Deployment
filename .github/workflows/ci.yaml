@@ -1,129 +1,123 @@
-name: ci-build-and-gitops
+name: web-predict-emotion-ci
 
 on:
   push:
     branches: [main]
     paths:
-      - "frontend/**"
-      - "backend/**"
+      - "web-predict-emotion/**"
       - "model/server.py"
       - "model/Dockerfile.serve"
       - "model/requirements-serve.txt"
       - "crawler/**"
-      - "evidently-service/**"
-      - "mlflow-server/**"
-      - "k8s/**"
-      - ".github/workflows/**"
+      - ".github/workflows/ci.yaml"
+  workflow_dispatch:
 
 env:
-  HARBOR_HOST: 172.31.130.58:8083
-  HARBOR_PROJECT: mlops
+  HARBOR_HOST: ${{ vars.HARBOR_HOST || 'localhost:8083' }}
+  HARBOR_PROJECT: ${{ vars.HARBOR_PROJECT || 'mlops' }}
   DEPLOY_BRANCH: deploy
 
 permissions:
   contents: write
 
 jobs:
-  detect:
+  lint-and-smoke:
     runs-on: [self-hosted, Linux]
-    outputs:
-      frontend:          ${{ steps.f.outputs.frontend }}
-      backend:           ${{ steps.f.outputs.backend }}
-      model:             ${{ steps.f.outputs.model }}
-      crawler:           ${{ steps.f.outputs.crawler }}
-      evidently_service: ${{ steps.f.outputs.evidently_service }}
-      mlflow_server:     ${{ steps.f.outputs.mlflow_server }}
     steps:
       - uses: actions/checkout@v4
-      - id: f
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            frontend:
-              - 'frontend/**'
-            backend:
-              - 'backend/**'
-            model:
-              - 'model/server.py'
-              - 'model/Dockerfile.serve'
-              - 'model/requirements-serve.txt'
-            crawler:
-              - 'crawler/**'
-            evidently_service:
-              - 'evidently-service/**'
-            mlflow_server:
-              - 'mlflow-server/**'
 
-  build:
-    needs: detect
+      - name: Python syntax check
+        run: |
+          python -m py_compile \
+            web-predict-emotion/backend/main.py \
+            web-predict-emotion/evidently-service/service.py \
+            model/server.py
+
+      - name: Kubernetes manifest dry-run
+        run: |
+          if kubectl cluster-info >/dev/null 2>&1; then
+            kubectl apply --dry-run=client -f web-predict-emotion/k8s/namespace.yaml
+            kubectl apply --dry-run=client -f web-predict-emotion/k8s/storage.yaml
+            kubectl apply --dry-run=client -f web-predict-emotion/k8s/spotify-app.yaml
+            kubectl apply --dry-run=client -f web-predict-emotion/k8s/evidently.yaml
+          else
+            echo "No Kubernetes API is reachable on the runner; skipping kubectl dry-run."
+          fi
+
+  build-push:
+    needs: lint-and-smoke
     runs-on: [self-hosted, Linux]
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { svc: frontend,          ctx: frontend,          dockerfile: frontend/Dockerfile,         changed: "${{ needs.detect.outputs.frontend }}" }
-          - { svc: backend,           ctx: backend,           dockerfile: backend/Dockerfile,          changed: "${{ needs.detect.outputs.backend }}" }
-          - { svc: model-service,     ctx: model,             dockerfile: model/Dockerfile.serve,      changed: "${{ needs.detect.outputs.model }}" }
-          - { svc: crawler,           ctx: crawler,           dockerfile: crawler/Dockerfile,          changed: "${{ needs.detect.outputs.crawler }}" }
-          - { svc: evidently-service, ctx: evidently-service, dockerfile: evidently-service/Dockerfile, changed: "${{ needs.detect.outputs.evidently_service }}" }
-          - { svc: mlflow-server,     ctx: mlflow-server,     dockerfile: mlflow-server/Dockerfile,    changed: "${{ needs.detect.outputs.mlflow_server }}" }
-    steps:
-      - if: matrix.changed == 'true'
-        uses: actions/checkout@v4
-
-      - if: matrix.changed == 'true'
-        name: Login Harbor
-        run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login ${{ env.HARBOR_HOST }} -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
-
-      - if: matrix.changed == 'true'
-        name: Build & push ${{ matrix.svc }}
-        run: |
-          IMG=${{ env.HARBOR_HOST }}/${{ env.HARBOR_PROJECT }}/${{ matrix.svc }}:${{ github.sha }}
-          docker build -t "$IMG" -f "${{ matrix.dockerfile }}" "${{ matrix.ctx }}"
-          docker push "$IMG"
-
-  gitops:
-    needs: [detect, build]
-    runs-on: [self-hosted, Linux]
-    if: |
-      needs.detect.outputs.frontend          == 'true' ||
-      needs.detect.outputs.backend           == 'true' ||
-      needs.detect.outputs.model             == 'true' ||
-      needs.detect.outputs.crawler           == 'true' ||
-      needs.detect.outputs.evidently_service == 'true' ||
-      needs.detect.outputs.mlflow_server     == 'true'
+          - name: frontend
+            context: web-predict-emotion/frontend
+            dockerfile: web-predict-emotion/frontend/Dockerfile
+          - name: backend
+            context: web-predict-emotion/backend
+            dockerfile: web-predict-emotion/backend/Dockerfile
+          - name: model-service
+            context: model
+            dockerfile: model/Dockerfile.serve
+          - name: crawler
+            context: crawler
+            dockerfile: crawler/Dockerfile
+          - name: evidently-service
+            context: web-predict-emotion/evidently-service
+            dockerfile: web-predict-emotion/evidently-service/Dockerfile
+          - name: mlflow-server
+            context: web-predict-emotion/mlflow-server
+            dockerfile: web-predict-emotion/mlflow-server/Dockerfile
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0, token: "${{ secrets.GITHUB_TOKEN }}" }
 
-      - name: Bump image tags trên branch deploy
+      - name: Login Harbor
+        run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login "${HARBOR_HOST}" -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
+
+      - name: Build and push image
         run: |
           set -euo pipefail
-          git config user.name  "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
+          IMAGE="${HARBOR_HOST}/${HARBOR_PROJECT}/${{ matrix.name }}:${{ github.sha }}"
+          docker build -t "$IMAGE" -t "${HARBOR_HOST}/${HARBOR_PROJECT}/${{ matrix.name }}:latest" \
+            -f "${{ matrix.dockerfile }}" "${{ matrix.context }}"
+          docker push "$IMAGE"
+          docker push "${HARBOR_HOST}/${HARBOR_PROJECT}/${{ matrix.name }}:latest"
+
+  update-gitops:
+    needs: build-push
+    runs-on: [self-hosted, Linux]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update deploy branch manifests
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
           git fetch origin "${DEPLOY_BRANCH}" || true
           git checkout -B "${DEPLOY_BRANCH}" "origin/${DEPLOY_BRANCH}" 2>/dev/null || git checkout -B "${DEPLOY_BRANCH}"
-          git checkout "${{ github.sha }}" -- k8s/
+          git checkout "${{ github.sha }}" -- web-predict-emotion/k8s web-predict-emotion/argocd
 
           SHA="${{ github.sha }}"
-          F='${{ needs.detect.outputs.frontend }}'
-          B='${{ needs.detect.outputs.backend }}'
-          M='${{ needs.detect.outputs.model }}'
-          C='${{ needs.detect.outputs.crawler }}'
-          E='${{ needs.detect.outputs.evidently_service }}'
-          ML='${{ needs.detect.outputs.mlflow_server }}'
+          APP="web-predict-emotion/k8s/spotify-app.yaml"
+          EVID="web-predict-emotion/k8s/evidently.yaml"
+          MLFLOW="web-predict-emotion/k8s/mlflow/mlflow.yaml"
 
-          [ "$F"  = "true" ] && sed -i "s|mlops/frontend:[A-Za-z0-9_.-]*|mlops/frontend:${SHA}|g"                       k8s/spotify-app.yaml      || true
-          [ "$B"  = "true" ] && sed -i "s|mlops/backend:[A-Za-z0-9_.-]*|mlops/backend:${SHA}|g"                         k8s/spotify-app.yaml      || true
-          [ "$M"  = "true" ] && sed -i "s|mlops/model-service:[A-Za-z0-9_.-]*|mlops/model-service:${SHA}|g"             k8s/spotify-app.yaml      || true
-          [ "$C"  = "true" ] && sed -i "s|mlops/crawler:[A-Za-z0-9_.-]*|mlops/crawler:${SHA}|g"                         k8s/spotify-app.yaml      || true
-          [ "$E"  = "true" ] && sed -i "s|mlops/evidently-service:[A-Za-z0-9_.-]*|mlops/evidently-service:${SHA}|g"     k8s/evidently.yaml        || true
-          [ "$ML" = "true" ] && sed -i "s|mlops/mlflow-server:[A-Za-z0-9_.-]*|mlops/mlflow-server:${SHA}|g"             k8s/mlflow/mlflow.yaml    || true
+          sed -i "s|[A-Za-z0-9_.:-]*/mlops/frontend:[A-Za-z0-9_.-]*|${HARBOR_HOST}/${HARBOR_PROJECT}/frontend:${SHA}|g" "$APP"
+          sed -i "s|[A-Za-z0-9_.:-]*/mlops/backend:[A-Za-z0-9_.-]*|${HARBOR_HOST}/${HARBOR_PROJECT}/backend:${SHA}|g" "$APP"
+          sed -i "s|[A-Za-z0-9_.:-]*/mlops/model-service:[A-Za-z0-9_.-]*|${HARBOR_HOST}/${HARBOR_PROJECT}/model-service:${SHA}|g" "$APP"
+          sed -i "s|[A-Za-z0-9_.:-]*/mlops/crawler:[A-Za-z0-9_.-]*|${HARBOR_HOST}/${HARBOR_PROJECT}/crawler:${SHA}|g" "$APP"
+          sed -i "s|[A-Za-z0-9_.:-]*/mlops/evidently-service:[A-Za-z0-9_.-]*|${HARBOR_HOST}/${HARBOR_PROJECT}/evidently-service:${SHA}|g" "$EVID"
+          sed -i "s|[A-Za-z0-9_.:-]*/mlops/mlflow-server:[A-Za-z0-9_.-]*|${HARBOR_HOST}/${HARBOR_PROJECT}/mlflow-server:${SHA}|g" "$MLFLOW"
 
-          git add -A
+          git add web-predict-emotion/k8s web-predict-emotion/argocd
           if git diff --cached --quiet; then
-            echo "Không có thay đổi, bỏ qua push."
+            echo "No GitOps manifest changes."
           else
-            git commit -m "ci: deploy ${SHA::7} (fe=$F be=$B model=$M crawler=$C evidently=$E mlflow=$ML)"
+            git commit -m "deploy: web-predict-emotion ${SHA::7}"
             git push origin "${DEPLOY_BRANCH}"
           fi

@@ -42,7 +42,7 @@ spec:
           ports: [{ containerPort: 8085 }]
           env:
             - { name: EVIDENTLY_WORKSPACE, value: /workspace }
-            - { name: PROJECT_NAME,        value: spotify-sentiment }
+            - { name: PROJECT_NAME,        value: web-predict-emotion }
             - { name: REFERENCE_PATH,      value: /workspace/reference.parquet }
             - { name: BATCH_SIZE,          value: "10" }
           volumeMounts:
