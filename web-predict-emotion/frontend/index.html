@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EmotionOps</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="loginView" class="auth-shell">
+      <section class="auth-panel">
+        <div class="brand-mark">EO</div>
+        <h1>EmotionOps</h1>
+        <p>English comment emotion analysis with RoBERTa, training history, dataset upload, and model governance.</p>
+
+        <form id="loginForm" class="login-form">
+          <label>
+            Role
+            <select id="roleSelect">
+              <option value="customer">Customer</option>
+              <option value="admin">Admin</option>
+            </select>
+          </label>
+          <label>
+            Username
+            <input id="usernameInput" type="text" value="customer01" autocomplete="username" />
+          </label>
+          <label>
+            Password
+            <input id="passwordInput" type="password" value="demo123" autocomplete="current-password" />
+          </label>
+          <button type="submit">Sign in</button>
+        </form>
+        <p class="hint">Default users: customer01/demo123 and admin/admin123.</p>
+      </section>
+      <section class="auth-aside">
+        <span class="eyebrow">NLP MLOps Workflow</span>
+        <h2>Predict, retrain, promote, and monitor one model lifecycle.</h2>
+        <div class="flow-list">
+          <div><strong>1</strong><span>Analyze a customer comment</span></div>
+          <div><strong>2</strong><span>Upload a labeled dataset</span></div>
+          <div><strong>3</strong><span>Trigger training and wait for metrics</span></div>
+          <div><strong>4</strong><span>Promote only if the new model improves</span></div>
+        </div>
+      </section>
+    </main>
+
+    <main id="appView" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="brand-mark small">EO</div>
+          <div>
+            <strong>EmotionOps</strong>
+            <span id="roleBadge">Customer</span>
+          </div>
+        </div>
+        <nav id="navItems"></nav>
+        <div class="sidebar-footer">
+          <label class="backend-field">
+            Backend URL
+            <input id="backendUrlInput" type="text" />
+          </label>
+          <button id="logoutBtn" class="secondary">Log out</button>
+        </div>
+      </aside>
+
+      <section class="content">
+        <header class="topbar">
+          <div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <p id="pageSubtitle">Operational view for emotion analysis.</p>
+          </div>
+          <div class="topbar-actions">
+            <span id="apiStatus" class="status-pill neutral">API not checked</span>
+            <button id="refreshBtn" class="secondary">Refresh</button>
+          </div>
+        </header>
+
+        <section id="customerDashboard" class="page"></section>
+        <section id="customerPredict" class="page hidden"></section>
+        <section id="customerUpload" class="page hidden"></section>
+        <section id="customerDatasets" class="page hidden"></section>
+        <section id="customerTraining" class="page hidden"></section>
+        <section id="customerReview" class="page hidden"></section>
+        <section id="customerReports" class="page hidden"></section>
+        <section id="adminDashboard" class="page hidden"></section>
+        <section id="adminDatasets" class="page hidden"></section>
+        <section id="adminTrain" class="page hidden"></section>
+        <section id="adminModels" class="page hidden"></section>
+        <section id="adminCandidates" class="page hidden"></section>
+        <section id="adminReview" class="page hidden"></section>
+        <section id="adminAudit" class="page hidden"></section>
+        <section id="adminReports" class="page hidden"></section>
+      </section>
+    </main>
+
+    <template id="metricCardTemplate">
+      <article class="metric-card">
+        <span></span>
+        <strong></strong>
+        <small></small>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>

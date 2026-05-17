@@ -20,6 +20,7 @@ spec:
           ports: [{ containerPort: 8501 }]
           env:
             - { name: BACKEND_URL, value: "http://backend:8000" }
+            - { name: APP_VERSION, value: "english-emotion-mlops" }
           resources:
             requests: { cpu: "50m", memory: "128Mi" }
             limits:   { cpu: "300m", memory: "256Mi" }
@@ -60,6 +61,25 @@ spec:
           env:
             - { name: MODEL_URL, value: "http://model-service:8000" }
             - { name: EVIDENTLY_SERVICE_URL, value: "http://evidently-service:8085" }
+            - { name: UPLOAD_DIR, value: "/app/data/dvc-workdir/uploads" }
+            - { name: DVC_WORKDIR, value: "/app/data/dvc-workdir" }
+            - { name: BACKEND_DATA_MOUNT, value: "/app/data" }
+            - { name: TRAIN_DATA_MOUNT, value: "/workspace" }
+            - { name: DVC_TRACK_UPLOADS, value: "true" }
+            - { name: DVC_AUTO_PUSH, value: "false" }
+            - { name: AUTO_TRIGGER_TRAIN_ON_UPLOAD, value: "true" }
+            - { name: TRAIN_WORKFLOW, value: "train-and-promote.yaml" }
+            - { name: TRAIN_BRANCH, value: "main" }
+            - { name: GITHUB_REPOSITORY, value: "Hiunehihi/MLOps_Deployment" }
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: github-actions-token
+                  key: token
+                  optional: true
+          volumeMounts:
+            - { name: runtime-data, mountPath: /app/data }
+            - { name: runtime-reports, mountPath: /app/reports }
           resources:
             requests: { cpu: "100m", memory: "128Mi" }
             limits:   { cpu: "500m", memory: "256Mi" }
@@ -67,6 +87,11 @@ spec:
             httpGet: { path: /health, port: 8000 }
             initialDelaySeconds: 5
             periodSeconds: 10
+      volumes:
+        - name: runtime-data
+          persistentVolumeClaim: { claimName: emotionops-runtime-pvc }
+        - name: runtime-reports
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -99,15 +124,16 @@ spec:
           ports: [{ containerPort: 8000 }]
           env:
             - { name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlflow.svc:5000" }
-            - { name: MLFLOW_MODEL_NAME, value: "spotify-sentiment" }
+            - { name: MLFLOW_MODEL_NAME, value: "english-emotion-roberta" }
             - { name: MLFLOW_MODEL_STAGE, value: "Production" }
             - { name: MLFLOW_S3_ENDPOINT_URL, value: "http://minio.mlflow.svc:9000" }
             - { name: AWS_DEFAULT_REGION, value: "us-east-1" }
+            - { name: LOW_CONFIDENCE_THRESHOLD, value: "0.45" }
           envFrom:
             - secretRef: { name: mlflow-s3-credentials }
           resources:
-            requests: { cpu: "200m", memory: "512Mi" }
-            limits:   { cpu: "1500m", memory: "1Gi" }
+            requests: { cpu: "500m", memory: "1Gi" }
+            limits:   { cpu: "2", memory: "4Gi" }
           readinessProbe:
             httpGet: { path: /health, port: 8000 }
             initialDelaySeconds: 30
@@ -122,7 +148,7 @@ spec:
   selector: { app: model-service }
   ports: [{ name: http, port: 8000, targetPort: 8000 }]
 ---
-# Crawler chạy theo lịch (CronJob) — không phải Deployment vì là one-shot job.
+# Optional crawler chạy theo lịch (CronJob) — dữ liệu production chính đi qua upload/dataset builder.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -148,11 +174,11 @@ spec:
             - name: crawler
               image: 172.31.130.58:8083/mlops/crawler:dev
               imagePullPolicy: IfNotPresent
-              args: ["--count=2000", "--out=/data/spotify_reviews_raw.csv"]
+              args: ["--count=2000", "--out=/data/english_reviews_raw.csv"]
               env:
                 - { name: APP_ID, value: "com.spotify.music" }
-                - { name: LANG_CODE, value: "vi" }
-                - { name: COUNTRY, value: "vn" }
+                - { name: LANG_CODE, value: "en" }
+                - { name: COUNTRY, value: "us" }
               volumeMounts:
                 - { name: data, mountPath: /data }
               resources:

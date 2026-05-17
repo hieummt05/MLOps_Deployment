@@ -3,4 +3,4 @@ kind: Namespace
 metadata:
   name: mlops-sentiment
   labels:
-    app.kubernetes.io/part-of: spotify-mlops
+    app.kubernetes.io/part-of: web-predict-emotion

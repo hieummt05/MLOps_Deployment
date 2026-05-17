@@ -1,17 +1,9 @@
-name: train-trigger
+name: train-trigger-legacy-compat
 
-# Workflow CI thứ 2 (Week 7 §2.4 — MLOps Training).
-# Kích hoạt khi `model/train.py` hoặc `model/dataset/**` thay đổi.
-# Tự host runner phải có kubectl đã config trỏ tới cụm có Airflow + namespace mlops-sentiment.
+# Legacy-compatible wrapper. The active workflow is train-and-promote.yaml.
+# Keep this manual-only so it does not conflict with the Kubernetes Job trainer.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "model/train.py"
-      - "model/dataset/**"
-      - "model/Dockerfile.train"
-      - "model/requirements-train.txt"
-      - "airflow/dags/spotify_train_dag.py"
+  workflow_dispatch:
 
 env:
   HARBOR_HOST: 172.31.130.58:8083
@@ -65,12 +57,12 @@ jobs:
           SCHED=$(kubectl -n "${AIRFLOW_NS}" get pod -l component=scheduler -o jsonpath='{.items[0].metadata.name}')
           # Đợi DAG được parse (tối đa 60s)
           for i in $(seq 1 12); do
-            if kubectl -n "${AIRFLOW_NS}" exec "$SCHED" -- airflow dags list 2>/dev/null | grep -q '^spotify_train'; then
+            if kubectl -n "${AIRFLOW_NS}" exec "$SCHED" -- airflow dags list 2>/dev/null | grep -q '^english_emotion_train'; then
               break
             fi
             sleep 5
           done
           RUN_ID="ci-${{ github.sha }}"
           kubectl -n "${AIRFLOW_NS}" exec "$SCHED" -- \
-            airflow dags trigger spotify_train --run-id "${RUN_ID}" --conf '{"sha":"${{ github.sha }}"}'
+            airflow dags trigger english_emotion_train --run-id "${RUN_ID}" --conf '{"sha":"${{ github.sha }}"}'
           echo "Triggered DagRun ${RUN_ID}"

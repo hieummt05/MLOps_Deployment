@@ -1,157 +1,235 @@
-# Khoi dong du an
+# English Emotion NLP MLOps
 
-Du an nay hien dang o giai doan xac dinh du lieu va quy trinh gan nhan cho bai toan:
+Active direction: build an end-to-end MLOps system for English comment emotion analysis with RoBERTa, MLflow, FastAPI, static HTML/CSS/JavaScript, GitHub Actions, Kubernetes, and ArgoCD.
 
-- phan loai cam xuc binh luan tieng Viet
-- phat hien nhu cau nguoi dung tu binh luan
+The actual web app stack now lives under `web-predict-emotion/`. Root-level
+`backend`, `frontend`, `evidently-service`, `mlflow-server`, `argocd`, and
+`k8s` duplicates were cleaned up; new work should use `web-predict-emotion/`
+directly.
 
-## Thu muc hien tai
+Legacy Vietnamese/Spotify/MoMo artifacts are kept for history and documented in `archive/legacy/README.md`.
 
-- `docs/annotation_guideline.md`: quy tac gan nhan
-- `docs/labels.md`: dinh nghia ngan gon cua cac nhan
-- `docs/pilot_checklist.md`: checklist de hoan thanh vong pilot
-- `docs/momo_dataset_plan.md`: ke hoach dung review app MoMo lam bo du lieu pilot
-- `docs/momo_label_examples.md`: vi du gan nhan theo domain MoMo
-- `docs/baseline_training.md`: huong dan train baseline TF-IDF + Logistic Regression
-- `data/raw/`: du lieu goc
-- `data/interim/`: du lieu sau lam sach ban dau
-- `data/processed/`: du lieu san sang huan luyen
-- `annotations/`: file gan nhan thu cong
-- `reports/`: tong hop thong ke va nhan xet
-- `scripts/fetch_momo_reviews.py`: script lay review MoMo tu Google Play
-- `scripts/fetch_google_play_corpus.py`: script lay review that tu nhieu app Google Play o quy mo lon hon
-- `scripts/auto_label_momo_dataset.py`: script auto-label va thong ke nhan
-- `scripts/build_review_queue.py`: script tach cac dong can review thu cong
-- `scripts/finalize_momo_dataset.py`: script hop nhat sua tay thanh bo du lieu cuoi
-- `scripts/train_baseline_lr.py`: script train baseline co dien cho sentiment va user_need
-- `scripts/train_baseline_svm.py`: script train baseline TF-IDF + LinearSVM
-- `scripts/run_model_benchmarks.py`: script train lai nhieu model tren cung 1 dataset va xuat bao cao so sanh
-- `scripts/compare_baselines.py`: script tao bao cao so sanh baseline
-- `scripts/generate_baseline_figures.py`: script tao confusion matrix va bang tong hop ket qua
-- `scripts/log_experiments_to_mlflow.py`: script log metrics/model files len MLflow
-- `scripts/push_predictions_to_evidently.py`: script dua ket qua prediction vao Evidently workspace
+## Main Workflow
 
-## Bo du lieu pilot hien co
+1. Build a hybrid English emotion dataset (150k target, 200k stretch).
+2. Fine-tune `roberta-base` as the production candidate model.
+3. Log metrics and artifacts to MLflow/MinIO.
+4. Promote only models that pass the deployment gate.
+5. Serve the current Production model through `model-service`.
+6. Use the frontend for single-comment analysis, dataset upload, training trigger, and report viewing.
+7. Use GitHub Actions + ArgoCD for CI/CD and GitOps deployment.
 
-Du an da co san bo du lieu pilot cho app `MoMo`:
+## Key Files
 
-- `data/raw/momo_google_play_reviews.csv`: review da loc va bo trung
-- `annotations/momo_pilot_dataset.csv`: file de gan nhan thu cong
+- `docs/ENGLISH_EMOTION_MLOPS_IMPLEMENTATION_PLAN.md`: implementation plan.
+- `docs/english_emotion_research_plan_atc.md`: paper/research direction.
+- `scripts/build_english_emotion_dataset.py`: hybrid gold/silver dataset builder with review queue output.
+- `scripts/audit_english_emotion_dataset.py`: lightweight dataset quality audit.
+- `scripts/fetch_real_english_emotion_candidates.py`: fetch public real English candidate data.
+- `scripts/label_english_emotion_candidates.py`: teacher-label unlabeled candidate comments.
+- `scripts/optimize_english_emotion_dataset.py`: data-centric optimizer for the 150k English emotion dataset.
+- `scripts/compare_english_emotion_releases.py`: compare V1/V2 metrics and dataset distributions.
+- `model/train.py`: RoBERTa trainer with MLflow logging and sklearn sanity-check mode.
+- `model/server.py`: model-serving API for MLflow pyfunc or local fallback.
+- `web-predict-emotion/backend/main.py`: API gateway for prediction, upload, training trigger, runs, and reports.
+- `web-predict-emotion/frontend/index.html`, `web-predict-emotion/frontend/styles.css`, `web-predict-emotion/frontend/app.js`: static customer/admin frontend.
+- `.github/workflows/train-and-promote.yaml`: trainer image build, Airflow trigger, gated promotion.
+- `argocd/application.yaml`: ArgoCD Application watching branch `deploy`, path `web-predict-emotion/k8s`.
+- `scripts/archive_english_emotion_release.py`: archive one trained run into `deployment/releases/`.
 
-De tai tao bo du lieu nay, chay:
+## Dataset
 
-`./.mlops-venv/bin/python scripts/fetch_momo_reviews.py --count 350 --annotation-count 200`
+Build the active dataset:
 
-De auto-label bo du lieu hien tai, chay:
+```bash
+./.mlops-venv/bin/python scripts/build_english_emotion_dataset.py
+```
 
-`./.mlops-venv/bin/python scripts/auto_label_momo_dataset.py`
+Primary outputs:
 
-Ket qua se duoc ghi ra:
+- `data/processed/english_emotion_150k.csv`
+- `data/processed/english_emotion_150k.manifest.json`
+- `annotations/english_emotion_review_queue.csv`
+- `model/dataset/english_emotion_train.csv`
+- `reports/english_emotion_dataset_report.md`
 
-- `annotations/momo_pilot_autolabeled.csv`
-- `reports/momo_auto_label_stats.md`
+The full duplicate annotation export is skipped by default. Use `--annotation
+annotations/english_emotion_dataset.csv` only when you need a temporary manual
+annotation file.
 
-De tach cac dong can review thu cong, chay:
+Audit the current active dataset:
 
-`./.mlops-venv/bin/python scripts/build_review_queue.py`
+```bash
+./.mlops-venv/bin/python scripts/audit_english_emotion_dataset.py \
+  --dataset model/dataset/english_emotion_train.csv
+```
 
-Ket qua se duoc ghi ra:
+Optimize the active dataset with quality filtering, review queue routing, and
+candidate replacement:
 
-- `annotations/momo_manual_review_queue.csv`
-- `reports/momo_manual_review_queue.md`
+```bash
+./.mlops-venv/bin/python scripts/optimize_english_emotion_dataset.py
+```
 
-Trong file queue, ban co the sua cac cot sau:
+Put real English candidate comment CSVs in `data/raw/english_emotion_candidates/`.
+The optimizer writes:
 
-- `manual_sentiment`
-- `manual_user_need`
-- `review_decision`
-- `reviewer_note`
+- `model/dataset/english_emotion_v2_150k.csv`
+- `model/dataset/english_emotion_v3_150k.csv`
+- `model/dataset/english_emotion_train.csv`
+- `data/processed/english_emotion_150k.csv`
+- `data/processed/english_emotion_150k.manifest.json`
+- `annotations/english_emotion_review_queue.csv`
+- `reports/english_emotion_dataset_quality_report.md`
 
-Gia tri de xuat cho `review_decision`:
+The current optimizer defaults build a V3 dataset from the V1 100k base,
+cap each class at `25000`, target `disgust >= 8000`,
+`optimism >= 8000`, `anger >= 10000`, and rewrite a stratified `80/10/10`
+train/validation/test split.
 
-- `keep`
-- `drop`
-- `unsure`
+Fetch public real candidates and optional Sentiment140 teacher candidates:
 
-Sau khi review xong, chay:
+```bash
+./.mlops-venv/bin/python scripts/fetch_real_english_emotion_candidates.py \
+  --include-sentiment140
+```
 
-`./.mlops-venv/bin/python scripts/finalize_momo_dataset.py`
+Teacher-label the unlabeled/sentiment-only candidate file before optimization:
 
-Ket qua se duoc ghi ra:
+```bash
+./.mlops-venv/bin/python scripts/label_english_emotion_candidates.py \
+  --input data/raw/english_emotion_candidates/sentiment140_teacher_candidates.csv \
+  --output data/raw/english_emotion_candidates/sentiment140_teacher_labeled.csv
+```
 
-- `data/processed/momo_dataset_candidate.csv`
-- `data/processed/momo_dataset_gold.csv`
-- `reports/momo_finalization_report.md`
+To add silver rows from an external CSV:
 
-De train baseline dau tien, chay:
+```bash
+./.mlops-venv/bin/python scripts/build_english_emotion_dataset.py \
+  --silver-csv data/raw/external_english_comments.csv \
+  --silver-source-name external_english_comments
+```
 
-`./.mlops-venv/bin/python scripts/train_baseline_lr.py`
+To opt into Sentiment140 weak-label silver rows:
 
-Ket qua se duoc ghi ra:
+```bash
+./.mlops-venv/bin/python scripts/build_english_emotion_dataset.py --include-sentiment140-silver
+```
 
-- `models/baselines/sentiment/model.joblib`
-- `models/baselines/user_need/model.joblib`
-- `reports/baselines/tfidf_lr_report.md`
-- `reports/baselines/sentiment_metrics.json`
-- `reports/baselines/user_need_metrics.json`
-- `reports/baselines/sentiment_predictions.csv`
-- `reports/baselines/user_need_predictions.csv`
+Finalize a finished run against current and archive it for comparison:
 
-De train them baseline LinearSVM, chay:
+```bash
+./.mlops-venv/bin/python scripts/finalize_english_emotion_run.py \
+  --metrics reports/english_emotion_roberta_metrics.json \
+  --dataset-manifest data/processed/english_emotion_150k.manifest.json \
+  --dataset-path model/dataset/english_emotion_train.csv
+```
 
-`./.mlops-venv/bin/python scripts/train_baseline_svm.py`
+## Training
 
-Ket qua se duoc ghi ra:
+Smoke train a small RoBERTa run:
 
-- `models/baselines_svm/sentiment/model.joblib`
-- `models/baselines_svm/user_need/model.joblib`
-- `reports/baselines_svm/tfidf_svm_report.md`
-- `reports/baselines_svm/sentiment_metrics.json`
-- `reports/baselines_svm/user_need_metrics.json`
+```bash
+CUDA_VISIBLE_DEVICES=0 REQUIRE_CUDA=true \
+MODEL_FAMILY=roberta MAX_SAMPLES=1000 EPOCHS=1 FP16=true TF32=true \
+./.mlops-venv/bin/python model/train.py \
+  --dataset model/dataset/english_emotion_train.csv \
+  --metrics-out reports/english_emotion_roberta_smoke_metrics.json
+```
 
-De tao bang so sanh baseline, chay:
+Full training is intended to run through the trainer Docker image and Airflow DAG:
 
-`./.mlops-venv/bin/python scripts/compare_baselines.py`
+- DAG id: `english_emotion_train`
+- model registry name: `english-emotion-roberta`
+- experiment: `english-emotion-mlops`
 
-Ket qua se duoc ghi ra:
+Baseline sanity check:
 
-- `reports/baselines/BAO_CAO_SO_SANH_BASELINE.md`
+```bash
+./.mlops-venv/bin/python scripts/train_english_emotion_baseline.py
+```
 
-De tao confusion matrix va bang tong hop ket qua cho bao cao, chay:
+For V2 150k, validate inputs and print the exact train/finalize commands:
 
-`./.mlops-venv/bin/python scripts/generate_baseline_figures.py`
+```bash
+./.mlops-venv/bin/python scripts/train_finalize_english_emotion_v2.py
+```
 
-Ket qua se duoc ghi ra:
+The V2 wrapper is GPU-first: it sets `CUDA_VISIBLE_DEVICES=0` and
+`REQUIRE_CUDA=true` by default, so RoBERTa training fails fast if CUDA is not
+visible instead of silently falling back to CPU.
 
-- `reports/figures/baselines/tfidf_lr_sentiment_confusion_matrix.png`
-- `reports/figures/baselines/tfidf_lr_user_need_confusion_matrix.png`
-- `reports/figures/baselines/tfidf_svm_sentiment_confusion_matrix.png`
-- `reports/figures/baselines/tfidf_svm_user_need_confusion_matrix.png`
-- `reports/baselines/TONG_HOP_KET_QUA_BASELINE.md`
-- `reports/baselines/TONG_HOP_KET_QUA_BASELINE.csv`
+Before full training, run a V3 smoke train:
 
-Muc tieu hien tai cua do an la tap trung vao:
+```bash
+CUDA_VISIBLE_DEVICES=0 REQUIRE_CUDA=true \
+MLFLOW_TRACKING_URI=file:/tmp/english-emotion-mlruns \
+MODEL_FAMILY=roberta MAX_SAMPLES=10000 EPOCHS=1 BATCH_SIZE=4 EVAL_BATCH_SIZE=8 \
+GRADIENT_ACCUMULATION_STEPS=4 FP16=true TF32=true \
+./.mlops-venv/bin/python model/train.py \
+  --dataset model/dataset/english_emotion_train.csv \
+  --metrics-out reports/english_emotion_roberta_v3_150k_smoke_metrics.json
+```
 
-- bo du lieu va quy trinh gan nhan
-- baseline nhe de trien khai
-- theo doi thuc nghiem bang MLflow
-- monitoring prediction bang Evidently
+Compare V1 and V2 after training:
 
-## Mo rong bo du lieu that
+```bash
+./.mlops-venv/bin/python scripts/compare_english_emotion_releases.py \
+  --old-metrics reports/english_emotion_roberta_metrics.json \
+  --new-metrics reports/english_emotion_roberta_v2_150k_metrics.json
+```
 
-Neu ban muon mo rong du lieu that tu nhieu app Google Play roi train lai model, xem:
+## Deployment Convention
 
-- `docs/google_play_corpus_workflow.md`
-- `docs/HUONG_DAN_MO_RONG_DU_LIEU_VA_BENCHMARK.md`
+- `deployment/current/`: metadata for the current production release.
+- `deployment/releases/<release_id>/`: archived release snapshots.
+- model binaries stay in MLflow/MinIO, not Git.
+- `deployment/releases/<release_id>/artifacts/`: local comparison snapshot for model and dataset.
+- release status values: `promoted`, `archived_not_better`, `archived_gate_failed`.
 
-Neu `.mlops-venv` chua co `google_play_scraper`, cai them bang:
+Promote a completed training run when metrics are available:
 
-`./.mlops-venv/bin/pip install google-play-scraper`
+```bash
+./.mlops-venv/bin/python scripts/promote_english_emotion_release.py \
+  --metrics reports/english_emotion_roberta_metrics.json \
+  --dataset-manifest data/processed/english_emotion_150k.manifest.json \
+  --model-uri models:/english-emotion-roberta/Production
+```
 
-## Thu tu nen lam tiep
+## Frontend
 
-1. Chon 1 nguon du lieu.
-2. Thu thap 200 den 500 comment.
-3. Gan nhan theo `docs/annotation_guideline.md`.
-4. Tong hop thanh 1 file `csv`.
-5. Kiem tra phan bo nhan truoc khi train baseline.
+The static HTML/CSS/JavaScript frontend exposes:
+
+- Customer: `Dashboard`, `Predict Comment`, `Upload Dataset`, `Dataset History`, `Training Runs`, `Review Queue`, `Reports`
+- Admin: `Admin Dashboard`, `Dataset Management`, `Training Jobs`, `Model Registry`, `Candidate Comparison`, `Review Queue`, `Audit Log`, `System Reports`
+
+Default demo users:
+
+- `customer01` / `demo123`
+- `admin` / `admin123`
+
+The frontend calls the backend at `BACKEND_URL`, defaulting to `http://backend:8000`.
+
+Runtime state is local JSON/JSONL under `data/runtime/` and is intentionally ignored by Git.
+
+## CI/CD and GitOps
+
+Service-image CI remains in `.github/workflows/ci.yaml`.
+
+Training and promotion workflow:
+
+```text
+.github/workflows/train-and-promote.yaml
+```
+
+ArgoCD application:
+
+```text
+argocd/application.yaml
+```
+
+Apply once in the ArgoCD namespace:
+
+```bash
+kubectl apply -n argocd -f argocd/application.yaml
+```
