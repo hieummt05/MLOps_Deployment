@@ -102,6 +102,16 @@ spec:
   selector: { app: backend }
   ports: [{ name: http, port: 8000, targetPort: 8000 }]
 ---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mlflow-s3-credentials
+  namespace: mlops-sentiment
+type: Opaque
+stringData:
+  AWS_ACCESS_KEY_ID: "mlflowS3User"
+  AWS_SECRET_ACCESS_KEY: "minioStrongPwd!2026"
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
