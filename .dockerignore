@@ -1,0 +1,10 @@
+*
+!model/
+!model/server.py
+!model/requirements-serve.txt
+!model/Dockerfile.serve
+!deployment/
+!deployment/current/
+!deployment/current/artifacts/
+!deployment/current/artifacts/model/
+!deployment/current/artifacts/model/**

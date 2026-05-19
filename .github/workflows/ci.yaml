@@ -8,6 +8,7 @@ on:
       - "model/server.py"
       - "model/Dockerfile.serve"
       - "model/requirements-serve.txt"
+      - ".dockerignore"
       - "crawler/**"
       - ".github/workflows/ci.yaml"
   workflow_dispatch:
@@ -58,7 +59,7 @@ jobs:
             context: web-predict-emotion/backend
             dockerfile: web-predict-emotion/backend/Dockerfile
           - name: model-service
-            context: model
+            context: .
             dockerfile: model/Dockerfile.serve
           - name: crawler
             context: crawler
@@ -74,6 +75,26 @@ jobs:
 
       - name: Login Harbor
         run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login "${HARBOR_HOST}" -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
+
+      - name: Hydrate packaged current model
+        if: matrix.name == 'model-service'
+        run: |
+          set -euo pipefail
+          SOURCE="${MODEL_ARTIFACT_SOURCE:-/home/administrator/HK2_2025-2026/Đồ án chuyên ngành/deployment/current/artifacts/model}"
+          DEST="deployment/current/artifacts/model"
+          if [ ! -f "$SOURCE/MLmodel" ]; then
+            echo "Packaged model artifact not found at $SOURCE/MLmodel"
+            exit 1
+          fi
+          if [ "$(realpath "$SOURCE")" = "$(realpath -m "$DEST")" ]; then
+            echo "Packaged model artifact already present at $DEST"
+            du -sh "$DEST"
+            exit 0
+          fi
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp -a "$SOURCE/." "$DEST/"
+          du -sh "$DEST"
 
       - name: Build and push image
         run: |

@@ -17,7 +17,7 @@ docker build -t emotionops/frontend:dev          -f "$ROOT/frontend/Dockerfile" 
 docker build -t emotionops/backend:dev           -f "$ROOT/backend/Dockerfile"           "$ROOT/backend"
 docker build -t emotionops/evidently-service:dev -f "$ROOT/evidently-service/Dockerfile" "$ROOT/evidently-service"
 docker build -t emotionops/mlflow-server:dev     -f "$ROOT/mlflow-server/Dockerfile"     "$ROOT/mlflow-server"
-docker build -t emotionops/model-service:dev     -f "$REPO_ROOT/model/Dockerfile.serve"  "$REPO_ROOT/model"
+docker build -t emotionops/model-service:dev     -f "$REPO_ROOT/model/Dockerfile.serve"  "$REPO_ROOT"
 
 if [ -f "$REPO_ROOT/crawler/Dockerfile" ]; then
   docker build -t emotionops/crawler:dev -f "$REPO_ROOT/crawler/Dockerfile" "$REPO_ROOT/crawler"
