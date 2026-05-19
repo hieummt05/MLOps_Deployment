@@ -34,3 +34,30 @@ spec:
               service:
                 name: frontend
                 port: { number: 8501 }
+    - host: localhost
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port: { number: 8000 }
+          - path: /model
+            pathType: Prefix
+            backend:
+              service:
+                name: model-service
+                port: { number: 8000 }
+          - path: /evidently
+            pathType: Prefix
+            backend:
+              service:
+                name: evidently-ui
+                port: { number: 8086 }
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port: { number: 8501 }
