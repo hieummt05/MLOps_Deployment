@@ -1,10 +1,14 @@
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
-COPY requirements-serve.txt .
-RUN pip install --no-cache-dir -r requirements-serve.txt
+COPY model/requirements-serve.txt .
+RUN pip install --no-cache-dir \
+        --default-timeout=300 \
+        --retries 10 \
+        -r requirements-serve.txt
 
-COPY server.py .
+COPY model/server.py .
+COPY deployment/current/artifacts/model /opt/model/current
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

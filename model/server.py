@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import logging
 import os
+import re
+import threading
+import time
+from pathlib import Path
 from typing import Any, Dict
 
 import joblib
@@ -18,10 +22,13 @@ MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://mlflow.mlflow.svc
 MLFLOW_MODEL_URI = os.getenv("MLFLOW_MODEL_URI", "")
 MLFLOW_MODEL_NAME = os.getenv("MLFLOW_MODEL_NAME", "english-emotion-roberta")
 MLFLOW_MODEL_STAGE = os.getenv("MLFLOW_MODEL_STAGE", "Production")
+MLFLOW_MODEL_ALIAS = os.getenv("MLFLOW_MODEL_ALIAS", "production")
 MLFLOW_TRACKING_USERNAME = os.getenv("MLFLOW_TRACKING_USERNAME")
 MLFLOW_TRACKING_PASSWORD = os.getenv("MLFLOW_TRACKING_PASSWORD")
-LOCAL_MODEL_PATH = os.getenv("LOCAL_MODEL_PATH")
+LOCAL_MODEL_PATH = os.getenv("LOCAL_MODEL_PATH", "/opt/model/current")
 LOW_CONFIDENCE_THRESHOLD = float(os.getenv("LOW_CONFIDENCE_THRESHOLD", "0.45"))
+REGISTER_LOCAL_MODEL_TO_MLFLOW = os.getenv("REGISTER_LOCAL_MODEL_TO_MLFLOW", "false").lower() == "true"
+REGISTER_LOCAL_MODEL_BACKGROUND = os.getenv("REGISTER_LOCAL_MODEL_BACKGROUND", "true").lower() == "true"
 
 SENTIMENT_GROUP = {
     "anger": "negative",
@@ -39,6 +46,7 @@ app = FastAPI(title="english-emotion model-service", root_path="/model")
 _model = None
 _model_kind = "unloaded"
 _model_version = ""
+_registration: Dict[str, Any] = {"enabled": REGISTER_LOCAL_MODEL_TO_MLFLOW, "status": "disabled"}
 
 
 class PredictRequest(BaseModel):
@@ -54,12 +62,21 @@ def _configure_mlflow() -> None:
 
 def _load_model() -> None:
     global _model, _model_kind, _model_version
-    if LOCAL_MODEL_PATH and os.path.exists(LOCAL_MODEL_PATH):
-        log.info("Loading local sklearn/joblib model from %s", LOCAL_MODEL_PATH)
-        _model = joblib.load(LOCAL_MODEL_PATH)
-        _model_kind = "joblib"
-        _model_version = "local"
-        return
+    local_path = Path(LOCAL_MODEL_PATH) if LOCAL_MODEL_PATH else None
+    if local_path and local_path.exists():
+        if local_path.is_dir() and (local_path / "MLmodel").exists():
+            log.info("Loading packaged MLflow pyfunc model from %s", local_path)
+            _model = mlflow.pyfunc.load_model(str(local_path))
+            _model_kind = "local_mlflow_pyfunc"
+            _model_version = f"local:{local_path}"
+            return
+        if local_path.is_file():
+            log.info("Loading local sklearn/joblib model from %s", local_path)
+            _model = joblib.load(local_path)
+            _model_kind = "joblib"
+            _model_version = "local"
+            return
+        log.warning("LOCAL_MODEL_PATH exists but is not a supported model artifact: %s", local_path)
 
     _configure_mlflow()
     uri = MLFLOW_MODEL_URI or f"models:/{MLFLOW_MODEL_NAME}/{MLFLOW_MODEL_STAGE}"
@@ -70,12 +87,110 @@ def _load_model() -> None:
     log.info("Model loaded: %s", _model_version)
 
 
+def _packaged_model_id(model_path: Path) -> str:
+    mlmodel = model_path / "MLmodel"
+    if not mlmodel.exists():
+        return model_path.name
+    text = mlmodel.read_text(encoding="utf-8", errors="ignore")
+    uuid_match = re.search(r"^model_uuid:\s*(.+)$", text, flags=re.MULTILINE)
+    run_match = re.search(r"^run_id:\s*(.+)$", text, flags=re.MULTILINE)
+    if uuid_match:
+        return uuid_match.group(1).strip().strip("'\"")
+    if run_match:
+        return run_match.group(1).strip().strip("'\"")
+    return str(int(mlmodel.stat().st_mtime))
+
+
+def _find_registered_version(client: mlflow.tracking.MlflowClient, packaged_model_id: str) -> str:
+    try:
+        versions = client.search_model_versions(f"name = '{MLFLOW_MODEL_NAME}'")
+    except Exception:
+        return ""
+    for version in versions:
+        try:
+            tags = dict(version.tags or {})
+        except Exception:
+            tags = {}
+        if tags.get("packaged_model_id") == packaged_model_id:
+            return str(version.version)
+    return ""
+
+
+def _promote_version(client: mlflow.tracking.MlflowClient, version: str) -> None:
+    client.transition_model_version_stage(
+        name=MLFLOW_MODEL_NAME,
+        version=version,
+        stage=MLFLOW_MODEL_STAGE,
+        archive_existing_versions=True,
+    )
+    try:
+        client.set_registered_model_alias(MLFLOW_MODEL_NAME, MLFLOW_MODEL_ALIAS, version)
+    except Exception as exc:
+        log.warning("Could not set MLflow alias %s: %s", MLFLOW_MODEL_ALIAS, exc)
+
+
+def _register_local_model() -> None:
+    global _registration
+    model_path = Path(LOCAL_MODEL_PATH)
+    if not (model_path / "MLmodel").exists():
+        _registration = {"enabled": True, "status": "skipped", "reason": f"{model_path}/MLmodel not found"}
+        return
+
+    _configure_mlflow()
+    packaged_model_id = _packaged_model_id(model_path)
+    _registration = {"enabled": True, "status": "running", "packaged_model_id": packaged_model_id}
+    client = mlflow.tracking.MlflowClient()
+
+    version = _find_registered_version(client, packaged_model_id)
+    if version:
+        _promote_version(client, version)
+        _registration = {
+            "enabled": True,
+            "status": "already_registered",
+            "packaged_model_id": packaged_model_id,
+            "model_name": MLFLOW_MODEL_NAME,
+            "model_version": version,
+        }
+        return
+
+    with mlflow.start_run(run_name=f"register-packaged-model-{int(time.time())}") as run:
+        mlflow.log_param("packaged_model_id", packaged_model_id)
+        mlflow.log_param("packaged_source", str(model_path))
+        mlflow.log_artifacts(str(model_path), artifact_path="model")
+        result = mlflow.register_model(f"runs:/{run.info.run_id}/model", MLFLOW_MODEL_NAME)
+        client.set_model_version_tag(MLFLOW_MODEL_NAME, result.version, "packaged_model_id", packaged_model_id)
+        client.set_model_version_tag(MLFLOW_MODEL_NAME, result.version, "packaged_source", str(model_path))
+        _promote_version(client, str(result.version))
+        _registration = {
+            "enabled": True,
+            "status": "registered",
+            "packaged_model_id": packaged_model_id,
+            "run_id": run.info.run_id,
+            "model_name": MLFLOW_MODEL_NAME,
+            "model_version": str(result.version),
+        }
+
+
+def _register_local_model_safe() -> None:
+    global _registration
+    try:
+        _register_local_model()
+    except Exception as exc:
+        log.warning("Local model registration failed: %s", exc)
+        _registration = {"enabled": True, "status": "failed", "error": str(exc)}
+
+
 @app.on_event("startup")
 def startup() -> None:
     try:
         _load_model()
     except Exception as exc:
         log.warning("Model load failed (%s); service stays healthy but prediction returns 503", exc)
+    if REGISTER_LOCAL_MODEL_TO_MLFLOW:
+        if REGISTER_LOCAL_MODEL_BACKGROUND:
+            threading.Thread(target=_register_local_model_safe, daemon=True).start()
+        else:
+            _register_local_model_safe()
 
 
 @app.get("/health")
@@ -86,6 +201,7 @@ def health() -> Dict[str, Any]:
         "model_kind": _model_kind,
         "model_name": MLFLOW_MODEL_NAME,
         "model_version": _model_version,
+        "registration": _registration,
     }
 
 

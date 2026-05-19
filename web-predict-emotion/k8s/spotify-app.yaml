@@ -126,8 +126,12 @@ spec:
             - { name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlflow.svc:5000" }
             - { name: MLFLOW_MODEL_NAME, value: "english-emotion-roberta" }
             - { name: MLFLOW_MODEL_STAGE, value: "Production" }
+            - { name: MLFLOW_MODEL_ALIAS, value: "production" }
             - { name: MLFLOW_S3_ENDPOINT_URL, value: "http://minio.mlflow.svc:9000" }
             - { name: AWS_DEFAULT_REGION, value: "us-east-1" }
+            - { name: LOCAL_MODEL_PATH, value: "/opt/model/current" }
+            - { name: REGISTER_LOCAL_MODEL_TO_MLFLOW, value: "true" }
+            - { name: REGISTER_LOCAL_MODEL_BACKGROUND, value: "true" }
             - { name: LOW_CONFIDENCE_THRESHOLD, value: "0.45" }
           envFrom:
             - secretRef: { name: mlflow-s3-credentials }
@@ -136,7 +140,7 @@ spec:
             limits:   { cpu: "2", memory: "4Gi" }
           readinessProbe:
             httpGet: { path: /health, port: 8000 }
-            initialDelaySeconds: 30
+            initialDelaySeconds: 60
             periodSeconds: 15
 ---
 apiVersion: v1
