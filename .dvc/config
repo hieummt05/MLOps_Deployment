@@ -1,5 +1,4 @@
 [core]
     remote = origin
 ['remote "origin"']
-    url = s3://dvc
-    endpointurl = https://dagshub.com/Hiunehihi/MLOps_Deployment.s3
+    url = https://dagshub.com/davidmoi2135/Spotify-Sentiment-MLOps.dvc

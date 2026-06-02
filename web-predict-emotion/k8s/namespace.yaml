@@ -1,6 +1,0 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: mlops-sentiment
-  labels:
-    app.kubernetes.io/part-of: web-predict-emotion

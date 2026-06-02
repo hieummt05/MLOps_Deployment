@@ -1,10 +1,10 @@
-"""DAG huấn luyện Spotify sentiment.
+"""Airflow DAG for English emotion RoBERTa training.
 
-DAG được kích hoạt từ CI workflow `train-trigger.yaml` mỗi khi `model/train.py`
-hoặc `model/dataset/**` thay đổi. Bản thân DAG không train trên worker — nó tạo
-một KubernetesPodOperator pod riêng để chạy `python train.py`, pod tự xoá khi
-xong (`is_delete_operator_pod=True`).
+The filename is kept for backward compatibility with existing CI copy logic,
+but the DAG id and task names now follow the active English Emotion MLOps
+direction.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -20,27 +20,24 @@ DEFAULT_ARGS = {
     "retry_delay": timedelta(minutes=2),
 }
 
-# Lưu ý: image tag được CI cập nhật khi `model/train.py` thay đổi.
 TRAIN_IMAGE = "172.31.130.58:8083/mlops/model-trainer:latest"
 
-# Tuần 8: dùng MLflow tự dựng + MinIO (S3-compatible).
-# Secret `mlflow-s3-credentials` (namespace mlops-sentiment) chứa AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY.
 s3_key = Secret("env", "AWS_ACCESS_KEY_ID", "mlflow-s3-credentials", "AWS_ACCESS_KEY_ID")
 s3_secret = Secret("env", "AWS_SECRET_ACCESS_KEY", "mlflow-s3-credentials", "AWS_SECRET_ACCESS_KEY")
 
 with DAG(
-    dag_id="spotify_train",
-    description="Train Spotify sentiment trong KubernetesPodOperator",
+    dag_id="english_emotion_train",
+    description="Fine-tune RoBERTa for English comment emotion analysis",
     default_args=DEFAULT_ARGS,
-    start_date=datetime(2026, 4, 1),
-    schedule=None,  # Trigger thủ công / qua CLI / Webhook
+    start_date=datetime(2026, 5, 1),
+    schedule=None,
     catchup=False,
     max_active_runs=1,
-    tags=["mlops", "spotify", "training"],
+    tags=["mlops", "nlp", "emotion", "roberta"],
 ) as dag:
     train = KubernetesPodOperator(
-        task_id="train_model",
-        name="spotify-train",
+        task_id="train_roberta",
+        name="english-emotion-train",
         namespace="mlops-sentiment",
         image=TRAIN_IMAGE,
         image_pull_secrets=[k8s.V1LocalObjectReference("harbor-creds")],
@@ -49,11 +46,18 @@ with DAG(
         arguments=["train.py", "--register"],
         env_vars={
             "MLFLOW_TRACKING_URI": "http://mlflow.mlflow.svc:5000",
-            "MLFLOW_EXPERIMENT": "spotify-sentiment",
-            "MLFLOW_MODEL_NAME": "spotify-sentiment",
+            "MLFLOW_EXPERIMENT": "english-emotion-mlops",
+            "MLFLOW_MODEL_NAME": "english-emotion-roberta",
             "MLFLOW_S3_ENDPOINT_URL": "http://minio.mlflow.svc:9000",
             "AWS_DEFAULT_REGION": "us-east-1",
-            "DATASET_PATH": "/opt/airflow/dags/dataset/spotify_reviews_raw.csv",
+            "DATASET_PATH": "/opt/airflow/dags/dataset/english_emotion_train.csv",
+            "MODEL_FAMILY": "roberta",
+            "BASE_MODEL": "roberta-base",
+            "BATCH_SIZE": "4",
+            "EVAL_BATCH_SIZE": "8",
+            "GRADIENT_ACCUMULATION_STEPS": "4",
+            "MAX_LENGTH": "160",
+            "FP16": "true",
         },
         secrets=[s3_key, s3_secret],
         volumes=[
@@ -68,8 +72,8 @@ with DAG(
             k8s.V1VolumeMount(name="dataset", mount_path="/opt/airflow/dags/dataset", read_only=True)
         ],
         container_resources=k8s.V1ResourceRequirements(
-            requests={"cpu": "500m", "memory": "1Gi"},
-            limits={"cpu": "2", "memory": "4Gi"},
+            requests={"cpu": "1", "memory": "4Gi", "nvidia.com/gpu": "1"},
+            limits={"cpu": "4", "memory": "8Gi", "nvidia.com/gpu": "1"},
         ),
         is_delete_operator_pod=True,
         get_logs=True,

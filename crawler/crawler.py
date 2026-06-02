@@ -1,67 +1,97 @@
-"""Crawler review Spotify trên Google Play, ghi ra CSV và đẩy vào DVC remote."""
-from __future__ import annotations
-
-import argparse
-import csv
-import logging
-import os
+import schedule
 import time
-from pathlib import Path
-
+import os
+import requests
+from datetime import datetime
+from pymongo import MongoClient
+from sqlalchemy import create_engine, text
 from google_play_scraper import Sort, reviews
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-log = logging.getLogger("crawler")
+# Configuration
+MONGO_URL = os.getenv("MONGO_URL", "mongodb://mongodb:27017")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://admin:admin123@postgres:5432/mlops_auth")
+MODEL_API_URL = os.getenv("MODEL_API_URL", "http://model-service:8000") # Call model service directly
 
-DEFAULT_APP_ID = os.getenv("APP_ID", "com.spotify.music")
-DEFAULT_LANG = os.getenv("LANG_CODE", "vi")
-DEFAULT_COUNTRY = os.getenv("COUNTRY", "vn")
-DEFAULT_OUT = os.getenv("OUT_PATH", "/data/spotify_reviews_raw.csv")
+# Database Connections
+pg_engine = create_engine(DATABASE_URL)
+mongo_client = MongoClient(MONGO_URL)
+mongo_db = mongo_client["sentiment_db"]
+preds_log_col = mongo_db["predictions_log"]
 
+def process_all_sources():
+    print(f"[{datetime.now()}] Starting dynamic ingestion cycle...")
+    
+    try:
+        with pg_engine.connect() as conn:
+            result = conn.execute(text("SELECT id, app_id, project_id, platform FROM data_sources WHERE status = 'active'"))
+            sources = result.fetchall()
+            
+        for source_id, app_id, project_id, platform in sources:
+            print(f"Processing App: {app_id} (Project: {project_id})")
+            sync_source(app_id, project_id, platform)
+            
+    except Exception as e:
+        print(f"Cycle failed: {e}")
 
-def crawl(app_id: str, lang: str, country: str, count: int, out: Path) -> int:
-    log.info("Crawling %s lang=%s country=%s count=%d", app_id, lang, country, count)
-    fetched, token = [], None
-    while len(fetched) < count:
-        batch, token = reviews(
-            app_id, lang=lang, country=country,
-            sort=Sort.NEWEST, count=min(200, count - len(fetched)),
-            continuation_token=token,
-        )
-        if not batch:
-            break
-        fetched.extend(batch)
-        if token is None:
-            break
-        time.sleep(0.5)
+def sync_source(app_id, project_id, platform, limit=500):
+    try:
+        if platform == 'Google Play':
+            # Fetch Newest and Most Relevant to get better distribution
+            res_new, _ = reviews(app_id, lang='en', country='us', sort=Sort.NEWEST, count=limit // 2)
+            res_rel, _ = reviews(app_id, lang='en', country='us', sort=Sort.MOST_RELEVANT, count=limit // 2)
+            result = res_new + res_rel
+        else:
+            print(f"Platform {platform} not supported yet for auto-crawl.")
+            return
 
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(["review_id", "user", "score", "at", "content"])
-        for r in fetched:
-            writer.writerow([
-                r.get("reviewId"),
-                r.get("userName"),
-                r.get("score"),
-                r.get("at").isoformat() if r.get("at") else "",
-                (r.get("content") or "").replace("\n", " ").strip(),
-            ])
-    log.info("Wrote %d reviews to %s", len(fetched), out)
-    return len(fetched)
+        seen_ids = set()
+        batch = []
+        for item in result:
+            if item['reviewId'] in seen_ids: continue
+            seen_ids.add(item['reviewId'])
+            
+            text_content = str(item['content'])
+            item_ts = item['at']
+            print(f"[DEBUG] Processing background crawl review at {item_ts}")
+            
+            # Call Model Service directly for sentiment
+            try:
+                res = requests.post(
+                    f"{MODEL_API_URL}/predict", 
+                    params={"review": text_content, "project_id": str(project_id)}, 
+                    timeout=10
+                )
+                sentiment = res.json().get("sentiment", "neutral")
+            except Exception as e:
+                print(f"[DEBUG] Prediction failed: {e}")
+                sentiment = "neutral"
+                
+            batch.append({
+                "text": text_content,
+                "sentiment": sentiment,
+                "source": f"auto_crawl_{platform}",
+                "project_id": project_id,
+                "user": "system_crawler",
+                "timestamp": item_ts or datetime.utcnow(),
+                "rating": item.get('score'),
+                "app_version": item.get('reviewCreatedVersion')
+            })
+        
+        if batch:
+            # Avoid duplicates by checking text + timestamp? 
+            # Simplified for now: just insert
+            preds_log_col.insert_many(batch)
+            print(f"Synced {len(batch)} new records for {app_id}")
+            
+    except Exception as e:
+        print(f"Sync failed for {app_id}: {e}")
 
+# Scheduled execution for daily updates
+schedule.every().day.at("00:00").do(process_all_sources)
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--app-id", default=DEFAULT_APP_ID)
-    parser.add_argument("--lang", default=DEFAULT_LANG)
-    parser.add_argument("--country", default=DEFAULT_COUNTRY)
-    parser.add_argument("--count", type=int, default=int(os.getenv("COUNT", "1000")))
-    parser.add_argument("--out", default=DEFAULT_OUT)
-    args = parser.parse_args()
+# Initial execution on startup
+process_all_sources()
 
-    crawl(args.app_id, args.lang, args.country, args.count, Path(args.out))
-
-
-if __name__ == "__main__":
-    main()
+while True:
+    schedule.run_pending()
+    time.sleep(60)

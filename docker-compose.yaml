@@ -1,61 +1,93 @@
-# Local end-to-end stack (không cần K8s).
-#   docker compose up --build
-# Truy cập:
-#   Frontend  http://localhost:8501
-#   Backend   http://localhost:8000/health
-#   Model     http://localhost:8001/health
-#
-# Cần biến MLFLOW_* trong file .env hoặc export trước khi `up`:
-#   MLFLOW_TRACKING_URI, MLFLOW_TRACKING_USERNAME, MLFLOW_TRACKING_PASSWORD,
-#   MLFLOW_MODEL_NAME (mặc định spotify-sentiment), MLFLOW_MODEL_STAGE (mặc định Production)
-#
-# Hoặc dùng model joblib local (Week 3 baseline) cho dev nhanh:
-#   LOCAL_MODEL_PATH=/models/baselines/sentiment/model.joblib docker compose up
+version: '3.8'
 
 services:
+  # --- 0. MESSAGE QUEUE ---
+  redis:
+    image: redis:alpine
+    container_name: sentiment_redis
+    ports:
+      - "6379:6379"
+
+  # --- 1. COLLECTOR POD (NEW) ---
+  collector:
+    build: ./collector
+    container_name: sentiment_collector
+    ports:
+      - "8002:8000"
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT_VAL=6379
+    restart: always
+
+  # --- 2. MONGODB ---
+  mongodb:
+    image: mongo:latest
+    container_name: sentiment_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # --- 3. LABEL STUDIO ---
+  label-studio:
+    image: heartexlabs/label-studio:latest
+    container_name: sentiment_label_studio
+    ports:
+      - "8086:8080"
+    volumes:
+      - label_data:/label-studio/data
+
+  # --- 4. MODEL SERVICE ---
   model-service:
-    build: { context: model, dockerfile: Dockerfile.serve }
-    image: spotify/model-service:dev
-    ports: ["8001:8000"]
-    environment:
-      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-https://dagshub.com/REPLACE/REPLACE.mlflow}
-      MLFLOW_TRACKING_USERNAME: ${MLFLOW_TRACKING_USERNAME:-}
-      MLFLOW_TRACKING_PASSWORD: ${MLFLOW_TRACKING_PASSWORD:-}
-      MLFLOW_MODEL_NAME: ${MLFLOW_MODEL_NAME:-spotify-sentiment}
-      MLFLOW_MODEL_STAGE: ${MLFLOW_MODEL_STAGE:-Production}
-      # Đường dẫn model fallback (joblib) — dùng cho local dev khi chưa cấu hình MLflow.
-      LOCAL_MODEL_PATH: ${LOCAL_MODEL_PATH:-}
-    volumes:
-      - ./models:/models:ro
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
-      interval: 15s
-      timeout: 5s
-      retries: 6
+    build: ./model
+    container_name: sentiment_model_api
+    ports:
+      - "8001:8000"
+    env_file: 
+      - .env
+    restart: always
 
+  # --- 5. BACKEND (ORCHESTRATOR + WORKER) ---
   backend:
-    build: { context: backend, dockerfile: Dockerfile }
-    image: spotify/backend:dev
-    ports: ["8000:8000"]
-    environment:
-      MODEL_URL: http://model-service:8000
-      EVIDENTLY_SERVICE_URL: http://evidently-service:8085
+    build: ./backend
+    container_name: sentiment_backend
+    ports:
+      - "8000:8000"
     depends_on:
-      model-service: { condition: service_started }
+      - model-service
+      - mongodb
+      - redis
+    environment:
+      - MODEL_API_URL=http://model-service:8000 
+      - MONGO_URL=mongodb://mongodb:27017
+      - REDIS_HOST=redis
+    restart: always
 
+  # --- 6. FRONTEND ---
   frontend:
-    build: { context: frontend, dockerfile: Dockerfile }
-    image: spotify/frontend:dev
-    ports: ["8501:8501"]
-    environment:
-      BACKEND_URL: http://backend:8000
+    build: ./frontend
+    container_name: sentiment_frontend
+    ports:
+      - "3000:3000"
     depends_on:
-      backend: { condition: service_started }
+      - backend
+    environment:
+      - BACKEND_API_URL=http://backend:8000
+    restart: always
 
+  # --- 7. CRAWLER ---
   crawler:
-    build: { context: crawler, dockerfile: Dockerfile }
-    image: spotify/crawler:dev
-    profiles: ["jobs"]   # `docker compose --profile jobs run --rm crawler`
-    command: ["--count=200", "--out=/data/spotify_reviews_raw.csv"]
-    volumes:
-      - ./model/dataset:/data
+    build: ./crawler
+    container_name: sentiment_crawler
+    depends_on:
+      - mongodb
+    environment:
+      - MONGO_URL=mongodb://mongodb:27017
+    restart: always
+
+volumes:
+  db_data:
+  mongo_data:
+  label_data:

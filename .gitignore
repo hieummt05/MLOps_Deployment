@@ -1,70 +1,49 @@
+## local env / editor
+.env
+.vscode/
+.codex-venv/
+.docx-venv/
 .mlops-venv/
+venv/
+
+## python / node caches
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+*.log
+*.swp
+*.tmp
+.DS_Store
+.next/
+node_modules/
 
-# MLflow + Evidently local artifacts (Tuần 3 — không push lên GitHub, dùng DVC/MLflow Registry)
+## local data / runtime outputs
+mongo-data/
+label_studio_data/
 mlruns/
-mlflow.db
+mlruns_local/
 evidently_workspace/
-
-# Models lớn — DVC quản lý hoặc MLflow Registry kéo
-*.joblib
-*.pkl
-*.h5
-*.bin
-*.safetensors
-
-# Deployment artifact (Tuần 4 — nếu tách DVC riêng thì có)
-deployment/current/models/
-deployment/current/datasets/
-deployment/releases/*/models/
-deployment/releases/*/datasets/
-
-# Data lớn — DVC remote giữ
+evidently_workspace_local/
 data/raw/
 data/interim/
 data/processed/
-annotations/*_batches/
-annotations/*_reviewed/
-annotations/*.csv
+/spotify_reviews_raw.csv
+dataset/spotify_reviews_raw.csv
 
-# Secrets / config local
-.env
-.env.local
-*.secret
-*.token
-.dvc/config.local
-*credentials*.json
-*credentials*.yaml
-k8s/secrets.yaml
-
-# OS / IDE
-.DS_Store
-.vscode/
-.idea/
-*.swp
-
-# Build artifacts
-node_modules/
-dist/
-build/
-*.log
-
-# K8s manifest local generated
-/tmp/registries.yaml
-# Windows / WSL artifacts
-*:Zone.Identifier
-
-# Label Studio local DB
-label-studio-data/
-
-# DVC cache (file binary, đã push lên DagsHub remote)
-.dvc/cache/
-.dvc/tmp/
-
-# Tài liệu tham khảo lớn (lưu local thôi, không push lên GitHub)
+## generated artifacts, releases, and local tooling
+docs/
+reports/
+docs/reports/
 *.pdf
-Makinen.txt
-Naayini.txt
-"Content (2).docx"
+*.docx
+*:Zone.Identifier
+deployment/current/
+deployment/releases/*/artifacts/
+deployment/releases/*/reports/
+annotations/claude_review_batches_16k/
+actions-runner/
+
+## terraform local state
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/crash.log

@@ -1,3 +1,0 @@
-# Dataset huấn luyện được DVC quản lý.
-# Khi DAG Airflow được trigger (paths-filter chạm `model/dataset/**`),
-# CI workflow sẽ inject dataset vào pod scheduler/processor của Airflow.

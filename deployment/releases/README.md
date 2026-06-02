@@ -1,15 +1,19 @@
-# Deployment releases
+# English Emotion Release Storage
 
-Thu muc nay luu cac phien ban cu cua artifact deploy.
+This folder keeps archived English emotion training runs.
 
-Quy uoc:
+Tracked files:
 
-- `deployment/current/` chi giu ban moi nhat dang duoc uu tien cho deploy
-- moi khi cap nhat `current`, ban truoc do se duoc archive vao `deployment/releases/`
-- moi release thuong chua:
-  - dataset train
-  - model sentiment
-  - model user_need
-  - benchmark report
-  - finalization report
-  - manifest cua moc do
+- `release.json`
+- `metrics.json`
+- `dataset_manifest.json`
+- `DEPLOYMENT_ARTIFACTS.md`
+
+Large local comparison artifacts live under `artifacts/` and are ignored by Git:
+
+- dataset snapshot
+- model artifact downloaded from MLflow or a local URI
+- copied report, if present
+
+Use `scripts/archive_english_emotion_release.py` after training to snapshot a run
+for later comparison, even if it is not promoted to `deployment/current/`.

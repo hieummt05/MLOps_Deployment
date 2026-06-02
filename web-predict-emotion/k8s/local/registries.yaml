@@ -1,8 +1,0 @@
-mirrors:
-  "localhost:8083":
-    endpoint:
-      - "http://host.k3d.internal:8083"
-configs:
-  "host.k3d.internal:8083":
-    tls:
-      insecure_skip_verify: true

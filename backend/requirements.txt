@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+pandas
+requests
+python-multipart
+sqlalchemy
+psycopg2-binary
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt==4.0.1
+python-dotenv
+pymongo
+evidently==0.4.33
+google-play-scraper
+xlsxwriter
+redis
+pymysql
