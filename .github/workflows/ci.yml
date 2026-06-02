@@ -12,6 +12,9 @@ defaults:
   run:
     shell: bash --noprofile --norc -eo pipefail "{0}"
 
+env:
+  HARBOR_REGISTRY: 172.19.0.4:30003
+
 jobs:
   check-changes:
     runs-on: self-hosted
@@ -48,22 +51,22 @@ jobs:
 
       # 1. LOGIN & BUILD SERVICES (Retry 5 times)
       - name: Login to Harbor
-        run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login registry.ntdevopsregistry.io.vn -u ${{ secrets.HARBOR_USERNAME }} --password-stdin
+        run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login "$HARBOR_REGISTRY" -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
 
       - name: Build and Push Backend
         if: needs.check-changes.outputs.backend == 'true'
         run: |
           for i in {1..5}; do 
-            docker build -t registry.ntdevopsregistry.io.vn/mlops/backend:${{ github.sha }} ./backend && \
-            docker push registry.ntdevopsregistry.io.vn/mlops/backend:${{ github.sha }} && break || sleep 15
+            docker build -t "$HARBOR_REGISTRY/mlops/backend:${{ github.sha }}" ./backend && \
+            docker push "$HARBOR_REGISTRY/mlops/backend:${{ github.sha }}" && break || sleep 15
           done
 
       - name: Build and Push Frontend
         if: needs.check-changes.outputs.frontend == 'true'
         run: |
           for i in {1..5}; do 
-            docker build -t registry.ntdevopsregistry.io.vn/mlops/frontend:${{ github.sha }} ./frontend && \
-            docker push registry.ntdevopsregistry.io.vn/mlops/frontend:${{ github.sha }} && break || sleep 15
+            docker build -t "$HARBOR_REGISTRY/mlops/frontend:${{ github.sha }}" ./frontend && \
+            docker push "$HARBOR_REGISTRY/mlops/frontend:${{ github.sha }}" && break || sleep 15
           done
 
       # BUILD TRAINER IMAGE
@@ -71,40 +74,40 @@ jobs:
         if: needs.check-changes.outputs.trainer_logic == 'true'
         run: |
           for i in {1..5}; do 
-            docker build -t registry.ntdevopsregistry.io.vn/mlops/sentiment-trainer:latest -f model/Dockerfile.train ./model && \
-            docker push registry.ntdevopsregistry.io.vn/mlops/sentiment-trainer:latest && break || sleep 15
+            docker build -t "$HARBOR_REGISTRY/mlops/sentiment-trainer:latest" -f model/Dockerfile.train ./model && \
+            docker push "$HARBOR_REGISTRY/mlops/sentiment-trainer:latest" && break || sleep 15
           done
 
       - name: Build and Push Crawler
         if: needs.check-changes.outputs.crawler == 'true'
         run: |
           for i in {1..5}; do 
-            docker build -t registry.ntdevopsregistry.io.vn/mlops/crawler:${{ github.sha }} ./crawler && \
-            docker push registry.ntdevopsregistry.io.vn/mlops/crawler:${{ github.sha }} && break || sleep 15
+            docker build -t "$HARBOR_REGISTRY/mlops/crawler:${{ github.sha }}" ./crawler && \
+            docker push "$HARBOR_REGISTRY/mlops/crawler:${{ github.sha }}" && break || sleep 15
           done
 
       - name: Build and Push Monitoring Consumer
         if: needs.check-changes.outputs.monitoring_consumer == 'true'
         run: |
           for i in {1..5}; do 
-            docker build -t registry.ntdevopsregistry.io.vn/mlops/spotify-monitoring:${{ github.sha }} -f model/monitoring/Dockerfile ./model && \
-            docker push registry.ntdevopsregistry.io.vn/mlops/spotify-monitoring:${{ github.sha }} && break || sleep 15
+            docker build -t "$HARBOR_REGISTRY/mlops/spotify-monitoring:${{ github.sha }}" -f model/monitoring/Dockerfile ./model && \
+            docker push "$HARBOR_REGISTRY/mlops/spotify-monitoring:${{ github.sha }}" && break || sleep 15
           done
 
       - name: Build and Push Collector
         if: needs.check-changes.outputs.collector == 'true'
         run: |
           for i in {1..5}; do 
-            docker build -t registry.ntdevopsregistry.io.vn/mlops/collector:${{ github.sha }} ./collector && \
-            docker push registry.ntdevopsregistry.io.vn/mlops/collector:${{ github.sha }} && break || sleep 15
+            docker build -t "$HARBOR_REGISTRY/mlops/collector:${{ github.sha }}" ./collector && \
+            docker push "$HARBOR_REGISTRY/mlops/collector:${{ github.sha }}" && break || sleep 15
           done
 
       - name: Build and Push Model Service
         if: needs.check-changes.outputs.model_service == 'true'
         run: |
           for i in {1..5}; do 
-            docker build -t registry.ntdevopsregistry.io.vn/mlops/model-service:${{ github.sha }} ./model && \
-            docker push registry.ntdevopsregistry.io.vn/mlops/model-service:${{ github.sha }} && break || sleep 15
+            docker build -t "$HARBOR_REGISTRY/mlops/model-service:${{ github.sha }}" ./model && \
+            docker push "$HARBOR_REGISTRY/mlops/model-service:${{ github.sha }}" && break || sleep 15
           done
 
       # 2. TRIỂN KHAI DAG VÀ KÍCH HOẠT (Dùng kubectl trực tiếp)
@@ -146,7 +149,7 @@ jobs:
           get_tag() {
             local service=$1
             local file=$2
-            local tag=$(grep -oP "image: registry.ntdevopsregistry\.(online|io\.vn)/mlops/$service:\K[^\s#]+" "$file" | head -1)
+            local tag=$(grep -oP "image: $HARBOR_REGISTRY/mlops/$service:\K[^\s#]+" "$file" | head -1)
             if [ -z "$tag" ]; then
               echo "v1.0.0"
             else
@@ -181,7 +184,7 @@ jobs:
             fi
             
             echo "Setting $service tag to: $target_tag"
-            sed -i "s|image: registry.ntdevopsregistry.io.vn/mlops/$service:.*|image: registry.ntdevopsregistry.io.vn/mlops/$service:$target_tag|g" "$file"
+            sed -i "s|image: $HARBOR_REGISTRY/mlops/$service:.*|image: $HARBOR_REGISTRY/mlops/$service:$target_tag|g" "$file"
           }
 
           update_image "backend" "$TAG" "$OLD_BACKEND_TAG" "k8s/spotify-app.yaml" "${{ needs.check-changes.outputs.backend }}"
