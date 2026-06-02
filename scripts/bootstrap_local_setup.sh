@@ -131,7 +131,7 @@ ensure_docker_secret() {
   fi
 
   kubectl -n "$ns" create secret docker-registry "$secret_name" \
-    --docker-server=172.19.0.4:30003 \
+    --docker-server=localhost:30003 \
     --docker-username="$username" \
     --docker-password="$password" \
     --dry-run=client -o yaml | kubectl apply -f -
@@ -215,7 +215,7 @@ ensure_harbor() {
 
   local harbor_ip harbor_url
   harbor_ip="$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')"
-  harbor_url="https://${harbor_ip}:30003"
+  harbor_url="https://localhost:30003"
 
   if helm -n "$HARBOR_NAMESPACE" status harbor >/dev/null 2>&1; then
     log "harbor release already installed"
@@ -229,7 +229,7 @@ ensure_harbor() {
     --set expose.type=nodePort \
     --set expose.tls.enabled=true \
     --set expose.tls.certSource=auto \
-    --set expose.tls.auto.commonName="$harbor_ip" \
+    --set expose.tls.auto.commonName="localhost" \
     --set expose.nodePort.ports.http.nodePort=30002 \
     --set expose.nodePort.ports.https.nodePort=30003 \
     --set externalURL="$harbor_url" \
