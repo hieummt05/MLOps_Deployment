@@ -546,7 +546,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: backend
-          image: localhost:30003/mlops/backend:v1.0.0
+          image: localhost:30003/mlops/backend:5a24995f90a457a05ddbec75e95cab17970c4d00
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -621,7 +621,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: frontend
-          image: localhost:30003/mlops/frontend:v1.0.0
+          image: localhost:30003/mlops/frontend:5a24995f90a457a05ddbec75e95cab17970c4d00
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
@@ -670,7 +670,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: crawler
-          image: localhost:30003/mlops/crawler:v1.0.0
+          image: localhost:30003/mlops/crawler:5a24995f90a457a05ddbec75e95cab17970c4d00
           imagePullPolicy: IfNotPresent
           env:
             - name: MONGO_URL
