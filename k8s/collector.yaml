@@ -17,7 +17,7 @@ spec:
         - name: harbor-secret
       containers:
       - name: collector
-        image: registry.ntdevopsregistry.io.vn/mlops/collector:latest
+        image: 172.19.0.4:30003/mlops/collector:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8000

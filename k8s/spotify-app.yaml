@@ -212,7 +212,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-service
-          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          image: 172.19.0.4:30003/mlops/model-service:latest
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -281,7 +281,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-standard
-          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          image: 172.19.0.4:30003/mlops/model-service:latest
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -347,7 +347,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-pro
-          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          image: 172.19.0.4:30003/mlops/model-service:latest
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -413,7 +413,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-premium
-          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          image: 172.19.0.4:30003/mlops/model-service:latest
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -479,7 +479,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-vip
-          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          image: 172.19.0.4:30003/mlops/model-service:latest
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -546,7 +546,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: backend
-          image: registry.ntdevopsregistry.io.vn/mlops/backend:v1.0.0
+          image: 172.19.0.4:30003/mlops/backend:v1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -621,7 +621,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: frontend
-          image: registry.ntdevopsregistry.io.vn/mlops/frontend:v1.0.0
+          image: 172.19.0.4:30003/mlops/frontend:v1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
@@ -670,7 +670,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: crawler
-          image: registry.ntdevopsregistry.io.vn/mlops/crawler:v1.0.0
+          image: 172.19.0.4:30003/mlops/crawler:v1.0.0
           imagePullPolicy: IfNotPresent
           env:
             - name: MONGO_URL

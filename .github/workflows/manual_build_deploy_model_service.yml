@@ -19,6 +19,9 @@ defaults:
   run:
     shell: bash --noprofile --norc -eo pipefail "{0}"
 
+env:
+  HARBOR_REGISTRY: 172.19.0.4:30003
+
 jobs:
   build-and-deploy:
     runs-on: self-hosted
@@ -29,14 +32,14 @@ jobs:
           fetch-depth: 0
 
       - name: Login to Harbor
-        run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login registry.ntdevopsregistry.io.vn -u ${{ secrets.HARBOR_USERNAME }} --password-stdin
+        run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login "$HARBOR_REGISTRY" -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
 
       - name: Build and Push Model Service
         run: |
           TAG="${{ github.sha }}"
           # Single build for all tiers since logic is shared
-          docker build -t registry.ntdevopsregistry.io.vn/mlops/model-service:$TAG ./model
-          docker push registry.ntdevopsregistry.io.vn/mlops/model-service:$TAG
+          docker build -t "$HARBOR_REGISTRY/mlops/model-service:$TAG" ./model
+          docker push "$HARBOR_REGISTRY/mlops/model-service:$TAG"
 
       - name: Update Manifest (GitOps)
         run: |
@@ -68,7 +71,7 @@ jobs:
           
           # 3. EXTRACT current running tags from deploy branch BEFORE overwriting
           get_tag() {
-            grep -oP "image: registry.ntdevopsregistry.io.vn/mlops/$1:\K[^\s#]*" "k8s/spotify-app.yaml" | head -1 || echo "latest"
+            grep -oP "image: $HARBOR_REGISTRY/mlops/$1:\K[^\s#]*" "k8s/spotify-app.yaml" | head -1 || echo "latest"
           }
           
           OLD_BACKEND_TAG=$(get_tag "backend")
@@ -80,16 +83,16 @@ jobs:
           
           # 5. Apply updates
           # Update ALL Model Service Image Tags to the latest built version
-          sed -i "s|image: registry.ntdevopsregistry.io.vn/mlops/model-service:.*|image: registry.ntdevopsregistry.io.vn/mlops/model-service:$TAG|g" k8s/spotify-app.yaml
+          sed -i "s|image: $HARBOR_REGISTRY/mlops/model-service:.*|image: $HARBOR_REGISTRY/mlops/model-service:$TAG|g" k8s/spotify-app.yaml
           
           # Update MODEL_TARGET for the SPECIFIC deployment
           # We use a block-based sed to find the right deployment and update its MODEL_TARGET
           sed -i "/name: $K8S_DEPLOY/,/---/ { /name: MODEL_TARGET/,/value: .*/ s/value: .*/value: \"$MODEL_TARGET\"/ }" k8s/spotify-app.yaml
 
           # 6. Restore other service tags
-          sed -i "s|image: registry.ntdevopsregistry.io.vn/mlops/backend:.*|image: registry.ntdevopsregistry.io.vn/mlops/backend:$OLD_BACKEND_TAG|g" k8s/spotify-app.yaml
-          sed -i "s|image: registry.ntdevopsregistry.io.vn/mlops/frontend:.*|image: registry.ntdevopsregistry.io.vn/mlops/frontend:$OLD_FRONTEND_TAG|g" k8s/spotify-app.yaml
-          sed -i "s|image: registry.ntdevopsregistry.io.vn/mlops/crawler:.*|image: registry.ntdevopsregistry.io.vn/mlops/crawler:$OLD_CRAWLER_TAG|g" k8s/spotify-app.yaml
+          sed -i "s|image: $HARBOR_REGISTRY/mlops/backend:.*|image: $HARBOR_REGISTRY/mlops/backend:$OLD_BACKEND_TAG|g" k8s/spotify-app.yaml
+          sed -i "s|image: $HARBOR_REGISTRY/mlops/frontend:.*|image: $HARBOR_REGISTRY/mlops/frontend:$OLD_FRONTEND_TAG|g" k8s/spotify-app.yaml
+          sed -i "s|image: $HARBOR_REGISTRY/mlops/crawler:.*|image: $HARBOR_REGISTRY/mlops/crawler:$OLD_CRAWLER_TAG|g" k8s/spotify-app.yaml
 
           git add k8s/spotify-app.yaml
           git commit -m "deploy: update $K8S_DEPLOY to $MODEL_TARGET (image: $TAG) [skip ci]" || echo "No changes"
