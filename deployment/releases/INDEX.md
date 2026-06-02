@@ -1,22 +1,25 @@
-# Deployment release index
+# English Emotion Release Index
 
-## Current deployment
+This index lists archived English emotion training runs stored under `deployment/releases/`.
 
-- Manifest: `/home/administrator/HK2_2025-2026/Đồ án chuyên ngành/deployment/current/DEPLOYMENT_ARTIFACTS.md`
-- Generated at: `2026-05-03 09:01:47 UTC`
-- Dataset: `google_play_reviews_gold_v3_progress.csv`
-- Sentiment model: `TF-IDF + Logistic Regression`
-- User-need model: `TF-IDF + LinearSVM`
-- Benchmark: `comparison.md`
-- Finalization: `google_play_reviews_finalization_v3_progress.md`
+## Most recent archive
+
+- Release ID: `english_emotion__20260517_115412__cee6982f`
+- Archived at: `2026-05-17T11:54:15.428764+00:00`
+- Status: `promoted`
+- Run ID: `cee6982f4f9b4456ae1f6928030b68b8`
+- Macro-F1: `0.9139219732479913`
+- Accuracy: `0.9490350321655945`
 
 ## Archived releases
 
-- Total archived releases: `4`
+- Total archived releases: `6`
 
-| Release | Generated at | Dataset | Sentiment model | User-need model | Benchmark | Finalization | Manifest |
-|---|---|---|---|---|---|---|---|
-| `google_play_reviews_gold_v3_progress__20260503_090147` | `2026-05-03 09:00:43 UTC` | `google_play_reviews_gold_v3_progress.csv` | `TF-IDF + Logistic Regression` | `TF-IDF + LinearSVM` | `comparison.md` | `google_play_reviews_finalization_v3_progress.md` | `/home/administrator/HK2_2025-2026/Đồ án chuyên ngành/deployment/releases/google_play_reviews_gold_v3_progress__20260503_090147/DEPLOYMENT_ARTIFACTS.md` |
-| `google_play_reviews_gold_v3_progress__20260503_090043` | `2026-03-29 07:29:54 UTC` | `google_play_reviews_gold_v5_sentiment500.csv` | `TF-IDF + Logistic Regression (v3_progress)` | `TF-IDF + LinearSVM (v5_sentiment500)` | `deployment_hybrid_selection_2026-03-29.md` | `google_play_reviews_finalization_v5_sentiment500.md` | `/home/administrator/HK2_2025-2026/Đồ án chuyên ngành/deployment/releases/google_play_reviews_gold_v3_progress__20260503_090043/DEPLOYMENT_ARTIFACTS.md` |
-| `google_play_reviews_gold_v5_sentiment500__20260329_072954` | `2026-03-28 08:30:57 UTC` | `google_play_reviews_gold_v3_progress.csv` | `TF-IDF + Logistic Regression` | `TF-IDF + LinearSVM` | `comparison.md` | `google_play_reviews_finalization_v3_progress.md` | `/home/administrator/HK2_2025-2026/Đồ án chuyên ngành/deployment/releases/google_play_reviews_gold_v5_sentiment500__20260329_072954/DEPLOYMENT_ARTIFACTS.md` |
-| `google_play_reviews_gold_v3_progress__20260328_083057` | `2026-03-28 08:28:21 UTC` | `google_play_reviews_gold_v3_progress.csv` | `TF-IDF + Logistic Regression` | `TF-IDF + LinearSVM` | `comparison.md` | `google_play_reviews_finalization_v3_progress.md` | `/home/administrator/HK2_2025-2026/Đồ án chuyên ngành/deployment/releases/google_play_reviews_gold_v3_progress__20260328_083057/DEPLOYMENT_ARTIFACTS.md` |
+| Release ID | Status | Archived at | Run ID | Rows | Review rows | Accuracy | Micro-F1 | Macro-F1 | Model URI |
+|---|---|---|---|---:|---:|---:|---:|---:|---|
+| `english_emotion__20260517_115412__cee6982f` | `promoted` | `2026-05-17T11:54:15.428764+00:00` | `cee6982f4f9b4456ae1f6928030b68b8` | 150000 | 56963 | 0.9490350321655945 | 0.9490350321655945 | 0.9139219732479913 | `runs:/cee6982f4f9b4456ae1f6928030b68b8/model` |
+| `english_emotion__20260517_091211__6213b311` | `archived_gate_failed` | `2026-05-17T09:12:13.775421+00:00` | `6213b311bc4b46b7b6807c7c2e5f6e46` | 150000 | 56963 | 0.7290135396518376 | 0.7290135396518376 | 0.4095362166471199 | `runs:/6213b311bc4b46b7b6807c7c2e5f6e46/model` |
+| `english_emotion__20260517_034647__a3899a70` | `archived_gate_failed` | `2026-05-17T03:46:48.690408+00:00` | `a3899a70476a47e88079a311c17b7dae` | 100000 | 0 | 0.7245239133595 | 0.7245239133595 | 0.6162322963808415 | `runs:/a3899a70476a47e88079a311c17b7dae/model` |
+| `english_emotion__20260517_034148__a3899a70` | `archived_gate_failed` | `2026-05-17T03:41:53.635225+00:00` | `a3899a70476a47e88079a311c17b7dae` | 100000 | 0 | 0.7245239133595 | 0.7245239133595 | 0.6162322963808415 | `runs:/a3899a70476a47e88079a311c17b7dae/model` |
+| `english_emotion__20260517_030927__a3899a70` | `archived` | `2026-05-17T03:09:27.108689+00:00` | `a3899a70476a47e88079a311c17b7dae` | 100000 | 0 | 0.7245239133595 | 0.7245239133595 | 0.6162322963808415 | `runs:/a3899a70476a47e88079a311c17b7dae/model` |
+| `english_emotion__20260516_111543__a3899a70` | `archived_gate_failed` | `2026-05-16T11:45:21.868544+00:00` | `a3899a70476a47e88079a311c17b7dae` | 100000 | 0 | 0.7245239133595 | 0.7245239133595 | 0.6162322963808415 | `runs:/a3899a70476a47e88079a311c17b7dae/model` |

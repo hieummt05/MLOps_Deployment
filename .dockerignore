@@ -8,3 +8,6 @@
 !deployment/current/artifacts/
 !deployment/current/artifacts/model/
 !deployment/current/artifacts/model/**
+!deployment/current/artifacts/models/
+!deployment/current/artifacts/models/**
+!deployment/current/model_catalog.json
