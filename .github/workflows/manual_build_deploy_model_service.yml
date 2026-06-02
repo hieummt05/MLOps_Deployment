@@ -15,6 +15,10 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    shell: bash --noprofile --norc -eo pipefail "{0}"
+
 jobs:
   build-and-deploy:
     runs-on: self-hosted

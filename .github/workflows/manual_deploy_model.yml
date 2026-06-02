@@ -3,6 +3,10 @@ name: Manual Deploy Production Model
 on:
   workflow_dispatch:
 
+defaults:
+  run:
+    shell: bash --noprofile --norc -eo pipefail "{0}"
+
 jobs:
   deploy-model:
     runs-on: self-hosted
