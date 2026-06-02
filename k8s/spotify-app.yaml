@@ -212,7 +212,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-service
-          image: localhost:30003/mlops/model-service:latest
+          image: localhost:30003/mlops/model-service:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -281,7 +281,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-standard
-          image: localhost:30003/mlops/model-service:latest
+          image: localhost:30003/mlops/model-service:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -347,7 +347,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-pro
-          image: localhost:30003/mlops/model-service:latest
+          image: localhost:30003/mlops/model-service:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -413,7 +413,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-premium
-          image: localhost:30003/mlops/model-service:latest
+          image: localhost:30003/mlops/model-service:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -479,7 +479,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: model-vip
-          image: localhost:30003/mlops/model-service:latest
+          image: localhost:30003/mlops/model-service:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: Always
           env:
             - name: MLFLOW_TRACKING_URI
@@ -546,7 +546,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: backend
-          image: localhost:30003/mlops/backend:5a24995f90a457a05ddbec75e95cab17970c4d00
+          image: localhost:30003/mlops/backend:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -621,7 +621,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: frontend
-          image: localhost:30003/mlops/frontend:5a24995f90a457a05ddbec75e95cab17970c4d00
+          image: localhost:30003/mlops/frontend:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
@@ -670,7 +670,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: crawler
-          image: localhost:30003/mlops/crawler:5a24995f90a457a05ddbec75e95cab17970c4d00
+          image: localhost:30003/mlops/crawler:54bf069720960c289ce2ff9eac9a42be497f6220
           imagePullPolicy: IfNotPresent
           env:
             - name: MONGO_URL
