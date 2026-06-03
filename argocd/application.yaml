@@ -1,12 +1,12 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: spotify-sentiment-mlops
+  name: mlops-sentiment
   namespace: argocd
 spec:
   project: default
   source:
-    repoURL: https://github.com/davidmoi2135/Spotify-Sentiment-MLOps.git
+    repoURL: https://github.com/Hiunehihi/MLOps_Deployment.git
     targetRevision: deploy  # ArgoCD sẽ theo dõi nhánh này
     path: k8s
   destination:
