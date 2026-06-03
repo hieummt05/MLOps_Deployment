@@ -174,7 +174,8 @@ jobs:
         if: needs.check-changes.outputs.trainer_logic == 'true'
         run: |
           echo "Triggering DAG run..."
-          kubectl exec -n airflow statefulset/airflow-scheduler -c scheduler -- airflow dags trigger spotify_sentiment_train_k8s_native -c "{\"commit_sha\": \"${{ github.sha }}\", \"message\": \"Auto-triggered by CI logic change\"}"
+          SCHEDULER_POD=$(kubectl get pods -n airflow -l component=scheduler -o jsonpath='{.items[0].metadata.name}')
+          kubectl exec -n airflow "$SCHEDULER_POD" -c scheduler -- airflow dags trigger english_emotion_train -c "{\"commit_sha\": \"${{ github.sha }}\", \"message\": \"Auto-triggered by CI logic change\"}"
           echo "MLOps training flow started successfully"
 
       # 3. CẬP NHẬT GITOPS (Surgical Precise Update with Tag Preservation)
