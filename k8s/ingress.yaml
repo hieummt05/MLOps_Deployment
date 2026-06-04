@@ -19,7 +19,7 @@ spec:
           service:
             name: evidently-service
             port:
-              number: 8086
+              number: 8085
 
       # 2. Định tuyến Backend (/api/xxx -> /xxx)
       - path: /api(/|$)(.*)
@@ -46,7 +46,7 @@ spec:
           service:
             name: evidently-service
             port:
-              number: 8086
+              number: 8085
 
       # 5. Định tuyến Frontend
       - path: /()(.*)
