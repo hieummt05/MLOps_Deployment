@@ -8,6 +8,7 @@ metadata:
     nginx.ingress.kubernetes.io/rewrite-target: /$2
     nginx.ingress.kubernetes.io/use-regex: "true"
 spec:
+  ingressClassName: traefik
   rules:
   - host: spotify-mlops.local
     http:
@@ -19,7 +20,7 @@ spec:
           service:
             name: evidently-service
             port:
-              number: 8086
+              number: 8085
 
       # 2. Định tuyến Backend (/api/xxx -> /xxx)
       - path: /api(/|$)(.*)
@@ -46,7 +47,7 @@ spec:
           service:
             name: evidently-service
             port:
-              number: 8086
+              number: 8085
 
       # 5. Định tuyến Frontend
       - path: /()(.*)
