@@ -1,5 +1,0 @@
-task,model_id,model_name,status,accuracy,macro_f1,weighted_f1,metrics_path,log_path
-sentiment,lr,TF-IDF + Logistic Regression,trained,0.8773109243697479,0.6430978919955743,0.8863031970191216,reports/benchmarks/google_play_gold_v2/lr/sentiment_metrics.json,reports/benchmarks/google_play_gold_v2/lr.log
-user_need,lr,TF-IDF + Logistic Regression,trained,0.8277310924369747,0.7258918518787655,0.8290819322327736,reports/benchmarks/google_play_gold_v2/lr/user_need_metrics.json,reports/benchmarks/google_play_gold_v2/lr.log
-sentiment,svm,TF-IDF + LinearSVM,trained,0.9050420168067227,0.6403096343340314,0.8984630971471865,reports/benchmarks/google_play_gold_v2/svm/sentiment_metrics.json,reports/benchmarks/google_play_gold_v2/svm.log
-user_need,svm,TF-IDF + LinearSVM,trained,0.865546218487395,0.7484409855053685,0.8644906381614694,reports/benchmarks/google_play_gold_v2/svm/user_need_metrics.json,reports/benchmarks/google_play_gold_v2/svm.log

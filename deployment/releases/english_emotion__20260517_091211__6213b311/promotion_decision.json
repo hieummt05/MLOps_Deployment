@@ -1,0 +1,16 @@
+{
+  "status": "archived_gate_failed",
+  "new_score": [
+    0.4095,
+    0.729,
+    0.729
+  ],
+  "current_score": null,
+  "gate_reasons": [
+    "macro_f1 0.4095 < 0.6500",
+    "accuracy 0.7290 < 0.8000",
+    "micro_f1 0.7290 < 0.8000",
+    "per-class F1 below threshold: {'anger': 0.0, 'fear': 0.0, 'joy': 0.0, 'sadness': 0.0}"
+  ],
+  "release_id": "english_emotion__20260517_091211__6213b311"
+}
