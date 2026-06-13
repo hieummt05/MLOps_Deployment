@@ -131,7 +131,7 @@ ensure_docker_secret() {
   fi
 
   kubectl -n "$ns" create secret docker-registry "$secret_name" \
-    --docker-server=localhost:30003 \
+    --docker-server=localhost:30002 \
     --docker-username="$username" \
     --docker-password="$password" \
     --dry-run=client -o yaml | kubectl apply -f -
@@ -213,27 +213,36 @@ ensure_harbor() {
   fi
   helm repo update >/dev/null
 
-  local harbor_ip harbor_url
-  harbor_ip="$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')"
-  harbor_url="https://localhost:30003"
+  local harbor_url
+  harbor_url="http://localhost:30002"
 
   if helm -n "$HARBOR_NAMESPACE" status harbor >/dev/null 2>&1; then
-    log "harbor release already installed"
-    return
+    log "updating harbor release in namespace $HARBOR_NAMESPACE at $harbor_url"
+  else
+    log "installing harbor to namespace $HARBOR_NAMESPACE at $harbor_url"
   fi
 
-  log "installing harbor to namespace $HARBOR_NAMESPACE at $harbor_url"
   helm upgrade --install harbor harbor/harbor \
     -n "$HARBOR_NAMESPACE" \
     --create-namespace \
     --set expose.type=nodePort \
-    --set expose.tls.enabled=true \
-    --set expose.tls.certSource=auto \
-    --set expose.tls.auto.commonName="localhost" \
+    --set expose.tls.enabled=false \
     --set expose.nodePort.ports.http.nodePort=30002 \
-    --set expose.nodePort.ports.https.nodePort=30003 \
     --set externalURL="$harbor_url" \
     --set harborAdminPassword=Harbor12345
+
+  kubectl -n "$HARBOR_NAMESPACE" rollout status deployment/harbor-core --timeout=180s
+  kubectl -n "$HARBOR_NAMESPACE" rollout status deployment/harbor-nginx --timeout=120s
+
+  local project_code
+  project_code="$(curl -s -u admin:Harbor12345 -o /dev/null -w '%{http_code}' "$harbor_url/api/v2.0/projects/mlops" || true)"
+  if [[ "$project_code" == "404" ]]; then
+    log "creating harbor project mlops"
+    curl -sS -u admin:Harbor12345 \
+      -H 'Content-Type: application/json' \
+      -X POST "$harbor_url/api/v2.0/projects" \
+      -d '{"project_name":"mlops","public":false}' >/dev/null
+  fi
 }
 
 apply_app_manifests() {

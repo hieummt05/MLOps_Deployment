@@ -13,7 +13,7 @@ defaults:
     shell: bash --noprofile --norc -eo pipefail "{0}"
 
 env:
-  HARBOR_REGISTRY: localhost:30003
+  HARBOR_REGISTRY: localhost:30002
 
 jobs:
   check-changes:
@@ -38,7 +38,7 @@ jobs:
             collector: ['collector/**']
             monitoring_consumer: ['model/monitoring/**']
             model_service: ['model/app.py', 'model/requirements.txt']
-            trainer_logic: ['model/train.py', 'model/Dockerfile.train', 'model/requirements.txt', 'dags/spotify_training_dag.py']
+            trainer_logic: ['model/train.py', 'model/Dockerfile.train', 'model/requirements.txt', 'airflow/dags/spotify_train_dag.py']
 
   build-and-gitops:
     needs: check-changes
@@ -53,62 +53,109 @@ jobs:
       - name: Login to Harbor
         run: echo "${{ secrets.HARBOR_PASSWORD }}" | docker login "$HARBOR_REGISTRY" -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
 
-      - name: Build and Push Backend
-        if: needs.check-changes.outputs.backend == 'true'
+      - name: Check Harbor Images
+        id: harbor-check
         run: |
-          for i in {1..5}; do 
-            docker build -t "$HARBOR_REGISTRY/mlops/backend:${{ github.sha }}" ./backend && \
-            docker push "$HARBOR_REGISTRY/mlops/backend:${{ github.sha }}" && break || sleep 15
+          check_manifest() {
+            local repo="$1"
+            local tag="$2"
+            local code
+            code=$(curl -s -u "${{ secrets.HARBOR_USERNAME }}:${{ secrets.HARBOR_PASSWORD }}" \
+              -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+              -o /dev/null -w '%{http_code}' \
+              "http://${HARBOR_REGISTRY}/v2/${repo}/manifests/${tag}" || true)
+            if [ "$code" = "200" ]; then
+              echo "false"
+            else
+              echo "true"
+            fi
+          }
+
+          echo "backend_missing=$(check_manifest mlops/backend ${{ github.sha }})" >> "$GITHUB_OUTPUT"
+          echo "frontend_missing=$(check_manifest mlops/frontend ${{ github.sha }})" >> "$GITHUB_OUTPUT"
+          echo "crawler_missing=$(check_manifest mlops/crawler ${{ github.sha }})" >> "$GITHUB_OUTPUT"
+          echo "collector_missing=$(check_manifest mlops/collector ${{ github.sha }})" >> "$GITHUB_OUTPUT"
+          echo "monitoring_missing=$(check_manifest mlops/spotify-monitoring ${{ github.sha }})" >> "$GITHUB_OUTPUT"
+          echo "model_service_missing=$(check_manifest mlops/model-service ${{ github.sha }})" >> "$GITHUB_OUTPUT"
+          echo "trainer_missing=$(check_manifest mlops/sentiment-trainer latest)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and Push Backend
+        if: needs.check-changes.outputs.backend == 'true' || steps.harbor-check.outputs.backend_missing == 'true'
+        run: |
+          for i in {1..5}; do
+            if docker build -t "$HARBOR_REGISTRY/mlops/backend:${{ github.sha }}" ./backend && docker push "$HARBOR_REGISTRY/mlops/backend:${{ github.sha }}"; then
+              exit 0
+            fi
+            sleep 15
           done
+          exit 1
 
       - name: Build and Push Frontend
-        if: needs.check-changes.outputs.frontend == 'true'
+        if: needs.check-changes.outputs.frontend == 'true' || steps.harbor-check.outputs.frontend_missing == 'true'
         run: |
-          for i in {1..5}; do 
-            docker build -t "$HARBOR_REGISTRY/mlops/frontend:${{ github.sha }}" ./frontend && \
-            docker push "$HARBOR_REGISTRY/mlops/frontend:${{ github.sha }}" && break || sleep 15
+          for i in {1..5}; do
+            if docker build -t "$HARBOR_REGISTRY/mlops/frontend:${{ github.sha }}" ./frontend && docker push "$HARBOR_REGISTRY/mlops/frontend:${{ github.sha }}"; then
+              exit 0
+            fi
+            sleep 15
           done
+          exit 1
 
       # BUILD TRAINER IMAGE
       - name: Build and Push Sentiment Trainer
-        if: needs.check-changes.outputs.trainer_logic == 'true'
+        if: needs.check-changes.outputs.trainer_logic == 'true' || steps.harbor-check.outputs.trainer_missing == 'true'
         run: |
-          for i in {1..5}; do 
-            docker build -t "$HARBOR_REGISTRY/mlops/sentiment-trainer:latest" -f model/Dockerfile.train ./model && \
-            docker push "$HARBOR_REGISTRY/mlops/sentiment-trainer:latest" && break || sleep 15
+          for i in {1..5}; do
+            if docker build -t "$HARBOR_REGISTRY/mlops/sentiment-trainer:latest" -f model/Dockerfile.train ./model && docker push "$HARBOR_REGISTRY/mlops/sentiment-trainer:latest"; then
+              exit 0
+            fi
+            sleep 15
           done
+          exit 1
 
       - name: Build and Push Crawler
-        if: needs.check-changes.outputs.crawler == 'true'
+        if: needs.check-changes.outputs.crawler == 'true' || steps.harbor-check.outputs.crawler_missing == 'true'
         run: |
-          for i in {1..5}; do 
-            docker build -t "$HARBOR_REGISTRY/mlops/crawler:${{ github.sha }}" ./crawler && \
-            docker push "$HARBOR_REGISTRY/mlops/crawler:${{ github.sha }}" && break || sleep 15
+          for i in {1..5}; do
+            if docker build -t "$HARBOR_REGISTRY/mlops/crawler:${{ github.sha }}" ./crawler && docker push "$HARBOR_REGISTRY/mlops/crawler:${{ github.sha }}"; then
+              exit 0
+            fi
+            sleep 15
           done
+          exit 1
 
       - name: Build and Push Monitoring Consumer
-        if: needs.check-changes.outputs.monitoring_consumer == 'true'
+        if: needs.check-changes.outputs.monitoring_consumer == 'true' || steps.harbor-check.outputs.monitoring_missing == 'true'
         run: |
-          for i in {1..5}; do 
-            docker build -t "$HARBOR_REGISTRY/mlops/spotify-monitoring:${{ github.sha }}" -f model/monitoring/Dockerfile ./model && \
-            docker push "$HARBOR_REGISTRY/mlops/spotify-monitoring:${{ github.sha }}" && break || sleep 15
+          for i in {1..5}; do
+            if docker build -t "$HARBOR_REGISTRY/mlops/spotify-monitoring:${{ github.sha }}" -f model/monitoring/Dockerfile ./model && docker push "$HARBOR_REGISTRY/mlops/spotify-monitoring:${{ github.sha }}"; then
+              exit 0
+            fi
+            sleep 15
           done
+          exit 1
 
       - name: Build and Push Collector
-        if: needs.check-changes.outputs.collector == 'true'
+        if: needs.check-changes.outputs.collector == 'true' || steps.harbor-check.outputs.collector_missing == 'true'
         run: |
-          for i in {1..5}; do 
-            docker build -t "$HARBOR_REGISTRY/mlops/collector:${{ github.sha }}" ./collector && \
-            docker push "$HARBOR_REGISTRY/mlops/collector:${{ github.sha }}" && break || sleep 15
+          for i in {1..5}; do
+            if docker build -t "$HARBOR_REGISTRY/mlops/collector:${{ github.sha }}" ./collector && docker push "$HARBOR_REGISTRY/mlops/collector:${{ github.sha }}"; then
+              exit 0
+            fi
+            sleep 15
           done
+          exit 1
 
       - name: Build and Push Model Service
-        if: needs.check-changes.outputs.model_service == 'true'
+        if: needs.check-changes.outputs.model_service == 'true' || steps.harbor-check.outputs.model_service_missing == 'true'
         run: |
-          for i in {1..5}; do 
-            docker build -t "$HARBOR_REGISTRY/mlops/model-service:${{ github.sha }}" ./model && \
-            docker push "$HARBOR_REGISTRY/mlops/model-service:${{ github.sha }}" && break || sleep 15
+          for i in {1..5}; do
+            if docker build -t "$HARBOR_REGISTRY/mlops/model-service:${{ github.sha }}" ./model && docker push "$HARBOR_REGISTRY/mlops/model-service:${{ github.sha }}"; then
+              exit 0
+            fi
+            sleep 15
           done
+          exit 1
 
       # 2. TRIỂN KHAI DAG VÀ KÍCH HOẠT (Dùng kubectl trực tiếp)
       - name: Deploy DAG file to K8s
@@ -119,15 +166,16 @@ jobs:
           PROCESSOR_POD=$(kubectl get pods -n airflow -l component=dag-processor -o jsonpath='{.items[0].metadata.name}')
           
           echo "Copying spotify_training_dag.py to Airflow system..."
-          kubectl cp dags/spotify_training_dag.py airflow/$SCHEDULER_POD:/opt/airflow/dags/ -c scheduler
-          kubectl cp dags/spotify_training_dag.py airflow/$PROCESSOR_POD:/opt/airflow/dags/ -c dag-processor
+          kubectl cp airflow/dags/spotify_train_dag.py airflow/$SCHEDULER_POD:/opt/airflow/dags/ -c scheduler
+          kubectl cp airflow/dags/spotify_train_dag.py airflow/$PROCESSOR_POD:/opt/airflow/dags/ -c dag-processor
           sleep 5
 
       - name: Trigger Training Pod on K8s
         if: needs.check-changes.outputs.trainer_logic == 'true'
         run: |
           echo "Triggering DAG run..."
-          kubectl exec -n airflow statefulset/airflow-scheduler -c scheduler -- airflow dags trigger spotify_sentiment_train_k8s_native -c "{\"commit_sha\": \"${{ github.sha }}\", \"message\": \"Auto-triggered by CI logic change\"}"
+          SCHEDULER_POD=$(kubectl get pods -n airflow -l component=scheduler -o jsonpath='{.items[0].metadata.name}')
+          kubectl exec -n airflow "$SCHEDULER_POD" -c scheduler -- airflow dags trigger english_emotion_train -c "{\"commit_sha\": \"${{ github.sha }}\", \"message\": \"Auto-triggered by CI logic change\"}"
           echo "MLOps training flow started successfully"
 
       # 3. CẬP NHẬT GITOPS (Surgical Precise Update with Tag Preservation)
@@ -187,12 +235,19 @@ jobs:
             sed -i "s|image: $HARBOR_REGISTRY/mlops/$service:.*|image: $HARBOR_REGISTRY/mlops/$service:$target_tag|g" "$file"
           }
 
-          update_image "backend" "$TAG" "$OLD_BACKEND_TAG" "k8s/spotify-app.yaml" "${{ needs.check-changes.outputs.backend }}"
-          update_image "frontend" "$TAG" "$OLD_FRONTEND_TAG" "k8s/spotify-app.yaml" "${{ needs.check-changes.outputs.frontend }}"
-          update_image "crawler" "$TAG" "$OLD_CRAWLER_TAG" "k8s/spotify-app.yaml" "${{ needs.check-changes.outputs.crawler }}"
-          update_image "collector" "$TAG" "$OLD_COLLECTOR_TAG" "k8s/collector.yaml" "${{ needs.check-changes.outputs.collector }}"
-          update_image "spotify-monitoring" "$TAG" "$OLD_MONITORING_TAG" "k8s/monitoring-service.yaml" "${{ needs.check-changes.outputs.monitoring_consumer }}"
-          update_image "model-service" "$TAG" "$OLD_MODEL_TAG" "k8s/spotify-app.yaml" "${{ needs.check-changes.outputs.model_service }}"
+          BUILD_BACKEND="${{ needs.check-changes.outputs.backend == 'true' || steps.harbor-check.outputs.backend_missing == 'true' }}"
+          BUILD_FRONTEND="${{ needs.check-changes.outputs.frontend == 'true' || steps.harbor-check.outputs.frontend_missing == 'true' }}"
+          BUILD_CRAWLER="${{ needs.check-changes.outputs.crawler == 'true' || steps.harbor-check.outputs.crawler_missing == 'true' }}"
+          BUILD_COLLECTOR="${{ needs.check-changes.outputs.collector == 'true' || steps.harbor-check.outputs.collector_missing == 'true' }}"
+          BUILD_MONITORING="${{ needs.check-changes.outputs.monitoring_consumer == 'true' || steps.harbor-check.outputs.monitoring_missing == 'true' }}"
+          BUILD_MODEL="${{ needs.check-changes.outputs.model_service == 'true' || steps.harbor-check.outputs.model_service_missing == 'true' }}"
+
+          update_image "backend" "$TAG" "$OLD_BACKEND_TAG" "k8s/spotify-app.yaml" "$BUILD_BACKEND"
+          update_image "frontend" "$TAG" "$OLD_FRONTEND_TAG" "k8s/spotify-app.yaml" "$BUILD_FRONTEND"
+          update_image "crawler" "$TAG" "$OLD_CRAWLER_TAG" "k8s/spotify-app.yaml" "$BUILD_CRAWLER"
+          update_image "collector" "$TAG" "$OLD_COLLECTOR_TAG" "k8s/collector.yaml" "$BUILD_COLLECTOR"
+          update_image "spotify-monitoring" "$TAG" "$OLD_MONITORING_TAG" "k8s/monitoring-service.yaml" "$BUILD_MONITORING"
+          update_image "model-service" "$TAG" "$OLD_MODEL_TAG" "k8s/spotify-app.yaml" "$BUILD_MODEL"
 
           git add k8s/
           git commit -m "deploy: update manifests with tag preservation [skip ci]" || echo "No changes"

@@ -1,0 +1,60 @@
+{
+  "generated_at": "2026-05-17T06:23:27.960983+00:00",
+  "dataset_path": "data/processed/english_emotion_150k.csv",
+  "active_dataset_path": "model/dataset/english_emotion_train.csv",
+  "versioned_dataset_path": "model/dataset/english_emotion_v2_150k.csv",
+  "dataset_sha256": "17be0ee7922ac5bad9cbd3ec01440806148221cd8d4ca2846985e1a0b9575d26",
+  "rows": 150000,
+  "final_rows": 150000,
+  "target_rows": 150000,
+  "active_rows_read": 99915,
+  "candidate_rows_read": 532191,
+  "candidate_rows_kept": 469947,
+  "review_rows": 56963,
+  "removed_active_rows": 659,
+  "keep_confidence_threshold": 0.75,
+  "review_confidence_threshold": 0.45,
+  "min_active_quality": 0.42,
+  "min_per_class_target": 8000,
+  "majority_max_share": 0.24,
+  "label_distribution": {
+    "anger": 8187,
+    "disgust": 2136,
+    "fear": 36000,
+    "joy": 20534,
+    "love": 34227,
+    "neutral": 8000,
+    "optimism": 3594,
+    "sadness": 17797,
+    "surprise": 19525
+  },
+  "class_target_gaps": {
+    "anger": 0,
+    "disgust": 5864,
+    "fear": 0,
+    "joy": 0,
+    "love": 0,
+    "neutral": 0,
+    "optimism": 4406,
+    "sadness": 0,
+    "surprise": 0
+  },
+  "label_to_id": {
+    "anger": 0,
+    "disgust": 1,
+    "fear": 2,
+    "joy": 3,
+    "love": 4,
+    "neutral": 5,
+    "optimism": 6,
+    "sadness": 7,
+    "surprise": 8
+  },
+  "review_queue_path": "annotations/english_emotion_review_queue.csv",
+  "optional_libraries": {
+    "cleanlab": true,
+    "sentence_transformers": true,
+    "faiss": true,
+    "datasketch": true
+  }
+}
