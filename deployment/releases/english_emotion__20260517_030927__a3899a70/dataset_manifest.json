@@ -1,0 +1,17 @@
+{
+  "dataset_path": "data/processed/english_emotion_100k.csv",
+  "dataset_sha256": "bab1e26e91e7ef195d7938793bbf0375d57947cbd8def252c7eb3b387c78d6df",
+  "rows": 100000,
+  "target_rows": 100000,
+  "label_to_id": {
+    "anger": 0,
+    "disgust": 1,
+    "fear": 2,
+    "joy": 3,
+    "love": 4,
+    "neutral": 5,
+    "optimism": 6,
+    "sadness": 7,
+    "surprise": 8
+  }
+}

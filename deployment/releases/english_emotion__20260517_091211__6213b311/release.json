@@ -1,0 +1,28 @@
+{
+  "release_id": "english_emotion__20260517_091211__6213b311",
+  "archived_at": "2026-05-17T09:12:13.775421+00:00",
+  "status": "archived_gate_failed",
+  "run_id": "6213b311bc4b46b7b6807c7c2e5f6e46",
+  "model_uri": "runs:/6213b311bc4b46b7b6807c7c2e5f6e46/model",
+  "dataset_path": "model/dataset/english_emotion_train.csv",
+  "dataset_rows": 150000,
+  "review_rows": 56963,
+  "dataset_sha256": "17be0ee7922ac5bad9cbd3ec01440806148221cd8d4ca2846985e1a0b9575d26",
+  "metrics": {
+    "accuracy": 0.7290135396518376,
+    "micro_f1": 0.7290135396518376,
+    "macro_f1": 0.4095362166471199,
+    "weighted_f1": 0.7306577932311445,
+    "eval_loss": 1.205075979232788
+  },
+  "source_paths": {
+    "metrics": "reports/english_emotion_roberta_v2_150k_metrics.json",
+    "dataset_manifest": "data/processed/english_emotion_150k.manifest.json",
+    "report": "reports/english_emotion_dataset_quality_report.md"
+  },
+  "artifact_paths": {
+    "dataset_snapshot": "deployment/releases/english_emotion__20260517_091211__6213b311/artifacts/dataset/english_emotion_train.csv",
+    "model_artifact": "deployment/releases/english_emotion__20260517_091211__6213b311/artifacts/model",
+    "report": "deployment/releases/english_emotion__20260517_091211__6213b311/artifacts/reports/english_emotion_dataset_quality_report.md"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "source": "/home/administrator/HK2_2025-2026/\u0110\u1ed3 \u00e1n chuy\u00ean ng\u00e0nh/deployment/current/artifacts/dataset/english_emotion_train.csv",
+  "source_sha256": "20de5ddd4842dee2468eaea84f695c78c5e8bbc7338336fd81edb3c4bacf3c01",
+  "created_files": {
+    "sentiment_dataset_150k.csv": {
+      "rows": 150000
+    },
+    "sentiment_dataset_5k.csv": {
+      "rows": 5000,
+      "sample_seed": 20260525,
+      "sampled_from": "sentiment_dataset_150k.csv"
+    }
+  },
+  "columns": [
+    "id",
+    "time",
+    "text",
+    "sentiment"
+  ],
+  "text_column_source": "text",
+  "time_column": {
+    "type": "synthetic_observation_time",
+    "format": "ISO 8601 UTC",
+    "range_start": "2025-01-01T00:00:00Z",
+    "range_end": "2026-05-16T23:59:59Z",
+    "generation": "Deterministic SHA-256 mapping of seed 20260525 and row id to a uniform second in the range.",
+    "reason": "The deployed training snapshot does not include time, and most underlying DAIR Emotion and TweetEval rows cannot be reliably joined to original posting timestamps.",
+    "source_timestamp_note": "Sentiment140 timestamps are recoverable for 210 rows and GoEmotions raw data exposes timestamps, but no partial merge is used to keep one consistent time meaning for all rows."
+  },
+  "sentiment_mapping_from_label_name": {
+    "anger": "negative",
+    "disgust": "negative",
+    "fear": "negative",
+    "sadness": "negative",
+    "joy": "positive",
+    "love": "positive",
+    "optimism": "positive",
+    "neutral": "neutral",
+    "surprise": "neutral"
+  },
+  "sentiment_distribution_150k": {
+    "negative": 68881,
+    "neutral": 27525,
+    "positive": 53594
+  },
+  "sentiment_distribution_5k": {
+    "negative": 2247,
+    "neutral": 950,
+    "positive": 1803
+  }
+}

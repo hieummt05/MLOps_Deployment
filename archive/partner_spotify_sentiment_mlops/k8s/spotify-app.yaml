@@ -1,0 +1,684 @@
+# ==========================================
+# 1. DATABASES (MongoDB & PostgreSQL)
+# ==========================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongo-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongodb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongodb
+  template:
+    metadata:
+      labels:
+        app: mongodb
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: mongodb
+          image: mongo:latest
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: mongo-storage
+              mountPath: /data/db
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: mongo-storage
+          persistentVolumeClaim:
+            claimName: mongo-pvc
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: postgres
+          image: postgres:15
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: "mlops_auth"
+            - name: POSTGRES_USER
+              value: "admin"
+            - name: POSTGRES_PASSWORD
+              value: "admin123"
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+spec:
+  selector:
+    app: mongodb
+  ports:
+    - port: 27017
+      targetPort: 27017
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-hitle-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-hitl
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-hitl
+  template:
+    metadata:
+      labels:
+        app: mysql-hitl
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              value: "hitl_audit"
+            - name: MYSQL_ROOT_PASSWORD
+              value: "root123"
+          volumeMounts:
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: mysql-hitle-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-hitl
+spec:
+  selector:
+    app: mysql-hitl
+  ports:
+    - port: 3306
+      targetPort: 3306
+
+# ==========================================
+# 2. MODEL SERVICES (5 TIERS)
+# ==========================================
+
+# --- BASIC TIER ---
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-service
+  namespace: mlops-sentiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-service
+  template:
+    metadata:
+      labels:
+        app: model-service
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: model-service
+          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.ntdevopsmlflow.io.vn"
+            - name: MODEL_NAME
+              value: "Sentiment_Basic_Model"
+            - name: MODEL_TARGET
+              value: "Production"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_DEFAULT_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_DEFAULT_REGION
+            - name: RABBITMQ_HOST
+              value: "rabbitmq-service.mlops-sentiment.svc.cluster.local"
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-service
+  namespace: mlops-sentiment
+spec:
+  selector:
+    app: model-service
+  ports:
+    - port: 8000
+      targetPort: 8000
+
+# --- STANDARD TIER ---
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-standard
+  namespace: mlops-sentiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-standard
+  template:
+    metadata:
+      labels:
+        app: model-standard
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: model-standard
+          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.ntdevopsmlflow.io.vn"
+            - name: MODEL_NAME
+              value: "Sentiment_Standard_Model"
+            - name: MODEL_TARGET
+              value: "Production"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_DEFAULT_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_DEFAULT_REGION
+            - name: RABBITMQ_HOST
+              value: "rabbitmq-service.mlops-sentiment.svc.cluster.local"
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-standard-service
+  namespace: mlops-sentiment
+spec:
+  selector:
+    app: model-standard
+  ports:
+    - port: 8000
+      targetPort: 8000
+
+# --- PRO TIER ---
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-pro
+  namespace: mlops-sentiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-pro
+  template:
+    metadata:
+      labels:
+        app: model-pro
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: model-pro
+          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.ntdevopsmlflow.io.vn"
+            - name: MODEL_NAME
+              value: "Sentiment_Pro_Model"
+            - name: MODEL_TARGET
+              value: "Production"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_DEFAULT_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_DEFAULT_REGION
+            - name: RABBITMQ_HOST
+              value: "rabbitmq-service.mlops-sentiment.svc.cluster.local"
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-pro-service
+  namespace: mlops-sentiment
+spec:
+  selector:
+    app: model-pro
+  ports:
+    - port: 8000
+      targetPort: 8000
+
+# --- PREMIUM TIER ---
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-premium
+  namespace: mlops-sentiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-premium
+  template:
+    metadata:
+      labels:
+        app: model-premium
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: model-premium
+          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.ntdevopsmlflow.io.vn"
+            - name: MODEL_NAME
+              value: "Sentiment_Premium_Model"
+            - name: MODEL_TARGET
+              value: "Production"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_DEFAULT_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_DEFAULT_REGION
+            - name: RABBITMQ_HOST
+              value: "rabbitmq-service.mlops-sentiment.svc.cluster.local"
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-premium-service
+  namespace: mlops-sentiment
+spec:
+  selector:
+    app: model-premium
+  ports:
+    - port: 8000
+      targetPort: 8000
+
+# --- VIP TIER ---
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-vip
+  namespace: mlops-sentiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-vip
+  template:
+    metadata:
+      labels:
+        app: model-vip
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: model-vip
+          image: registry.ntdevopsregistry.io.vn/mlops/model-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.ntdevopsmlflow.io.vn"
+            - name: MODEL_NAME
+              value: "Sentiment_Vip_Model"
+            - name: MODEL_TARGET
+              value: "Production"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_DEFAULT_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: aws-creds
+                  key: AWS_DEFAULT_REGION
+            - name: RABBITMQ_HOST
+              value: "rabbitmq-service.mlops-sentiment.svc.cluster.local"
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: 300m
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-vip-service
+  namespace: mlops-sentiment
+spec:
+  selector:
+    app: model-vip
+  ports:
+    - port: 8000
+      targetPort: 8000
+
+# ==========================================
+# 3. BACKEND
+# ==========================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: backend
+          image: registry.ntdevopsregistry.io.vn/mlops/backend:v1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MODEL_API_URL
+              value: "http://model-service:8000"
+            - name: MONGO_URL
+              value: "mongodb://mongodb:27017"
+            - name: REDIS_HOST
+              value: "redis"
+            - name: REDIS_PORT_VAL
+              value: "6379"
+            - name: DATABASE_URL
+              value: "postgresql://admin:admin123@postgres:5432/mlops_auth"
+            - name: MYSQL_URL
+              value: "mysql+pymysql://root:root123@mysql-hitl:3306/hitl_audit"
+            - name: JWT_SECRET
+              value: "super-secret-key-change-me-in-production"
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: github-secret
+                  key: GITHUB_TOKEN
+            - name: DAGSHUB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: dagshub-secret
+                  key: DAGSHUB_USERNAME
+            - name: DAGSHUB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dagshub-secret
+                  key: DAGSHUB_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+
+# ==========================================
+# 4. FRONTEND
+# ==========================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: frontend
+          image: registry.ntdevopsregistry.io.vn/mlops/frontend:v1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: BACKEND_API_URL
+              value: "http://backend:8000"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 8501
+      targetPort: 3000
+
+# ==========================================
+# 5. CRAWLER
+# ==========================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crawler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: crawler
+  template:
+    metadata:
+      labels:
+        app: crawler
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      containers:
+        - name: crawler
+          image: registry.ntdevopsregistry.io.vn/mlops/crawler:v1.0.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MONGO_URL
+              value: "mongodb://mongodb:27017"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
