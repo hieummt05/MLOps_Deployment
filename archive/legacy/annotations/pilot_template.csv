@@ -1,0 +1,4 @@
+id,source,raw_text,cleaned_text,sentiment,user_need,note
+1,google_play,"App hay bi vang ra","App hay bi vang ra",negative,bug_report,"vi du mau"
+2,google_play,"Nen them dang nhap bang Google","Nen them dang nhap bang Google",neutral,feature_request,"vi du mau"
+3,google_play,"Cho hoi cach doi mat khau","Cho hoi cach doi mat khau",neutral,support_need,"vi du mau"

@@ -1,4 +1,4 @@
-FROM registry.ntdevopsregistry.io.vn/mlops/sentiment-base:latest
+FROM localhost:30002/mlops/sentiment-base:latest
 
 WORKDIR /app
 

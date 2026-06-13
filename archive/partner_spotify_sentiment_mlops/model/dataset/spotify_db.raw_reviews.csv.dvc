@@ -1,0 +1,6 @@
+outs:
+- md5: 8f7f13e8ad544bb586475b2ef64902c8
+  size: 79559
+  isexec: true
+  hash: md5
+  path: spotify_db.raw_reviews.csv

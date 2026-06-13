@@ -20,7 +20,7 @@ defaults:
     shell: bash --noprofile --norc -eo pipefail "{0}"
 
 env:
-  HARBOR_REGISTRY: localhost:30003
+  HARBOR_REGISTRY: localhost:30002
 
 jobs:
   build-and-deploy:
