@@ -253,9 +253,10 @@ jobs:
           git commit -m "deploy: update manifests with tag preservation [skip ci]" || echo "No changes"
           git push origin HEAD:deploy --force
 
-      # 4. NOTIFY SLACK
+      # 4. NOTIFY SLACK (không bắt buộc — không chặn pipeline nếu thiếu webhook/không pull được action)
       - name: Slack Notification
         if: always()
+        continue-on-error: true
         uses: rtCamp/action-slack-notify@v2
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
