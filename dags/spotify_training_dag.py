@@ -23,8 +23,8 @@ shared_volume_mount = k8s.V1VolumeMount(
 # Container for repository synchronization
 init_container = k8s.V1Container(
     name="repository-sync",
-    image="registry.ntdevopsregistry.io.vn/mlops/sentiment-trainer:latest",
-    image_pull_policy="Always",
+    image="localhost:30002/mlops/sentiment-trainer:latest",
+    image_pull_policy="IfNotPresent",
     command=["/bin/sh", "-c"],
     args=[
         "echo 'Synchronizing repository from source...' && "
@@ -57,8 +57,8 @@ with DAG(
         namespace="airflow",
 
         # Execution environment
-        image="registry.ntdevopsregistry.io.vn/mlops/sentiment-trainer:latest",
-        image_pull_policy="Always",
+        image="localhost:30002/mlops/sentiment-trainer:latest",
+        image_pull_policy="IfNotPresent",
         image_pull_secrets=[k8s.V1LocalObjectReference("harbor-secret")],
 
         # Process entry point
@@ -70,7 +70,7 @@ with DAG(
 
         # Environment configuration
         env_vars=[
-            k8s.V1EnvVar(name="MLFLOW_TRACKING_URI", value="http://mlflow.ntdevopsmlflow.io.vn"),
+            k8s.V1EnvVar(name="MLFLOW_TRACKING_URI", value="http://mlflow.mlops-sentiment.svc.cluster.local:5000"),
             k8s.V1EnvVar(name="DAGSHUB_USERNAME", value="davidmoi2135"),
             k8s.V1EnvVar(
                 name="DAGSHUB_TOKEN",
