@@ -71,7 +71,7 @@ with DAG(
         name="hitl-retrain",
         namespace="airflow",
         image=TRAINER_IMAGE,
-        image_pull_policy="IfNotPresent",
+        image_pull_policy="Always",
         image_pull_secrets=[k8s.V1LocalObjectReference("harbor-secret")],
         cmds=["python", "-c", HITL_GATE_AND_TRAIN],
         env_vars=[

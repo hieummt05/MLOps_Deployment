@@ -26,6 +26,7 @@ with DAG(
     schedule='@weekly',
     start_date=datetime(2026, 4, 1),
     catchup=False,
+    max_active_runs=1,
     tags=['production', 'analytics', 'model-retraining', 'continuous-training'],
 ) as dag:
 
@@ -35,7 +36,7 @@ with DAG(
         namespace="airflow",
 
         image=TRAINER_IMAGE,
-        image_pull_policy="IfNotPresent",
+        image_pull_policy="Always",
         image_pull_secrets=[k8s.V1LocalObjectReference("harbor-secret")],
 
         # Code is baked into the image at /app/train.py
