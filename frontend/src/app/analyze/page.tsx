@@ -46,16 +46,20 @@ export default function AnalyzePage() {
       const token = localStorage.getItem('token');
       const params: any = { apply_mode: applyMode };
       if (applyMode === 'manual') params.model_key = tier;
+      // Let axios set the multipart Content-Type (with boundary) automatically.
       const res = await axios.post('/api/analyze-csv', formData, {
         params,
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'multipart/form-data'
-        }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       setResults(res.data);
-    } catch (err) {
-      alert("Analysis failed");
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        alert("Your session has expired. Please log in again.");
+        localStorage.removeItem('token');
+        router.push('/login');
+      } else {
+        alert(err?.response?.data?.detail || "Analysis failed. Please check the CSV and try again.");
+      }
     } finally {
       setAnalyzing(false);
     }
