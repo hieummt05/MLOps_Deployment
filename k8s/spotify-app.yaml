@@ -449,59 +449,6 @@ spec:
     - port: 8000
       targetPort: 8000
 
-# --- DIFFICULTY ROUTER (Auto Apply) ---
-# Same model-service image, env-selected to serve the router model. Predicts the
-# cheapest START tier per comment; the gateway cascade still escalates by confidence.
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: model-router
-  namespace: mlops-sentiment
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: model-router
-  template:
-    metadata:
-      labels:
-        app: model-router
-    spec:
-      imagePullSecrets:
-        - name: harbor-secret
-      containers:
-        - name: model-router
-          image: localhost:30002/mlops/model-service:63889ca7624dc4aa419814039edc60f317066cbe
-          imagePullPolicy: Always
-          env:
-            - name: MLFLOW_TRACKING_URI
-              value: "http://mlflow.mlops-sentiment.svc.cluster.local:5000"
-            - name: MODEL_NAME
-              value: "Sentiment_Router_Model"
-            - name: MODEL_TARGET
-              value: "Production"
-            - name: RABBITMQ_HOST
-              value: "rabbitmq-service.mlops-sentiment.svc.cluster.local"
-          ports:
-            - containerPort: 8000
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: model-router-service
-  namespace: mlops-sentiment
-spec:
-  selector:
-    app: model-router
-  ports:
-    - port: 8000
-      targetPort: 8000
-
 # ==========================================
 # 3. BACKEND
 # ==========================================
@@ -648,7 +595,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: crawler
-          image: localhost:30002/mlops/crawler:72d0887246eb358651efb3194b2184f04e40aa16
+          image: localhost:30002/mlops/crawler:a1583254357b39774bab158811e4b039a1b043c6
           imagePullPolicy: IfNotPresent
           env:
             - name: MONGO_URL
