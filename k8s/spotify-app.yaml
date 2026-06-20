@@ -543,6 +543,16 @@ spec:
               value: "mysql+pymysql://root:root123@mysql-hitl:3306/hitl_audit"
             - name: JWT_SECRET
               value: "super-secret-key-change-me-in-production"
+            # Auto-Apply cascade escalation threshold (calibrated, unified tau=0.70).
+            # See scripts/calibrate_cascade_threshold.py and calib_results/.
+            - name: AUTO_TH_BASIC
+              value: "0.70"
+            - name: AUTO_TH_STANDARD
+              value: "0.70"
+            - name: AUTO_TH_PRO
+              value: "0.70"
+            - name: AUTO_TH_PREMIUM
+              value: "0.70"
             - name: GITHUB_TOKEN
               valueFrom:
                 secretKeyRef:
