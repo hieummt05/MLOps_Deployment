@@ -35,7 +35,11 @@ spec:
           # lưu thật xuống PVC tại /mlflow/artifacts. Bắt buộc cho setup local nhiều client.
           command: ["sh", "-c"]
           args:
-            - "mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root mlflow-artifacts:/ --artifacts-destination file:///mlflow/artifacts --serve-artifacts"
+            # --gunicorn-opts: serving the VIP DistilBERT model.pth (~268MB) over
+            # the proxied-artifacts endpoint exceeds gunicorn's default 30s worker
+            # timeout, causing SIGKILL / "Connection broken" mid-download. Raise the
+            # timeout and use a couple of workers so loads don't block each other.
+            - "mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root mlflow-artifacts:/ --artifacts-destination file:///mlflow/artifacts --serve-artifacts --gunicorn-opts '--timeout 300 --workers 2'"
           env:
             - name: BACKEND_STORE_URI
               value: "sqlite:////mlflow/mlflow.db"
@@ -52,7 +56,7 @@ spec:
               memory: 256Mi
             limits:
               cpu: 1000m
-              memory: 1Gi
+              memory: 2Gi
       volumes:
         - name: mlflow-storage
           persistentVolumeClaim:
