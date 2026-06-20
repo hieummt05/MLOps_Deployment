@@ -13,7 +13,9 @@ TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://mlflow.ntdevopsmlflow.io
 mlflow.set_tracking_uri(TRACKING_URI)
 # New: Environment variable to specify which model this pod serves (e.g., Sentiment_Vip_Model)
 POD_MODEL_NAME = os.getenv("MODEL_NAME")
-print(f"🚀 Model Service Startup. Target Pod Model: {POD_MODEL_NAME or 'Dynamic/Project-based'}")
+# Router pods serve the difficulty router (predicts a TIER, not a sentiment).
+IS_ROUTER = bool(POD_MODEL_NAME) and "Router" in POD_MODEL_NAME
+print(f"🚀 Model Service Startup. Target Pod Model: {POD_MODEL_NAME or 'Dynamic/Project-based'}{' [ROUTER]' if IS_ROUTER else ''}")
 
 # Verify Credentials Presence (Sanitized)
 print(f"🔐 AWS_ACCESS_KEY_ID present: {bool(os.getenv('AWS_ACCESS_KEY_ID'))}")
@@ -196,6 +198,19 @@ def predict(review: str, project_id: str = "default"):
             "fallback": True
         }
     
+    # Router model: predict the cheapest START tier (not a sentiment label).
+    if IS_ROUTER:
+        try:
+            tier = str(model["model"].predict([review])[0])
+            conf = 1.0
+            if hasattr(model["model"], "predict_proba"):
+                conf = float(max(model["model"].predict_proba([review])[0]))
+            return {"input": review, "tier": tier, "confidence": conf,
+                    "model_info": {**meta, "router": True}}
+        except Exception as e:
+            print(f"Lỗi router: {e}")
+            return {"error": str(e), "tier": None}
+
     try:
         # Predict class
         t_start = time.time()

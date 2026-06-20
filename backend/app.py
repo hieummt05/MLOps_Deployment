@@ -44,6 +44,10 @@ TIER_URLS = {
     "vip": "http://model-vip-service:8000",
 }
 TIER_LADDER = ["basic", "standard", "pro", "premium", "vip"]
+# Learned difficulty router (Pha 2): separate service that predicts the start tier.
+# Falls back to the length/negation heuristic when unreachable or disabled.
+ROUTER_URL = os.getenv("ROUTER_URL", "http://model-router-service:8000")
+USE_LEARNED_ROUTER = os.getenv("USE_LEARNED_ROUTER", "true").lower() == "true"
 # Auto Apply: escalate to the next tier when a tier's confidence is below its
 # threshold. At inference there is no ground-truth accuracy, so confidence
 # (max predict_proba) is used as the proxy. VIP is the top, so it never escalates.
@@ -421,10 +425,9 @@ def get_current_model_url(db: Session):
     return cfg.model_url if cfg else MODEL_API_URL
 
 # ---- Auto Apply: difficulty router + confidence-gated cascade ----
-def route_difficulty(review_text: str) -> str:
-    """Difficulty classifier: pick the cheapest START tier for a comment.
-    Heuristic for now (length + negation/contrast cues); designed as a clean
-    seam so it can be swapped for a learned router model later."""
+def route_difficulty_heuristic(review_text: str) -> str:
+    """Fallback difficulty classifier (length + negation/contrast cues), used when
+    the learned router service is unreachable or disabled."""
     t = (review_text or "").strip().lower()
     n = len(t.split())
     negation = any(k in f" {t} " for k in
@@ -436,6 +439,21 @@ def route_difficulty(review_text: str) -> str:
     if negation or n <= 40:
         return "pro"
     return "premium"
+
+def route_difficulty(review_text: str) -> str:
+    """Pick the cheapest START tier for a comment. Prefers the learned router
+    service (Sentiment_Router_Model); falls back to the heuristic on any error."""
+    if USE_LEARNED_ROUTER:
+        try:
+            res = requests.post(f"{ROUTER_URL}/predict",
+                                params={"review": review_text, "project_id": "default"},
+                                timeout=5).json()
+            tier = res.get("tier")
+            if tier in TIER_LADDER:
+                return tier
+        except Exception as e:
+            print(f"⚠️ [ROUTER] learned router unreachable, using heuristic: {e}")
+    return route_difficulty_heuristic(review_text)
 
 def call_tier(tier: str, review_text: str, pid_param: str) -> dict:
     url = TIER_URLS.get(tier, MODEL_API_URL)
