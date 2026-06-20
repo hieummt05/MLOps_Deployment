@@ -6,8 +6,15 @@ Model: TF-IDF + LogisticRegression Pipeline (raw text in -> tier out), same
 family/shape as the Basic tier so the serving image loads it unchanged.
 Registers as `Sentiment_Router_Model` and promotes the new version to Production.
 
-Run INSIDE a model-service pod (has mlflow + sklearn + MLFLOW_TRACKING_URI).
-Env: ROUTER_ORACLE (default /tmp/router_oracle.csv)
+IMPORTANT — version pinning (serving compatibility):
+  Run from the host `.mlops-venv` (MLflow 2.x client; the in-cluster server is
+  2.17.2 and 404s on the MLflow 3.x logged-models API) against the MLflow
+  NodePort, e.g.:
+    MLFLOW_TRACKING_URI=http://localhost:30050 ROUTER_ORACLE=... \
+        .mlops-venv/bin/python scripts/train_router.py
+  Train with scikit-learn==1.7.2 to MATCH the serving pods: sklearn>=1.8 removed
+  LogisticRegression.multi_class, which breaks predict in the 1.7.2 serving image.
+Env: ROUTER_ORACLE (default /tmp/router_oracle.csv), ROUTER_CAP (default 500)
 """
 import os
 import pandas as pd

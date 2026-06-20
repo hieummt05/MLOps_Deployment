@@ -13,10 +13,13 @@ resolves. Tunables via env:
   ORACLE_N       max samples (balanced per class)         (default 2400)
   ORACLE_WORKERS concurrent workers                       (default 4)
 """
-import csv, os, sys, time
+import csv, os, sys, time, random
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import requests
+
+random.seed(42)
+csv.field_size_limit(10_000_000)
 
 TIER_URLS = {
     "basic": "http://model-service:8000",
@@ -44,7 +47,10 @@ def load_balanced(path, n):
     per = max(1, n // 3)
     out = []
     for lab in ("positive", "negative", "neutral"):
-        out += [(t, lab) for t in by_class[lab][:per]]
+        pool = by_class[lab]
+        random.shuffle(pool)  # random subset of the (ordered) 150k pool for diversity
+        out += [(t, lab) for t in pool[:per]]
+    random.shuffle(out)
     return out
 
 
