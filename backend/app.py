@@ -51,11 +51,18 @@ USE_LEARNED_ROUTER = os.getenv("USE_LEARNED_ROUTER", "true").lower() == "true"
 # Auto Apply: escalate to the next tier when a tier's confidence is below its
 # threshold. At inference there is no ground-truth accuracy, so confidence
 # (max predict_proba) is used as the proxy. VIP is the top, so it never escalates.
+# Threshold tau = 0.70 (unified). Calibrated on a labelled 2400-sample set via
+# scripts/calibrate_cascade_threshold.py: 0.70 is the knee of the cost<->accuracy
+# curve (kept-answer accuracy 98.0% at 21% escalation; beyond 0.70 accuracy is
+# flat while escalation cost keeps rising) and matches the 0.5-0.8 range used by
+# the cascade literature (FrugalGPT). A single tau replaces the earlier, ad-hoc
+# per-tier asymmetry (basic/standard 0.75, pro/premium 0.80), which the
+# calibration showed has no empirical basis. See calib_results/ for the evidence.
 AUTO_CONF_THRESHOLD = {
-    "basic": float(os.getenv("AUTO_TH_BASIC", "0.75")),
-    "standard": float(os.getenv("AUTO_TH_STANDARD", "0.75")),
-    "pro": float(os.getenv("AUTO_TH_PRO", "0.80")),
-    "premium": float(os.getenv("AUTO_TH_PREMIUM", "0.80")),
+    "basic": float(os.getenv("AUTO_TH_BASIC", "0.70")),
+    "standard": float(os.getenv("AUTO_TH_STANDARD", "0.70")),
+    "pro": float(os.getenv("AUTO_TH_PRO", "0.70")),
+    "premium": float(os.getenv("AUTO_TH_PREMIUM", "0.70")),
     "vip": 0.0,
 }
 
