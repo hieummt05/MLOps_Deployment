@@ -17,7 +17,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: monitoring
-          image: localhost:30002/mlops/spotify-monitoring:efd742c66166d482d3b59d81835269a8680fee51
+          image: localhost:30002/mlops/spotify-monitoring:fb6a2932c263fefb6679ed59d7cdd1089035d34c
           env:
             - name: RABBITMQ_HOST
               value: "rabbitmq-service.mlops-sentiment.svc.cluster.local"
