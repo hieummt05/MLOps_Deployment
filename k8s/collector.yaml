@@ -17,7 +17,7 @@ spec:
         - name: harbor-secret
       containers:
       - name: collector
-        image: localhost:30002/mlops/collector:a1583254357b39774bab158811e4b039a1b043c6
+        image: localhost:30002/mlops/collector:63889ca7624dc4aa419814039edc60f317066cbe
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8000
