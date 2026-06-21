@@ -66,6 +66,18 @@ AUTO_CONF_THRESHOLD = {
     "premium": float(os.getenv("AUTO_TH_PREMIUM", "0.70")),
     "vip": 0.0,
 }
+# Skip-level escalation map: on low confidence a tier jumps straight to a strong
+# tier instead of crawling one step at a time. Premium is bypassed in the auto
+# path because it is LESS accurate than Pro on this corpus (pro 0.982 > premium
+# 0.960, see calib_results/) -- escalating into it would add cost without accuracy.
+# Effective path: basic/standard --(low)--> pro --(low)--> vip.
+AUTO_ESCALATION_NEXT = {
+    "basic": "pro",       # cheap tier uncertain -> jump to Pro
+    "standard": "pro",    # cheap tier uncertain -> jump to Pro
+    "pro": "vip",         # Pro weak on this comment -> jump to VIP (skip Premium)
+    "premium": "vip",     # only if the router starts here; Premium weak -> VIP
+    "vip": None,          # top of the ladder, never escalates
+}
 
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 REDIS_PORT = int(os.getenv("REDIS_PORT_VAL", 6379))
@@ -470,14 +482,17 @@ def call_tier(tier: str, review_text: str, pid_param: str) -> dict:
                          timeout=10).json()
 
 def auto_route_predict(review_text: str, pid_param: str) -> dict:
-    """Route a comment through the tier ladder: start at the router's pick and
-    escalate upward while the serving tier's confidence is below its threshold
-    (e.g. Pro low-confidence -> escalate to Premium -> VIP)."""
+    """Route a comment: start at the router's pick, then on low confidence JUMP to a
+    strong tier via AUTO_ESCALATION_NEXT instead of crawling one step at a time.
+    Effective path is basic/standard --(conf<tau)--> pro --(conf<tau)--> vip; Premium
+    is skipped in the auto path because Pro is more accurate (see calib_results/)."""
     start = route_difficulty(review_text)
     path = []
     result = {"sentiment": "neutral", "confidence": 0.0}
-    for i in range(TIER_LADDER.index(start), len(TIER_LADDER)):
-        tier = TIER_LADDER[i]
+    tier = start
+    seen = set()
+    while tier and tier not in seen:
+        seen.add(tier)
         try:
             res = call_tier(tier, review_text, pid_param)
         except Exception as e:
@@ -487,6 +502,7 @@ def auto_route_predict(review_text: str, pid_param: str) -> dict:
         result = res
         if conf >= AUTO_CONF_THRESHOLD.get(tier, 0.0):
             break
+        tier = AUTO_ESCALATION_NEXT.get(tier)  # skip-level jump (None -> stop)
     result = dict(result)
     result["auto_routing"] = {
         "router_start": start,
