@@ -137,6 +137,8 @@ class Project(Base):
     slack_webhook = Column(String, nullable=True)
     support_email = Column(String, nullable=True)
     monitor_strategy = Column(String, nullable=True) # "crawler", "webhook"
+    apply_mode = Column(String, default="manual")    # per-workspace routing: manual | auto
+    model_key = Column(String, default="basic")      # per-workspace selected tier (manual mode)
 
 class AlertRule(Base):
     __tablename__ = "alert_rules"
@@ -191,6 +193,13 @@ def migrate_db():
         for col in ["uuid", "api_key", "slack_webhook", "support_email", "monitor_strategy"]:
             try:
                 db.execute(text(f"ALTER TABLE projects ADD COLUMN {col} VARCHAR"))
+                db.commit()
+            except: db.rollback()
+
+        # Per-workspace model selection (manual/auto + tier)
+        for col, default in [("apply_mode", "manual"), ("model_key", "basic")]:
+            try:
+                db.execute(text(f"ALTER TABLE projects ADD COLUMN {col} VARCHAR DEFAULT '{default}'"))
                 db.commit()
             except: db.rollback()
         
@@ -307,17 +316,20 @@ def redis_worker():
             if msg:
                 _, data_json = msg; data = json.loads(data_json)
                 pid, txt = data["project_id"], data["text"]
-                # Dynamic Routing based on Global Config
-                target_url = get_current_model_url(db_session)
+                # Per-workspace routing: manual fixed tier or auto (router + cascade)
+                apply_mode, manual_url, manual_tier = resolve_project_routing(pid, db_session)
                 pid_param = str(pid) if pid != 0 else "default"
-                print(f"📡 [WORKER] Routing Task to Model Service: {target_url} (Project: {pid})")
-                
+                print(f"📡 [WORKER] mode={apply_mode} tier={manual_tier} (Project: {pid})")
+
                 try:
-                    res = requests.post(f"{target_url}/predict", params={"review": txt, "project_id": pid_param}, timeout=10).json()
+                    if apply_mode == "auto":
+                        res = auto_route_predict(txt, pid_param)
+                    else:
+                        res = requests.post(f"{manual_url}/predict", params={"review": txt, "project_id": pid_param}, timeout=10).json()
                     sent = res.get("sentiment", "neutral")
                     conf = res.get("confidence", 1.0)
                     m_version = res.get("model_info", {}).get("version", "Unknown")
-                except: 
+                except:
                     sent, conf, m_version = "neutral", 0.0, "Error"
                 
                 preds_log_col.insert_one({
@@ -359,12 +371,14 @@ def get_projects(db: Session = Depends(get_db), current_user: User = Depends(get
     else: 
         # Show projects owned by user OR projects with no owner (legacy)
         projects = db.query(Project).filter(or_(Project.owner_id == current_user.id, Project.owner_id == None)).all()
-    return [{"id": p.id, "uuid": p.uuid, "name": p.name, "description": p.description, "api_key": p.api_key, "monitor_strategy": p.monitor_strategy} for p in projects]
+    return [{"id": p.id, "uuid": p.uuid, "name": p.name, "description": p.description, "api_key": p.api_key, "monitor_strategy": p.monitor_strategy,
+             "apply_mode": getattr(p, "apply_mode", "manual") or "manual", "model_key": getattr(p, "model_key", "basic") or "basic"} for p in projects]
 
 @api_router.get("/projects/{project_id}")
 def get_project_details(project_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     p = verify_project_access(project_id, current_user, db)
-    return {"id": p.id, "uuid": p.uuid, "name": p.name, "api_key": p.api_key, "slack_webhook": p.slack_webhook, "support_email": p.support_email, "monitor_strategy": p.monitor_strategy}
+    return {"id": p.id, "uuid": p.uuid, "name": p.name, "api_key": p.api_key, "slack_webhook": p.slack_webhook, "support_email": p.support_email, "monitor_strategy": p.monitor_strategy,
+            "apply_mode": getattr(p, "apply_mode", "manual") or "manual", "model_key": getattr(p, "model_key", "basic") or "basic"}
 
 @api_router.post("/projects")
 def create_project(name: str, description: str = "", monitor_type: str = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -411,6 +425,27 @@ def reset_project_strategy(project_id: int, db: Session = Depends(get_db), curre
     p.monitor_strategy = None
     db.commit(); return {"status": "success"}
 
+@api_router.post("/projects/{project_id}/model-config")
+def update_project_model_config(project_id: int, apply_mode: str = None, model_key: str = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Per-workspace model selection: choose a fixed tier (manual) or enable the
+    difficulty router + confidence cascade (auto) for this project's traffic.
+    Picking a tier implies manual mode; switching apply_mode keeps the last tier."""
+    p = verify_project_access(project_id, current_user, db)
+    if p is None:
+        raise HTTPException(status_code=400, detail="Use /system/config for the global hub")
+    if apply_mode is not None:
+        if apply_mode not in ("manual", "auto"):
+            raise HTTPException(status_code=400, detail="Invalid apply_mode")
+        p.apply_mode = apply_mode
+    if model_key is not None:
+        if model_key not in TIER_URLS:
+            raise HTTPException(status_code=400, detail="Invalid model_key")
+        p.model_key = model_key
+        p.apply_mode = "manual"  # picking a tier implies manual mode
+    db.commit(); db.refresh(p)
+    log_audit(db, current_user, "UPDATE_PROJECT_MODEL", f"project {project_id}: mode={p.apply_mode}, tier={p.model_key}", project_id=project_id)
+    return {"id": p.id, "apply_mode": p.apply_mode, "model_key": p.model_key}
+
 # --- System Config ---
 @api_router.get("/system/config")
 def get_sys_config(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -443,6 +478,27 @@ def update_sys_config(model_key: str = None, apply_mode: str = None, db: Session
 def get_current_model_url(db: Session):
     cfg = db.query(SystemConfig).first()
     return cfg.model_url if cfg else MODEL_API_URL
+
+def resolve_project_routing(project_id, db: Session):
+    """Resolve the effective routing for a request. Per-workspace config takes
+    precedence: a project runs in manual mode (a fixed tier) or auto mode
+    (difficulty router + confidence cascade). The global SystemConfig is used for
+    the global hub (project_id 0) or a project with no explicit selection yet.
+    Returns (apply_mode, manual_url, manual_tier)."""
+    try:
+        pid_int = int(project_id)
+    except (TypeError, ValueError):
+        pid_int = 0
+    proj = db.query(Project).filter(Project.id == pid_int).first() if pid_int != 0 else None
+    cfg = db.query(SystemConfig).first()
+    if proj is not None and getattr(proj, "apply_mode", None):
+        apply_mode = proj.apply_mode
+        model_key = proj.model_key or (cfg.current_model_key if cfg else "basic")
+    else:
+        apply_mode = getattr(cfg, "apply_mode", "manual") if cfg else "manual"
+        model_key = cfg.current_model_key if cfg else "basic"
+    manual_url = TIER_URLS.get(model_key, MODEL_API_URL)
+    return apply_mode, manual_url, model_key
 
 # ---- Auto Apply: difficulty router + confidence-gated cascade ----
 def route_difficulty_heuristic(review_text: str) -> str:
@@ -919,13 +975,12 @@ def get_history(project_id: int = None, db: Session = Depends(get_db), current_u
 @api_router.post("/predict")
 async def predict(review_text: str, project_id: int, model_version: str = "Production", rating: int = None, app_version: str = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     verify_project_access(project_id, current_user, db)
-    cfg = db.query(SystemConfig).first()
-    apply_mode = getattr(cfg, "apply_mode", "manual") if cfg else "manual"
+    apply_mode, manual_url, manual_tier = resolve_project_routing(project_id, db)
     pid_param = str(project_id) if project_id != 0 else "default"
 
     routed_tier = None
     if apply_mode == "auto":
-        # Auto Apply: difficulty router picks a start tier, then escalate by confidence
+        # Auto: difficulty router picks a start tier, then escalate by confidence
         print(f"🔀 [GATEWAY] AUTO apply (PID: {project_id})")
         res = auto_route_predict(review_text, pid_param)
         sent = res.get("sentiment", "neutral")
@@ -933,14 +988,14 @@ async def predict(review_text: str, project_id: int, model_version: str = "Produ
         actual_v = res.get("model_info", {}).get("version", model_version)
         routed_tier = res.get("auto_routing", {}).get("final_tier")
     else:
-        # Manual: use the globally selected model
-        target_url = get_current_model_url(db)
-        print(f"🔀 [GATEWAY] Target URL: {target_url} (PID: {project_id})")
+        # Manual: use the tier selected for this workspace (or the global default)
+        print(f"🔀 [GATEWAY] MANUAL tier={manual_tier} url={manual_url} (PID: {project_id})")
         try:
-            res = requests.post(f"{target_url}/predict", params={"review": review_text, "project_id": pid_param}, timeout=10).json()
+            res = requests.post(f"{manual_url}/predict", params={"review": review_text, "project_id": pid_param}, timeout=10).json()
             sent = res.get("sentiment", "neutral")
             conf = res.get("confidence", 1.0)
             actual_v = res.get("model_info", {}).get("version", model_version)
+            routed_tier = manual_tier
         except:
             res = {"sentiment": "neutral"}
             sent, conf, actual_v = "neutral", 0.0, "Error"

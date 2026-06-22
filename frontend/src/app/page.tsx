@@ -77,6 +77,9 @@ export default function UniversalHub() {
   const [applyMode, setApplyMode] = useState<'manual' | 'auto'>('manual');
   const [savingGlobalModel, setSavingGlobalModel] = useState(false);
 
+  // Per-workspace Model State
+  const [savingWsModel, setSavingWsModel] = useState(false);
+
   // Ad-hoc Analysis States
   const [review, setReview] = useState('');
   const [prediction, setPrediction] = useState<any>(null);
@@ -232,6 +235,26 @@ export default function UniversalHub() {
       alert("Failed to apply global model. You might not have admin permission.");
     } finally {
       setSavingGlobalModel(false);
+    }
+  };
+
+  // Per-workspace model routing: set this project's apply_mode (manual/auto) or tier.
+  const saveWorkspaceModel = async (params: { apply_mode?: string; model_key?: string }) => {
+    if (!activeProject) return;
+    setSavingWsModel(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.post(`/api/projects/${activeProject.id}/model-config`, null, {
+        params,
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const updated = { ...activeProject, apply_mode: res.data.apply_mode, model_key: res.data.model_key };
+      setActiveProject(updated);
+      setProjects(prev => prev.map(p => p.id === updated.id ? { ...p, apply_mode: updated.apply_mode, model_key: updated.model_key } : p));
+    } catch (err) {
+      alert("Failed to update this workspace's model. You might not have access.");
+    } finally {
+      setSavingWsModel(false);
     }
   };
 
@@ -617,6 +640,35 @@ export default function UniversalHub() {
                <div className="bg-brand p-3 rounded-2xl text-white shadow-lg shadow-brand/20"><LayoutGrid className="w-7 h-7" /></div> Monitoring
             </h2>
             <div className="flex items-center gap-3 bg-white p-2 rounded-[1.5rem] border border-slate-100 shadow-sm">
+              {/* Per-workspace model routing: Manual (fixed tier) vs Auto (router + cascade) */}
+              <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100" title="Model routing for this workspace">
+                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Model</span>
+                <button
+                  onClick={() => saveWorkspaceModel({ apply_mode: activeProject?.apply_mode === 'auto' ? 'manual' : 'auto' })}
+                  disabled={savingWsModel}
+                  className={clsx("px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all",
+                    activeProject?.apply_mode === 'auto' ? "bg-brand text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200")}
+                >
+                  {activeProject?.apply_mode === 'auto'
+                    ? <><Sparkles className="w-3 h-3" /> Auto</>
+                    : <><Settings className="w-3 h-3" /> Manual</>}
+                </button>
+                {activeProject?.apply_mode !== 'auto' && (
+                  <select
+                    value={activeProject?.model_key || 'basic'}
+                    onChange={(e) => saveWorkspaceModel({ model_key: e.target.value })}
+                    disabled={savingWsModel}
+                    className="bg-white text-[10px] font-black uppercase px-2 py-1 rounded-lg border border-slate-200 outline-none cursor-pointer"
+                  >
+                    <option value="basic">Basic</option>
+                    <option value="standard">Standard</option>
+                    <option value="pro">Pro</option>
+                    <option value="premium">Premium</option>
+                    <option value="vip">VIP</option>
+                  </select>
+                )}
+                {savingWsModel && <Loader2 className="w-3 h-3 animate-spin text-brand" />}
+              </div>
               <Link href="/admin/connectors" className="bg-white px-6 py-2 rounded-xl border border-slate-200 font-black text-[10px] uppercase tracking-widest flex items-center gap-3 hover:bg-slate-50 shadow-sm text-slate-600">
                 <RefreshCw className="w-4 h-4 text-brand" /> Change Strategy
               </Link>
