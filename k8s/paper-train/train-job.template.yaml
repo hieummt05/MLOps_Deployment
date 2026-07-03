@@ -47,10 +47,15 @@ spec:
           args:
             - |
               set -e
-              pip install --no-cache-dir --target=/opt/deps \
+              python -m pip install --no-cache-dir -U pip
+              # everything except torch from PyPI, including torch's own runtime
+              # deps, so the CPU-only torch wheel can be installed with --no-deps
+              # (the pytorch index breaks old resolvers on typing-extensions)
+              python -m pip install --no-cache-dir --target=/opt/deps \
                 mlflow==2.22.4 pandas scikit-learn lightgbm pymongo \
-                psutil requests joblib numpy transformers==4.57.6
-              pip install --no-cache-dir --target=/opt/deps \
+                psutil requests joblib numpy transformers==4.57.6 \
+                typing-extensions sympy networkx jinja2 filelock fsspec setuptools
+              python -m pip install --no-cache-dir --target=/opt/deps --no-deps \
                 torch==2.12.0 --index-url https://download.pytorch.org/whl/cpu
           volumeMounts:
             - name: deps
