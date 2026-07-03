@@ -31,7 +31,13 @@ spec:
           image: alpine/git:latest
           command: ["/bin/sh", "-c"]
           args:
-            - git clone --depth 1 https://github.com/Hiunehihi/MLOps_Deployment.git /opt/repo
+            - GIT_TERMINAL_PROMPT=0 git clone --depth 1 "https://oauth2:${GITHUB_TOKEN}@github.com/Hiunehihi/MLOps_Deployment.git" /opt/repo
+          env:
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: git-token
+                  key: GITHUB_TOKEN
           volumeMounts:
             - name: source-storage
               mountPath: /opt/repo
