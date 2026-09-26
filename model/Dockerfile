@@ -1,4 +1,4 @@
-FROM localhost:30002/mlops/sentiment-base:latest
+FROM localhost:30080/mlops/sentiment-base:latest
 
 WORKDIR /app
 

@@ -1,0 +1,14 @@
+# Self-contained trainer image for local k3d experiments.
+# It includes the frozen train/calibration/test splits so a pod always executes
+# exactly the source tree that was built, without cloning GitHub at runtime.
+FROM localhost:30002/mlops/sentiment-base:latest
+
+WORKDIR /app
+COPY train.py calibration.py /app/
+COPY dataset/paper_splits /app/dataset/paper_splits
+
+# Pin MLflow client to match the in-cluster server (2.17.2); the base image
+# ships MLflow 3.x whose /logged-models API 404s against the 2.x server.
+RUN pip install --no-cache-dir "mlflow==2.17.2"
+
+CMD ["python", "train.py"]
