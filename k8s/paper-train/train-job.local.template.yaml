@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: paper-train-local-__TIER__
+  namespace: mlops-sentiment
+  labels:
+    app: paper-train-local
+    tier: __TIER__
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600
+  template:
+    metadata:
+      labels:
+        app: paper-train-local
+        tier: __TIER__
+    spec:
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - name: trainer
+          image: localhost:30002/mlops/sentiment-trainer:calibrated
+          imagePullPolicy: Always
+          command: ["python", "/app/train.py"]
+          env:
+            - name: MODEL_TIER
+              value: "__TIER__"
+            - name: SAMPLE_LIMIT
+              value: "15000"
+            - name: DATA_SOURCE
+              value: "/app/dataset/paper_splits/train_15k.csv"
+            - name: TEST_SOURCE
+              value: "/app/dataset/paper_splits/test_15003.csv"
+            - name: CALIB_SOURCE
+              value: "/app/dataset/paper_splits/calib_2400.csv"
+            - name: TARGET_ACCEPTED_ACCURACY
+              value: "0.97"
+            - name: HIGH_CONFIDENCE_THRESHOLD
+              value: "0.80"
+            - name: TRAIN_CPU_THREADS
+              value: "2"
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.mlops-sentiment.svc.cluster.local:5000"
+            - name: MONGO_URL
+              value: "mongodb://mongodb.mlops-sentiment.svc.cluster.local:27017"
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "2Gi"
+            limits:
+              cpu: "2000m"
+              memory: "6Gi"

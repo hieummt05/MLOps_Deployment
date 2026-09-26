@@ -26,6 +26,22 @@ spec:
         tier: __TIER__
     spec:
       restartPolicy: Never
+      affinity:
+        # never share a node with another paper-train pod (clean CPU/RAM
+        # measurements for Table 4), and stay off the control-plane node
+        # (argocd + mlflow live there)
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: paper-train
+              topologyKey: kubernetes.io/hostname
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       initContainers:
         - name: repository-sync
           image: alpine/git:latest
@@ -86,6 +102,14 @@ spec:
               value: "/opt/repo/model/dataset/paper_splits/train_15k.csv"
             - name: TEST_SOURCE
               value: "/opt/repo/model/dataset/paper_splits/test_15003.csv"
+            - name: CALIB_SOURCE
+              value: "/opt/repo/model/dataset/paper_splits/calib_2400.csv"
+            - name: TARGET_ACCEPTED_ACCURACY
+              value: "0.97"
+            - name: HIGH_CONFIDENCE_THRESHOLD
+              value: "0.80"
+            - name: TRAIN_CPU_THREADS
+              value: "2"
             - name: MLFLOW_TRACKING_URI
               value: "http://mlflow.mlops-sentiment.svc.cluster.local:5000"
             - name: MONGO_URL
