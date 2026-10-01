@@ -29,7 +29,7 @@ spec:
         - name: harbor-secret
       containers:
         - name: mlflow
-          image: localhost:30002/mlops/mlflow-server:latest
+          image: localhost:30080/mlops/mlflow-server:latest
           imagePullPolicy: IfNotPresent
           # Proxied artifacts: client (host & pod) đọc/ghi artifact QUA server (mlflow-artifacts:/),
           # lưu thật xuống PVC tại /mlflow/artifacts. Bắt buộc cho setup local nhiều client.
