@@ -1,0 +1,149 @@
+"""Feedback workflows; HTTP handling is in api.routes."""
+
+from repositories import datasets as dataset_repository
+from repositories import predictions as prediction_repository
+
+from datetime import datetime
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from db.models import HitlComment, User
+from services.access import verify_project_access, log_audit
+from repositories import feedback as repository
+
+
+def correction(
+    prediction_id: str,
+    corrected_sentiment: str,
+    project_id: int,
+    db: Session = None,
+    db_hitl: Session = None,
+    current_user: User = None,
+):
+    verify_project_access(project_id, current_user, db)
+    from bson import ObjectId
+
+    # 1. Update MongoDB
+    res = prediction_repository.find_one_and_update(
+        {"_id": ObjectId(prediction_id)},
+        {"$set": {"sentiment_corrected": corrected_sentiment}},
+        return_document=True,
+    )
+
+    # 2. Update MySQL HITL table if record exists (match by text and project)
+    if res:
+        txt = res.get("text")
+        hitl_rec = repository.find_hitl_comment_for_project(db_hitl, project_id, txt)
+        if hitl_rec:
+            hitl_rec.sentiment_label = corrected_sentiment
+            hitl_rec.auditor_username = current_user.username
+            hitl_rec.audit_notes = f"Corrected via UI Audit by {current_user.username}"
+            db_hitl.commit()
+        else:
+            # If not in MySQL yet, add it as an audited record
+            new_audit = HitlComment(
+                project_id=project_id,
+                text=txt,
+                sentiment_label=corrected_sentiment,
+                auditor_username=current_user.username,
+                audit_notes="Pushed to Audit from UI",
+                timestamp=res.get("timestamp") or datetime.utcnow(),
+            )
+            db_hitl.add(new_audit)
+            db_hitl.commit()
+
+    return {"status": "success", "synced_to_mysql": True}
+
+
+def get_hitl_audit(
+    project_id: int = None, db: Session = None, current_user: User = None
+):
+    query = repository.query_hitl_comment(db)
+    if project_id:
+        query = query.filter(HitlComment.project_id == project_id)
+    return query.order_by(HitlComment.timestamp.desc()).limit(100).all()
+
+
+def add_hitl_audit(
+    project_id: int,
+    text: str,
+    sentiment: str,
+    notes: str = "",
+    timestamp: str = None,
+    db: Session = None,
+    current_user: User = None,
+):
+    comment_ts = datetime.utcnow()
+    if timestamp:
+        try:
+            comment_ts = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        except:
+            pass
+    comment = HitlComment(
+        project_id=project_id,
+        text=text,
+        sentiment_label=sentiment,
+        auditor_username=current_user.username,
+        audit_notes=notes,
+        timestamp=comment_ts,
+    )
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment
+
+
+def submit_audit_batch(
+    dataset_name: str,
+    project_id: int,
+    prediction_ids: list[str],
+    db: Session = None,
+    current_user: User = None,
+):
+    verify_project_access(project_id, current_user, db)
+    from bson import ObjectId
+
+    count = 0
+    for p_id in prediction_ids:
+        # 1. Find the record in logs
+        record = prediction_repository.find_one({"_id": ObjectId(p_id)})
+        if not record:
+            continue
+
+        # 2. Prepare for training_datasets (Use corrected sentiment if exists)
+        final_sentiment = record.get("sentiment_corrected") or record.get(
+            "sentiment", "neutral"
+        )
+
+        entry = {
+            "text": record.get("text"),
+            "sentiment": final_sentiment,
+            "confidence": 1.0,  # Human verified
+            "project_id": project_id,
+            "dataset_name": dataset_name,
+            "timestamp": datetime.utcnow(),
+            "source": "hitl_audit",
+            "rating": record.get("rating"),
+            "app_version": record.get("app_version"),
+        }
+
+        # 3. Insert into global training collection (Upsert by text and dataset name)
+        dataset_repository.update_one(
+            {"text": entry["text"], "dataset_name": dataset_name},
+            {"$set": entry},
+            upsert=True,
+        )
+
+        # 4. Mark original as audited
+        prediction_repository.update_one(
+            {"_id": ObjectId(p_id)}, {"$set": {"is_audited": True}}
+        )
+        count += 1
+
+    log_audit(
+        db,
+        current_user,
+        "SUBMIT_HITL_BATCH",
+        f"Submitted {count} records to dataset {dataset_name}",
+        project_id,
+    )
+    return {"status": "success", "count": count}

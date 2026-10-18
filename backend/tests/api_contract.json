@@ -1,0 +1,1271 @@
+[
+  {
+    "method": "POST",
+    "path": "/login",
+    "handler": "login",
+    "parameters": [
+      {
+        "name": "form_data",
+        "annotation": "OAuth2PasswordRequestForm",
+        "default": "Depends()"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/projects",
+    "handler": "get_projects",
+    "parameters": [
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/projects/{project_id}",
+    "handler": "get_project_details",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/projects",
+    "handler": "create_project",
+    "parameters": [
+      {
+        "name": "name",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "description",
+        "annotation": "str",
+        "default": "''"
+      },
+      {
+        "name": "monitor_type",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/projects/{project_id}",
+    "handler": "delete_project",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/projects/{project_id}/config",
+    "handler": "update_project_config",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "slack_webhook",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "support_email",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "monitor_strategy",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/projects/{project_id}/reset-strategy",
+    "handler": "reset_project_strategy",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/projects/{project_id}/model-config",
+    "handler": "update_project_model_config",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "apply_mode",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "model_key",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/system/config",
+    "handler": "get_sys_config",
+    "parameters": [
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/system/config",
+    "handler": "update_sys_config",
+    "parameters": [
+      {
+        "name": "model_key",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "apply_mode",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/stats",
+    "handler": "get_stats",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/monthly-analytics",
+    "handler": "get_monthly_analytics",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/analytics/top-issues",
+    "handler": "get_top_issues",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/analytics/top-positive-issues",
+    "handler": "get_top_positive_issues",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/analytics/version-negative-sentiment",
+    "handler": "get_version_negative_sentiment",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/analytics/version-sentiment",
+    "handler": "get_version_sentiment",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/analytics/heatmap",
+    "handler": "get_heatmap",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/analytics/rating-distribution",
+    "handler": "get_rating_distribution",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/daily-analytics",
+    "handler": "get_daily_analytics",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/export/report/{project_id}",
+    "handler": "generate_professional_report",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/history",
+    "handler": "get_history",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/user-history",
+    "handler": "get_history",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/predict",
+    "handler": "predict",
+    "parameters": [
+      {
+        "name": "review_text",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "model_version",
+        "annotation": "str",
+        "default": "'Production'"
+      },
+      {
+        "name": "rating",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "app_version",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/correction",
+    "handler": "correction",
+    "parameters": [
+      {
+        "name": "prediction_id",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "corrected_sentiment",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "db_hitl",
+        "annotation": "Session",
+        "default": "Depends(get_db_hitl)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/hitl-audit",
+    "handler": "get_hitl_audit",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db_hitl)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/hitl-audit",
+    "handler": "add_hitl_audit",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "text",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "sentiment",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "notes",
+        "annotation": "str",
+        "default": "''"
+      },
+      {
+        "name": "timestamp",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db_hitl)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/models",
+    "handler": "get_models",
+    "parameters": [
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/models/compare",
+    "handler": "compare_models",
+    "parameters": [
+      {
+        "name": "v1",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "v2",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "m1_name",
+        "annotation": "str",
+        "default": "'Sentiment_Basic_Model'"
+      },
+      {
+        "name": "m2_name",
+        "annotation": "str",
+        "default": "'Sentiment_Basic_Model'"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/deploy-model",
+    "handler": "deploy_model",
+    "parameters": [
+      {
+        "name": "version",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "model_name",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/build-deploy",
+    "handler": "build_deploy",
+    "parameters": [
+      {
+        "name": "version",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/datasets",
+    "handler": "get_datasets",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/train",
+    "handler": "train",
+    "parameters": [
+      {
+        "name": "dataset_source",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "tier",
+        "annotation": "str",
+        "default": "'basic'"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/airflow/runs",
+    "handler": "airflow_runs",
+    "parameters": [
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/github/runs",
+    "handler": "github_runs",
+    "parameters": [
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/analyze-csv",
+    "handler": "analyze_csv",
+    "parameters": [
+      {
+        "name": "file",
+        "annotation": "UploadFile",
+        "default": "File(...)"
+      },
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": "None"
+      },
+      {
+        "name": "dataset_name",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "apply_mode",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "model_key",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/correction/submit-audit",
+    "handler": "submit_audit_batch",
+    "parameters": [
+      {
+        "name": "dataset_name",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "prediction_ids",
+        "annotation": "list[str]",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/connectors",
+    "handler": "get_connectors",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/connectors",
+    "handler": "create_connector",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "platform",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "app_id",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/connectors/{connector_id}",
+    "handler": "delete_connector",
+    "parameters": [
+      {
+        "name": "connector_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/connectors/sync/{connector_id}",
+    "handler": "sync_connector",
+    "parameters": [
+      {
+        "name": "connector_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/compare-tiers",
+    "handler": "compare_tiers",
+    "parameters": [
+      {
+        "name": "review_text",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/connectors/harvest",
+    "handler": "harvest_data",
+    "parameters": [
+      {
+        "name": "platform",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "app_id",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "limit",
+        "annotation": "int",
+        "default": "100"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/alerts",
+    "handler": "get_alerts",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/alerts",
+    "handler": "create_alert",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "name",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "threshold",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "channel",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/alerts/{alert_id}",
+    "handler": "delete_alert",
+    "parameters": [
+      {
+        "name": "alert_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/alerts/test/{alert_id}",
+    "handler": "test_alert_rule",
+    "parameters": [
+      {
+        "name": "alert_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/tickets",
+    "handler": "get_tickets",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/tickets/forward",
+    "handler": "forward_tickets_to_support",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/audit-logs",
+    "handler": "get_audit_logs",
+    "parameters": [
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/export/excel/{project_id}",
+    "handler": "export_csv_report",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "sentiment",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "annotation": "int",
+        "default": "0"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/export/global/excel",
+    "handler": "export_global_csv",
+    "parameters": [
+      {
+        "name": "sentiment",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "annotation": "int",
+        "default": "0"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/collect/{project_uuid}",
+    "handler": "collect_comment",
+    "parameters": [
+      {
+        "name": "project_uuid",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "data",
+        "annotation": "dict",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      }
+    ]
+  }
+]

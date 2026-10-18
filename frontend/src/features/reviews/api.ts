@@ -1,0 +1,26 @@
+import client from "@/lib/api/client";
+import type { ActionResponse, AuditLog, Review } from "@/types/domain";
+import type { AxiosRequestConfig } from "axios";
+
+export function getHistory(config?: AxiosRequestConfig) {
+  return client.get<Review[]>("/api/history", config);
+}
+
+export function getAuditLogs(config?: AxiosRequestConfig) {
+  return client.get<AuditLog[]>("/api/audit-logs", config);
+}
+
+export function postApiCorrectionSubmitAudit(
+  data?: unknown,
+  config?: AxiosRequestConfig,
+) {
+  return client.post<ActionResponse>(
+    "/api/correction/submit-audit",
+    data,
+    config,
+  );
+}
+
+export function getUserHistory(config?: AxiosRequestConfig) {
+  return client.get<Review[]>("/api/user-history", config);
+}

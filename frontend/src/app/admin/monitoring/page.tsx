@@ -1,7 +1,7 @@
 'use client';
 import { useAuth } from '@/context/AuthContext';
+import { Activity,ExternalLink,RefreshCcw,ShieldCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
-import { LayoutPanelLeft, ExternalLink, RefreshCcw, ShieldCheck, Activity } from 'lucide-react';
 
 export default function MonitoringPage() {
   const { user, loading } = useAuth();
@@ -54,9 +54,9 @@ export default function MonitoringPage() {
       <div className="mt-6 flex items-center justify-between px-4">
         <div className="flex items-center gap-2 text-emerald-600">
           <ShieldCheck className="w-4 h-4" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Monitoring Agent Active</span>
+          <span className="text-xs font-black uppercase tracking-widest">Monitoring Agent Active</span>
         </div>
-        <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">
+        <p className="text-xs text-slate-400 uppercase font-bold tracking-widest">
           Enterprise Observability Stack • Kubernetes Native
         </p>
       </div>

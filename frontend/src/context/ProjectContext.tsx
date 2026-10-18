@@ -1,17 +1,7 @@
 'use client';
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 
-interface Project {
-  id: number;
-  uuid: string;
-  name: string;
-  description: string;
-  api_key: string;
-  monitor_strategy?: string;
-  created_at?: string;
-  apply_mode?: string;
-  model_key?: string;
-}
+import type { Project } from '@/types/domain';
 
 interface ProjectContextType {
   activeProject: Project | null;
