@@ -1,5 +1,27 @@
 ## local env / editor
 .env
+.env.*
+.env.example
+.env.*.example
+.envrc
+.npmrc
+.netrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets.json
+credentials.json
+service-account.json
+service-account-*.json
+service_account*.json
+*-service-account.json
+secrets/
+.secrets/
+credentials/
 .vscode/
 .codex-venv/
 .docx-venv/
@@ -29,10 +51,26 @@ data/processed/
 /spotify_reviews_raw.csv
 dataset/spotify_reviews_raw.csv
 
+## English app-review dataset v1: code/docs/manifests are Git files; large CSVs use DVC
+data/process/raw/*.csv
+data/process/processed/*.csv
+data/process/annotation/*.csv
+data/process/annotation/**/*.csv
+data/process/annotation/backups/
+data/process/models/internal_thesis_shortlist_v1/
+data/process/evaluation/random150/
+data/process/annotation/internal_thesis_neutral_synthetic_v1/
+data/process/annotation/internal_thesis_novel_challenge_v1/
+data/process/evaluation/novel150/
+data/process/models/internal_thesis_neutral_aug_shortlist_v1/
+data/process/source_intake/
+
 ## generated artifacts, releases, and local tooling
 docs/
 reports/
 docs/reports/
+!data/process/docs/
+!data/process/docs/*.md
 *.pdf
 *.docx
 *:Zone.Identifier
@@ -51,3 +89,5 @@ A_Tiered_MLOps_Serving_Platform_for_AI_Sentiment_Monitoring_on_Resource_Constrai
 TrinhCCN_HieuNX_May2026_Paper/
 New folder/
 ReportLatex_English/
+!frontend/src/features/reports/
+!frontend/src/features/reports/**
