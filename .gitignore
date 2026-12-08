@@ -47,7 +47,9 @@ evidently_workspace/
 evidently_workspace_local/
 data/raw/
 data/interim/
-data/processed/
+/data/processed/*
+!/data/processed/.gitignore
+!/data/processed/*.dvc
 /spotify_reviews_raw.csv
 dataset/spotify_reviews_raw.csv
 
@@ -91,3 +93,38 @@ New folder/
 ReportLatex_English/
 !frontend/src/features/reports/
 !frontend/src/features/reports/**
+
+## Local datasets and generated model payloads (not source or release manifests)
+/archive/Dataset/**/*.csv
+/archive/Dataset/**/*.tsv
+/archive/Dataset/raw/**/*.txt
+/archive/Dataset/raw/**/*.zip
+/data/dataset_final/**/*.csv
+/data/process/**/*.csv
+/data/process/**/*.jsonl
+/data/process/**/*.sqlite3
+/data/process/**/*.sqlite3-*
+/data/process/annotation/**/internal_ai_reference.json
+/data/process/annotation/**/offline_confirmations/
+/data/process/models/**/*.joblib
+/data/process/models/**/*.pt
+/data/process/models/**/*.safetensors
+/data/process/models/**/tokenizer.json
+
+## Disposable measurements; keep the reference run used in the thesis demo
+/latency_report.csv
+/calib_results/ablation_representation.csv
+/deployment/emotion_serving_local/measurement-*.json
+!/deployment/emotion_serving_local/measurement-1796605225553.json
+/deployment/emotion_serving_local/demo-measurement-*.json
+/demo-measurement-*.json
+/k8s/table3-original-aws-transcript-recovered-20260703/source_fragments/*.transcript-recovered.txt
+
+## Only the root docs referenced by README should be visible by default
+!/docs/
+/docs/*
+!/docs/API_CONTRACT.md
+!/docs/REFACTOR_GUIDE.md
+!/docs/REFACTOR_CHANGELOG.md
+!/docs/REFACTOR_VALIDATION.md
+!/docs/REFACTOR_BACKLOG.md
