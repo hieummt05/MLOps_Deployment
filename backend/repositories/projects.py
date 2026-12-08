@@ -1,7 +1,7 @@
 """Persistence queries for projects."""
 
 from sqlalchemy import or_
-from db.models import AlertRule, DataSource, Project, SystemConfig, Ticket
+from db.models import AlertRule, DataSource, Project, Ticket
 
 
 def list_project(db):
@@ -36,8 +36,3 @@ def delete_ticket_for_project(db, project_id):
 def delete_data_source_for_project(db, project_id):
     """Execute the delete_project database query; caller owns the transaction."""
     return db.query(DataSource).filter(DataSource.project_id == project_id).delete()
-
-
-def find_system_config(db):
-    """Execute the get_sys_config database query; caller owns the transaction."""
-    return db.query(SystemConfig).first()

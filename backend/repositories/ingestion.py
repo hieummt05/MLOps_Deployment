@@ -1,11 +1,6 @@
 """Persistence queries for ingestion."""
 
-from db.models import Project, SystemConfig
-
-
-def find_system_config(db):
-    """Execute the analyze_csv database query; caller owns the transaction."""
-    return db.query(SystemConfig).first()
+from db.models import Project
 
 
 def find_project(db, project_uuid):

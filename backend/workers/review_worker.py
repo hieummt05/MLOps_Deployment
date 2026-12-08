@@ -8,7 +8,7 @@ import json
 from db.runtime import SessionLocal, redis_client
 from db.models import Ticket
 from core.config import QUEUE_NAME
-from services.routing import resolve_project_routing, auto_route_predict
+from services.routing import resolve_project_routing, predict_review_two_tier
 from services.notifications import check_and_trigger_alerts
 from core.timestamps import review_timestamp
 
@@ -17,21 +17,34 @@ def process_review(data, db_session):
     """Predict, persist, create a negative ticket and evaluate alerts for one item."""
     pid, txt = data["project_id"], data["text"]
     msg_ts = review_timestamp(data.get("timestamp"))
-    # Per-workspace routing: manual fixed tier or auto (router + cascade)
+    # Per-workspace routing: manual fixed tier or the shared Basic/VIP controller.
     apply_mode, manual_url, manual_tier = resolve_project_routing(pid, db_session)
     pid_param = str(pid) if pid != 0 else "default"
     print(f"📡 [WORKER] mode={apply_mode} tier={manual_tier} (Project: {pid})")
 
-    try:
-        if apply_mode == "auto":
-            res = auto_route_predict(txt, pid_param)
-        else:
-            res = model_predict(manual_url, txt, pid_param, timeout=10)
+    serving_fields = {}
+    if apply_mode == "auto":
+        # TierUnavailable propagates to the consumer's error handler; there is
+        # no prediction to save and no reason to create a ticket or alert.
+        res = predict_review_two_tier(txt, pid_param)
         sent, conf, m_version = prediction_fields(
-            res, missing_confidence=1.0, missing_version="Unknown"
+            res, missing_confidence=0.0, missing_version="Unknown"
         )
-    except:
-        sent, conf, m_version = "neutral", 0.0, "Error"
+        serving_fields = {
+            "apply_mode": apply_mode,
+            "routed_tier": res["routing"]["final_tier"],
+            "routing": res["routing"],
+            "status": res["status"],
+            "emotion_labels": res["emotion_labels"],
+        }
+    else:
+        try:
+            res = model_predict(manual_url, txt, pid_param, timeout=10)
+            sent, conf, m_version = prediction_fields(
+                res, missing_confidence=1.0, missing_version="Unknown"
+            )
+        except Exception:
+            sent, conf, m_version = "neutral", 0.0, "Error"
 
     prediction_repository.insert_one(
         {
@@ -42,6 +55,7 @@ def process_review(data, db_session):
             "user": data.get("user_id", "worker"),
             "timestamp": msg_ts,
             "source": "webhook_async",
+            **serving_fields,
             "model_version": m_version,
             "rating": data.get("rating"),
             "app_version": data.get("app_version"),

@@ -101,6 +101,12 @@ export interface TierPrediction {
 export interface PredictionResult {
   sentiment: Sentiment;
   confidence: number;
+  sentiment_source?: "derived_from_emotion";
+  sentiment_projection?: "mixed" | "positive_emotion" | "negative_emotion" | "no_polar_emotion";
+  emotion_labels?: string[];
+  scores?: Record<string, number>;
+  tier?: string;
+  model_version?: string;
   input?: string;
   project_id?: string;
   model_info?: {
@@ -116,6 +122,11 @@ export interface PredictionResult {
     path: { tier: string; confidence: number }[];
   };
   error?: string;
+  status?: "ok" | "degraded";
+  routing?: {
+    attempted_tiers: string[];
+    final_tier: string;
+  };
 }
 export interface CsvRow {
   id: number;

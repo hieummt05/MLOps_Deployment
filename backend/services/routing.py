@@ -1,7 +1,9 @@
 """Routing workflows; HTTP handling is in api.routes."""
 
+from time import monotonic
 from clients.model import predict as model_predict
-
+from requests.exceptions import RequestException
+from clients.model import predict_checked
 from sqlalchemy.orm import Session
 from core.config import (
     AUTO_CONF_THRESHOLD,
@@ -13,10 +15,11 @@ from core.config import (
     USE_LEARNED_ROUTER,
 )
 from repositories import routing as repository
+from repositories.system_config import find_system_config
 
 
 def get_current_model_url(db: Session):
-    cfg = repository.find_system_config(db)
+    cfg = find_system_config(db)
     return cfg.model_url if cfg else MODEL_API_URL
 
 
@@ -31,7 +34,7 @@ def resolve_project_routing(project_id, db: Session):
     except (TypeError, ValueError):
         pid_int = 0
     proj = repository.find_project_by_id(db, pid_int) if pid_int != 0 else None
-    cfg = repository.find_system_config(db)
+    cfg = find_system_config(db)
     if proj is not None and getattr(proj, "apply_mode", None):
         apply_mode = proj.apply_mode
         model_key = proj.model_key or (cfg.current_model_key if cfg else "basic")
@@ -124,3 +127,82 @@ def auto_route_predict(review_text: str, pid_param: str) -> dict:
         "path": path,
     }
     return result
+
+class TierUnavailable(Exception):
+    pass
+
+
+def predict_two_tier(call_model, accept_basic, *, time_left=lambda: True):
+    attempted = []
+
+    def finish(result, tier, status="ok"):
+        return {
+            **result,
+            "status": status,
+            "routing": {
+                "attempted_tiers": attempted.copy(),
+                "final_tier": tier,
+            },
+        }
+
+    attempted.append("basic")
+    try:
+        basic = call_model("basic")
+    except TierUnavailable:
+        basic = None
+
+    if basic is not None and accept_basic(basic):
+        return finish(basic, "basic")
+
+    if not time_left():
+        if basic is not None:
+            return finish(basic, "basic", status="degraded")
+        raise TierUnavailable("Serving deadline exhausted")
+    attempted.append("vip")
+    try:
+        vip = call_model("vip")
+    except TierUnavailable:
+        if basic is not None:
+            return finish(basic, "basic", status="degraded")
+        raise TierUnavailable("Neither tier returned a valid prediction")
+
+    return finish(vip, "vip")
+
+def call_emotion_tier(tier, review, project_id, *, timeout=3):
+    url = TIER_URLS[tier]
+
+    try:
+        result = predict_checked(url, review, project_id, timeout=timeout)
+
+        if not isinstance(result, dict) or "emotion_labels" not in result:
+            raise TierUnavailable(f"{tier}: model response is missing emotion_labels")
+
+        labels = result["emotion_labels"]
+        if not isinstance(labels, list) or not labels:
+            raise TierUnavailable(f"{tier}: emotion_labels must be a non-empty list")
+    except (RequestException, ValueError) as exc:
+        raise TierUnavailable(f"Không lấy được dự đoán từ {tier}") from exc
+
+    return result
+
+def should_accept_basic(result: dict) -> bool:
+    # Until a validation-calibrated policy is released, try VIP.
+    return False
+
+
+def predict_review_two_tier(review, project_id, *, accept_basic=None):
+    # One monotonic model-call budget shared by API and worker. Requests' socket
+    # timeout is not a hard interrupt: discard a response that arrived too late.
+    deadline = monotonic() + 5
+
+    def call_model(tier):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise TierUnavailable("Serving deadline exhausted")
+        result = call_emotion_tier(tier, review, project_id, timeout=min(3, remaining))
+        if monotonic() > deadline:
+            raise TierUnavailable(f"{tier}: response after deadline")
+        return result
+
+    policy = should_accept_basic if accept_basic is None else accept_basic
+    return predict_two_tier(call_model, policy, time_left=lambda: monotonic() < deadline)

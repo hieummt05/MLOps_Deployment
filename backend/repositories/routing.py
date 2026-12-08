@@ -1,11 +1,6 @@
 """Persistence queries for routing."""
 
-from db.models import Project, SystemConfig
-
-
-def find_system_config(db):
-    """Execute the get_current_model_url database query; caller owns the transaction."""
-    return db.query(SystemConfig).first()
+from db.models import Project
 
 
 def find_project_by_id(db, pid_int):

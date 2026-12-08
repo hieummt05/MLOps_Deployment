@@ -10,6 +10,7 @@ from db.models import DataSource, Project, User
 from core.config import TIER_URLS
 from services.access import verify_project_access, log_audit
 from repositories import projects as repository
+from repositories.system_config import find_system_config
 
 
 def get_projects(db: Session = None, current_user: User = None):
@@ -179,7 +180,7 @@ def update_project_model_config(
 def get_sys_config(db: Session = None, current_user: User = None):
     if current_user.role != "admin":
         raise HTTPException(status_code=403)
-    return repository.find_system_config(db)
+    return find_system_config(db)
 
 
 def update_sys_config(
@@ -190,7 +191,7 @@ def update_sys_config(
 ):
     if current_user.role != "admin":
         raise HTTPException(status_code=403)
-    cfg = repository.find_system_config(db)
+    cfg = find_system_config(db)
 
     # Auto Apply toggle (difficulty router + cascade handles tier selection per comment)
     if apply_mode is not None:

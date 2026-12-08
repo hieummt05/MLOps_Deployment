@@ -11,6 +11,7 @@ export function PredictionResultPanel({
   selectedModelMetrics: { acc: string; lat: string };
   selectedVersion: string;
 }) {
+  const emotions = prediction.emotion_labels ?? [];
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in slide-in-from-top duration-500">
       <div className="md:col-span-2 p-6 bg-white/5 rounded-4xl border border-white/10 flex items-center gap-8">
@@ -32,11 +33,26 @@ export function PredictionResultPanel({
         </div>
         <div>
           <p className="text-xs text-slate-500 font-black uppercase tracking-widest mb-1">
-            AI Classification
+            {emotions.length ? "Predicted emotions" : "AI Classification"}
           </p>
           <p className="text-4xl font-black text-white uppercase tracking-tighter">
-            {prediction.sentiment}
+            {emotions.length ? emotions.join(", ").replaceAll("_", " ") : prediction.sentiment}
           </p>
+          {prediction.sentiment_source === "derived_from_emotion" && (
+            <p className="mt-2 text-xs text-slate-400">
+              Derived sentiment: {prediction.sentiment}
+              {prediction.sentiment_projection === "mixed" ? " (mixed emotions)" : ""}
+            </p>
+          )}
+          {prediction.routing && (
+            <div className="mt-3 text-xs text-slate-300">
+              <p>Attempted: {prediction.routing.attempted_tiers.join(" → ")}</p>
+              <p>Served by: {prediction.routing.final_tier}</p>
+              {prediction.status === "degraded" && (
+                <p className="text-amber-400">Used fallback result</p>
+              )}
+            </div>
+          )}
           {prediction.auto_routing && (
             <div className="flex items-center gap-2 mt-3">
               <span className="text-[11px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-brand/15 text-brand flex items-center gap-1">
@@ -55,23 +71,25 @@ export function PredictionResultPanel({
       </div>
       <div className="p-6 bg-white/5 rounded-4xl border border-white/10 flex flex-col justify-center">
         <p className="text-xs text-slate-500 font-black uppercase mb-3">
-          Real MLflow Metrics
+          {emotions.length ? "Serving details" : "Real MLflow Metrics"}
         </p>
         <div className="space-y-2">
           <div className="flex justify-between text-xs">
-            <span className="text-slate-400">Accuracy:</span>{" "}
+            <span className="text-slate-400">{emotions.length ? "Model tier:" : "Accuracy:"}</span>{" "}
             <span className="text-white font-bold">
-              {selectedModelMetrics.acc}
+              {emotions.length ? prediction.tier : selectedModelMetrics.acc}
             </span>
           </div>
           <div className="flex justify-between text-xs">
             <span className="text-slate-400">Latency:</span>{" "}
             <span className="text-white font-bold">
-              {selectedModelMetrics.lat}
+              {emotions.length && typeof prediction.model_info?.inference_time_ms === "number"
+                ? `${prediction.model_info.inference_time_ms.toFixed(1)} ms`
+                : selectedModelMetrics.lat}
             </span>
           </div>
           <div className="flex justify-between text-xs">
-            <span className="text-brand">v{selectedVersion}</span>
+            <span className="text-brand">v{prediction.model_version ?? selectedVersion}</span>
           </div>
         </div>
       </div>

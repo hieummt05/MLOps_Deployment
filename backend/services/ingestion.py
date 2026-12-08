@@ -15,6 +15,7 @@ from db.models import User
 from core.config import QUEUE_NAME, TIER_LADDER, TIER_URLS
 from services.access import verify_project_access
 from repositories import ingestion as repository
+from repositories.system_config import find_system_config
 from services.routing import get_current_model_url, auto_route_predict
 from db.runtime import redis_client
 
@@ -35,7 +36,7 @@ async def analyze_csv(
     # Bulk Analysis has its own Manual/Auto selector (independent of the global
     # gateway). Auto -> per-row difficulty router + confidence cascade; Manual ->
     # one fixed tier (explicit model_key, else the global current model).
-    cfg = repository.find_system_config(db)
+    cfg = find_system_config(db)
     if apply_mode not in ("manual", "auto"):
         apply_mode = getattr(cfg, "apply_mode", "manual") if cfg else "manual"
     if model_key in TIER_URLS:

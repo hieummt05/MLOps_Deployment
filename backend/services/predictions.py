@@ -8,8 +8,12 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 from db.models import User
 from services.access import verify_project_access
-from services.routing import resolve_project_routing, auto_route_predict
-
+from fastapi import HTTPException
+from services.routing import (
+    resolve_project_routing,
+    predict_review_two_tier,
+    TierUnavailable,
+)
 
 async def predict(
     review_text: str,
@@ -31,25 +35,28 @@ async def predict(
 
     routed_tier = None
     if apply_mode == "auto":
-        # Auto: difficulty router picks a start tier, then escalate by confidence
-        print(f"🔀 [GATEWAY] AUTO apply (PID: {project_id})")
-        res = auto_route_predict(review_text, pid_param)
+        try:
+            res = predict_review_two_tier(review_text, pid_param)
+        except TierUnavailable as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Không có kết quả dự đoán khả dụng.",
+            ) from exc
+
         sent, conf, actual_v = prediction_fields(
             res, missing_confidence=0.0, missing_version=model_version
         )
-        routed_tier = res.get("auto_routing", {}).get("final_tier")
+        routed_tier = res["routing"]["final_tier"]
+
     else:
-        # Manual: use the tier selected for this workspace (or the global default)
-        print(
-            f"🔀 [GATEWAY] MANUAL tier={manual_tier} url={manual_url} (PID: {project_id})"
-        )
         try:
             res = model_predict(manual_url, review_text, pid_param, timeout=10)
             sent, conf, actual_v = prediction_fields(
                 res, missing_confidence=1.0, missing_version=model_version
             )
             routed_tier = manual_tier
-        except:
+        except Exception:
+            # Giữ hành vi dự phòng cũ của Manual mà test đang bảo vệ.
             res = {"sentiment": "neutral"}
             sent, conf, actual_v = "neutral", 0.0, "Error"
 
@@ -65,6 +72,8 @@ async def predict(
             "source": "instant_analysis",
             "apply_mode": apply_mode,
             "routed_tier": routed_tier,
+            **({key: res[key] for key in ("emotion_labels", "routing", "status")}
+               if apply_mode == "auto" else {}),
             "rating": rating,
             "app_version": app_version,
         }

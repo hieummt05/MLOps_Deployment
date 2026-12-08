@@ -1,8 +1,14 @@
 import io
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 import pytest
 from clients import http
-from services import routing
+from services.routing import (
+    resolve_project_routing,
+    auto_route_predict,
+    predict_review_two_tier,
+)
+from services import predictions, routing
+from requests.exceptions import HTTPError
 
 
 def model_result(sentiment="positive", confidence=0.95):
@@ -86,3 +92,243 @@ def test_csv_150_limit_and_destination(
     assert response.json()["total"] == 160 and response.json()["processed"] == 150
     assert resources.mongo_database[collection].count_documents({}) == 150
     assert resources.mongo_database[collection].find_one()["text"] == "review 0"
+
+def test_two_tier_falls_back_to_basic():
+    def fake_model(tier):
+        if tier == "vip":
+            raise routing.TierUnavailable("VIP timed out")
+        return {"emotion_labels": ["anger"]}
+
+    result = routing.predict_two_tier(fake_model, lambda _: False)
+
+    assert result["emotion_labels"] == ["anger"]
+    assert result["status"] == "degraded"
+    assert result["routing"]["attempted_tiers"] == ["basic", "vip"]
+    assert result["routing"]["final_tier"] == "basic"
+
+def test_call_emotion_tier_converts_http_error(monkeypatch):
+    fake_predict = Mock(side_effect=HTTPError("429 Too Many Requests"))
+    monkeypatch.setattr(routing, "predict_checked", fake_predict)
+
+    with pytest.raises(routing.TierUnavailable, match="basic"):
+        routing.call_emotion_tier("basic", "Great app", "default")
+
+def test_predict_review_two_tier_stops_at_basic(monkeypatch):
+    basic_result = {"emotion_labels": ["joy"]}
+    fake_call = Mock(return_value=basic_result)
+    monkeypatch.setattr(routing, "call_emotion_tier", fake_call)
+
+    def accept_basic(result):
+        return True
+
+    result = routing.predict_review_two_tier(
+        "Great app",
+        "project-demo",
+        accept_basic=accept_basic,
+    )
+
+    fake_call.assert_called_once_with("basic", "Great app", "project-demo", timeout=3)
+    assert result["emotion_labels"] == ["joy"]
+    assert result["routing"]["final_tier"] == "basic"
+
+def test_predict_review_two_tier_uses_vip_when_basic_not_accepted(monkeypatch):
+    fake_call = Mock(side_effect=[
+        {"emotion_labels": ["no_emotion"]},  # Lần gọi thứ nhất
+        {"emotion_labels": ["anger"]},       # Lần gọi thứ hai
+    ])
+    monkeypatch.setattr(routing, "call_emotion_tier", fake_call)
+
+    result = routing.predict_review_two_tier(
+        "App is so bad",
+        "project-demo",
+        accept_basic=lambda _: False,
+    )
+
+    assert fake_call.call_args_list == [
+        call("basic", "App is so bad", "project-demo", timeout=3),
+        call("vip", "App is so bad", "project-demo", timeout=3),
+    ]
+    assert result["routing"]["final_tier"] == "vip"
+    assert result["emotion_labels"] == ["anger"]
+
+def test_call_emotion_tier_rejects_missing_emotion_labels(monkeypatch):
+    fake_predict = Mock(return_value={"detail": "Model is busy"})
+    monkeypatch.setattr(routing, "predict_checked", fake_predict)
+
+    with pytest.raises(routing.TierUnavailable):
+        routing.call_emotion_tier("basic", "Great app", "project-demo")
+
+
+def test_vip_only_gets_remaining_budget_and_late_result_is_discarded(monkeypatch):
+    clock = [0.]
+    monkeypatch.setattr(routing, "monotonic", lambda: clock[0])
+    def serve(tier, review, pid, *, timeout):
+        assert timeout == (3 if tier == "basic" else 2.5)
+        clock[0] += 2.5 if tier == "basic" else 2.6
+        return {"emotion_labels": ["anger"]}
+    monkeypatch.setattr(routing, "call_emotion_tier", serve)
+    res = routing.predict_review_two_tier("slow", "demo")
+    assert res["status"] == "degraded" and res["routing"]["final_tier"] == "basic"
+
+
+def test_deadline_does_not_call_vip_after_late_basic(monkeypatch):
+    clock = [0.]
+    monkeypatch.setattr(routing, "monotonic", lambda: clock[0])
+    def serve(tier, *args, **kwargs):
+        assert tier == "basic"
+        clock[0] = 5.1
+        return {"emotion_labels": ["anger"]}
+    monkeypatch.setattr(routing, "call_emotion_tier", serve)
+    with pytest.raises(routing.TierUnavailable, match="deadline"):
+        routing.predict_review_two_tier("slow", "demo")
+
+@pytest.mark.parametrize("labels", [None, [], "anger"])
+def test_call_emotion_tier_rejects_invalid_labels(labels, monkeypatch):
+    fake_predict = Mock(return_value={"emotion_labels": labels})
+    monkeypatch.setattr(routing, "predict_checked", fake_predict)
+
+    with pytest.raises(routing.TierUnavailable):
+        routing.call_emotion_tier("basic", "Great app", "project-demo")
+
+def test_two_tier_uses_vip_when_basic_labels_are_empty(monkeypatch):
+    fake_predict = Mock(side_effect=[
+        {"emotion_labels": []},           # Basic: kết quả không hợp lệ
+        {"emotion_labels": ["anger"]},    # VIP: kết quả hợp lệ
+    ])
+    monkeypatch.setattr(routing, "predict_checked", fake_predict)
+
+    result = routing.predict_review_two_tier(
+        "App is so bad",
+        "project-demo",
+        accept_basic=lambda _: True,
+    )
+
+    assert result["routing"]["attempted_tiers"] == ["basic", "vip"]
+    assert result["routing"]["final_tier"] == "vip"
+    assert result["emotion_labels"] == ["anger"]
+
+def test_two_tier_raises_when_both_tiers_unavailable(monkeypatch):
+    fake_predict = Mock(side_effect=[
+        {"emotion_labels": []},               # Basic trả dữ liệu không hợp lệ
+        HTTPError("429 Too Many Requests"),    # VIP đang bận
+    ])
+    monkeypatch.setattr(routing, "predict_checked", fake_predict)
+
+    with pytest.raises(routing.TierUnavailable):
+        routing.predict_review_two_tier(
+            "App is so bad",
+            "project-demo",
+            accept_basic=lambda _: True,
+        )
+
+    assert fake_predict.call_count == 2
+
+def test_auto_prediction_returns_503_without_saving_prediction(
+    client, auth, resources, monkeypatch
+):
+    monkeypatch.setattr(
+        predictions,
+        "resolve_project_routing",
+        lambda project_id, db: ("auto", None, "basic"),
+    )
+
+    fake_controller = Mock(
+        side_effect=routing.TierUnavailable("No valid prediction")
+    )
+    monkeypatch.setattr(
+        predictions, "predict_review_two_tier", fake_controller
+    )
+
+    monkeypatch.setattr(
+        http, "post", lambda *args, **kwargs: pytest.fail("Unexpected model HTTP call")
+    )
+
+    history = resources.mongo_database.predictions_log
+    count_before = history.count_documents({})
+
+    response = client.post(
+        "/api/predict",
+        params={"review_text": "App is so bad", "project_id": 1},
+        headers=auth,
+    )
+
+    fake_controller.assert_called_once()
+    assert response.status_code == 503
+    assert history.count_documents({}) == count_before
+
+def test_auto_prediction_returns_vip_and_saves_history(
+    client, auth, resources, monkeypatch
+):
+    monkeypatch.setattr(
+        predictions, "resolve_project_routing",
+        lambda project_id, db: ("auto", None, "basic"),
+    )
+
+    fake_predict = Mock(side_effect=[
+        {"emotion_labels": []},  # Basic: không có dự đoán hợp lệ
+        {
+            "emotion_labels": ["anger"],
+            "sentiment": "negative",
+            "model_info": {"version": "7"},
+        },  # VIP: kết quả hợp lệ
+    ])
+    monkeypatch.setattr(routing, "predict_checked", fake_predict)
+
+    response = client.post(
+        "/api/predict",
+        params={"review_text": "App is so bad", "project_id": 1},
+        headers=auth,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["emotion_labels"] == ["anger"]
+    assert body["routing"]["attempted_tiers"] == ["basic", "vip"]
+    assert body["routing"]["final_tier"] == "vip"
+
+    saved = resources.mongo_database.predictions_log.find_one(
+        {"text": "App is so bad", "project_id": 1}
+    )
+    assert saved is not None
+    assert saved["routed_tier"] == "vip"
+    assert saved["routing"] == body["routing"]
+    assert saved["emotion_labels"] == ["anger"] and saved["status"] == "ok"
+    assert saved["source"] == "instant_analysis"
+
+def test_auto_prediction_stops_at_basic_when_policy_accepts(
+    client, auth, resources, monkeypatch
+):
+    monkeypatch.setattr(
+        predictions, "resolve_project_routing",
+        lambda project_id, db: ("auto", None, "basic"),
+    )
+
+    basic_result = {
+        "emotion_labels": ["joy"],
+        "sentiment": "positive",
+        "model_info": {"version": "7"},
+    }
+    fake_policy = Mock(return_value=True)
+    fake_predict = Mock(return_value=basic_result)
+    monkeypatch.setattr(routing, "should_accept_basic", fake_policy)
+    monkeypatch.setattr(routing, "predict_checked", fake_predict)
+
+    response = client.post(
+        "/api/predict",
+        params={"review_text": "Great app", "project_id": 1},
+        headers=auth,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    fake_policy.assert_called_once_with(basic_result)
+    fake_predict.assert_called_once()
+    assert body["emotion_labels"] == ["joy"]
+    assert body["routing"]["attempted_tiers"] == ["basic"]
+    assert body["routing"]["final_tier"] == "basic"
+
+    saved = resources.mongo_database.predictions_log.find_one(
+        {"text": "Great app", "project_id": 1}
+    )
+    assert saved is not None
+    assert saved["routed_tier"] == "basic"
