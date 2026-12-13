@@ -12,6 +12,28 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: mlops-sentiment
+  # These four replica counts belong to HPAs, including during image updates.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      namespace: mlops-sentiment
+      name: backend
+      jsonPointers: [/spec/replicas]
+    - group: apps
+      kind: Deployment
+      namespace: mlops-sentiment
+      name: frontend
+      jsonPointers: [/spec/replicas]
+    - group: apps
+      kind: Deployment
+      namespace: mlops-sentiment
+      name: model-service
+      jsonPointers: [/spec/replicas]
+    - group: apps
+      kind: Deployment
+      namespace: mlops-sentiment
+      name: model-vip
+      jsonPointers: [/spec/replicas]
   syncPolicy:
     automated:
       prune: false
@@ -20,3 +42,4 @@ spec:
     syncOptions:
     - CreateNamespace=true
     - ApplyOutOfSyncOnly=true
+    - RespectIgnoreDifferences=true
