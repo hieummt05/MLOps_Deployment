@@ -331,3 +331,16 @@ test("Model Hub links and dual classification history", async ({ page }) => {
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("joy");
 });
+
+test("Training Management links to the private Airflow UI", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("token", "browser-test-token");
+    localStorage.setItem("role", "admin");
+    localStorage.setItem("username", "admin");
+  });
+  await page.goto("/admin/training");
+  const link = page.getByRole("link", {name: "Airflow UI"});
+  await expect(link).toHaveAttribute("href", "https://mlops-demo.tail054908.ts.net:31006/");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("button", {name: /trigger training/i})).toBeVisible();
+});

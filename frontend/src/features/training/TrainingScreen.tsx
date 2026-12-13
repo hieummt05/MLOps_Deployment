@@ -96,7 +96,7 @@ export default function TrainingScreen() {
             </select>
           </div>
           <a
-            href="http://localhost:31190/"
+            href={serviceLinks.airflow}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-white border border-slate-200 px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-slate-50 transition-all"
