@@ -39,7 +39,7 @@ export default function CompareScreen() {
               Cross-Tier <span className="text-brand">Benchmarking</span>
             </h1>
             <p className="text-slate-500 text-base font-medium italic">
-              Enter feedback to see how all 5 model tiers interpret sentiment
+              Enter feedback to see how all 3 model tiers interpret sentiment
               side-by-side.
             </p>
           </div>
@@ -169,8 +169,8 @@ export default function CompareScreen() {
               Aggregation Results
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
-            {["basic", "standard", "pro", "premium", "vip"].map((tier) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {["basic", "pro", "vip"].map((tier) => (
               <TierResultCard key={tier} tier={tier} data={results[tier]} />
             ))}
           </div>

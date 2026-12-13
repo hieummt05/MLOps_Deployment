@@ -36,8 +36,8 @@ export function GlobalRoutingPanel({
             </h2>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">
               {applyMode === "auto"
-                ? "Auto routing: cheapest capable tier per comment, escalate on low confidence"
-                : "Route all project predictions to a specific model tier"}
+                ? "Auto Apply: Basic → VIP"
+                : "Choose one default emotion model"}
             </p>
           </div>
         </div>
@@ -55,7 +55,7 @@ export function GlobalRoutingPanel({
         </button>
       </div>
 
-      {/* Mode toggle: Manual (pin one tier) vs Auto (router + confidence cascade) */}
+      {/* Mode toggle: Manual (pin one tier) vs Auto (Basic → VIP) */}
       <div className="flex items-center gap-3 mb-6">
         <button
           onClick={() => setApplyMode("manual")}
@@ -81,14 +81,14 @@ export function GlobalRoutingPanel({
         </button>
         {applyMode === "auto" && (
           <span className="text-xs font-bold text-slate-400 italic ml-1">
-            Tier is chosen per comment — manual selection is disabled.
+            Basic is retained if VIP is unavailable. Auto Routing is only available in Bulk Analysis.
           </span>
         )}
       </div>
 
       <div
         className={clsx(
-          "grid grid-cols-5 gap-4 transition-opacity",
+          "grid grid-cols-1 md:grid-cols-3 gap-4 transition-opacity",
           applyMode === "auto" && "opacity-40 pointer-events-none",
         )}
       >
@@ -100,27 +100,15 @@ export function GlobalRoutingPanel({
             color: "border-slate-200 hover:border-slate-400",
           },
           {
-            id: "standard",
-            name: "Standard",
-            desc: "LightGBM. Good balance of speed and accuracy.",
-            color: "border-blue-200 hover:border-blue-400",
-          },
-          {
             id: "pro",
             name: "Pro",
-            desc: "FastText. Handles slang and misspellings.",
+            desc: "FastText-style subword classifier.",
             color: "border-indigo-200 hover:border-indigo-400",
           },
           {
-            id: "premium",
-            name: "Premium",
-            desc: "Bi-LSTM Deep Learning. Deep context understanding.",
-            color: "border-rose-200 hover:border-rose-400",
-          },
-          {
             id: "vip",
-            name: "Enterprise VIP",
-            desc: "DistilBERT Transformer. State-of-the-art accuracy.",
+            name: "VIP",
+            desc: "DistilBERT Transformer.",
             color:
               "border-amber-200 hover:border-amber-400 bg-gradient-to-br from-amber-50 to-transparent",
           },

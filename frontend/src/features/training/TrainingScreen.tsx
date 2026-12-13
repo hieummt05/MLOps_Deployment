@@ -207,9 +207,7 @@ export default function TrainingScreen() {
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: "basic", name: "Basic" },
-                  { id: "standard", name: "Standard" },
                   { id: "pro", name: "Pro" },
-                  { id: "premium", name: "Premium" },
                   { id: "vip", name: "VIP" },
                 ].map((tier) => (
                   <div

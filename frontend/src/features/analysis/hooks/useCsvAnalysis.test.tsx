@@ -64,3 +64,17 @@ it("does not submit without a file", async () => {
   });
   expect(api.analyzeCsv).not.toHaveBeenCalled();
 });
+
+it.each(["router", "auto"] as const)("sends %s without a fixed tier", async (mode) => {
+  vi.mocked(api.analyzeCsv).mockResolvedValueOnce({ data: {} } as Awaited<ReturnType<typeof api.analyzeCsv>>);
+  const { result } = renderHook(() => useCsvAnalysis());
+  act(() => {
+    result.current.setFile(new File(["text\ngood"], "sample.csv"));
+    result.current.setTier("vip");
+    result.current.setApplyMode(mode);
+  });
+  await act(async () => {
+    await result.current.handleUpload({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+  });
+  expect(vi.mocked(api.analyzeCsv).mock.calls[0][1]?.params).toEqual({ apply_mode: mode });
+});

@@ -1,6 +1,12 @@
 /** Wire types for the existing three-class API. Emotion migration is separate. */
 export type Sentiment = "positive" | "negative" | "neutral";
-export type ModelTier = "basic" | "standard" | "pro" | "premium" | "vip";
+export const MODEL_TIERS = [
+  { id: "basic", name: "Basic" },
+  { id: "pro", name: "Pro" },
+  { id: "vip", name: "VIP" },
+] as const;
+export type ModelTier = (typeof MODEL_TIERS)[number]["id"];
+export type BulkMode = "manual" | "auto" | "router";
 export interface Project {
   id: number;
   uuid: string;
@@ -132,7 +138,10 @@ export interface CsvRow {
   id: number;
   text: string;
   sentiment: Sentiment;
-  tier: string;
+  tier: ModelTier;
+  emotion_labels?: string[];
+  status?: "ok" | "degraded";
+  routing?: {attempted_tiers: ModelTier[]; final_tier: ModelTier; router_version?: string};
   escalations: number;
   time: string;
 }

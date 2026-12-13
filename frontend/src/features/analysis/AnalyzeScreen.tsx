@@ -9,13 +9,13 @@ import {
   Settings,
   Sparkles,
 } from "lucide-react";
-const TIERS = [
-  { id: "basic", name: "Basic" },
-  { id: "standard", name: "Standard" },
-  { id: "pro", name: "Pro" },
-  { id: "premium", name: "Premium" },
-  { id: "vip", name: "VIP" },
-];
+import { MODEL_TIERS as TIERS } from "@/types/domain";
+
+const modes = [
+  { id: "manual", name: "Manual", icon: Settings },
+  { id: "auto", name: "Auto Apply", icon: Sparkles },
+  { id: "router", name: "Auto Routing", icon: Search },
+] as const;
 
 import { useCsvAnalysis } from "./hooks/useCsvAnalysis";
 
@@ -47,8 +47,7 @@ export default function AnalyzeScreen() {
             Bulk Analysis
           </h1>
           <p className="text-slate-500 font-medium">
-            Large-scale dataset processing for enterprise-wide sentiment
-            mapping.
+            Analyze up to 150 reviews per CSV. Choose how each row is served.
           </p>
         </div>
         {results && (
@@ -86,36 +85,27 @@ export default function AnalyzeScreen() {
                 </label>
               </div>
 
-              {/* Serving mode: Manual (one fixed tier) vs Auto (per-row router + cascade) */}
               <div>
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">
                   Serving Mode
                 </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setApplyMode("manual")}
-                    className={clsx(
-                      "flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest border-2 transition-all",
-                      applyMode === "manual"
-                        ? "border-brand bg-brand/5 text-slate-900"
-                        : "border-slate-100 text-slate-400 hover:border-slate-200",
-                    )}
-                  >
-                    <Settings className="w-3.5 h-3.5" /> Manual
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setApplyMode("auto")}
-                    className={clsx(
-                      "flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest border-2 transition-all",
-                      applyMode === "auto"
-                        ? "border-brand bg-brand/5 text-slate-900"
-                        : "border-slate-100 text-slate-400 hover:border-slate-200",
-                    )}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" /> Auto
-                  </button>
+                <div className="grid gap-2">
+                  {modes.map(({ id, name, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={applyMode === id}
+                      disabled={analyzing}
+                      onClick={() => setApplyMode(id)}
+                      className={clsx(
+                        "flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border-2",
+                        applyMode === id ? "border-brand bg-brand/5 text-slate-900" :
+                          "border-slate-100 text-slate-500 hover:border-slate-300",
+                      )}
+                    >
+                      <Icon className="w-4 h-4" /> {name}
+                    </button>
+                  ))}
                 </div>
                 {applyMode === "manual" ? (
                   <select
@@ -131,8 +121,9 @@ export default function AnalyzeScreen() {
                   </select>
                 ) : (
                   <p className="mt-3 text-xs font-medium text-slate-400 italic leading-relaxed">
-                    Each comment is routed to the cheapest capable tier and
-                    escalated to a stronger one when confidence is low.
+                    {applyMode === "router"
+                      ? "The router reads each review and selects one model: Basic, Pro or VIP. No escalation."
+                      : "Basic runs first, then VIP. If VIP fails, a valid Basic result is kept."}
                   </p>
                 )}
               </div>
@@ -160,7 +151,7 @@ export default function AnalyzeScreen() {
               <div className="bg-slate-900 p-6 rounded-[2rem] shadow-lg text-white">
                 <div className="flex items-center justify-between flex-wrap gap-4">
                   <div className="flex items-center gap-3">
-                    {results.apply_mode === "auto" ? (
+                    {results.apply_mode !== "manual" ? (
                       <Sparkles className="w-5 h-5 text-brand" />
                     ) : (
                       <Settings className="w-5 h-5 text-brand" />
@@ -170,8 +161,10 @@ export default function AnalyzeScreen() {
                         Served by
                       </p>
                       <p className="text-sm font-bold uppercase tracking-wide">
-                        {results.apply_mode === "auto"
-                          ? `Auto routing · ${results.escalations_total || 0} escalations (${Math.round((results.escalation_rate || 0) * 100)}%)`
+                        {results.apply_mode === "router"
+                          ? "Auto Routing · one model per review"
+                          : results.apply_mode === "auto"
+                          ? `Auto Apply · Basic → VIP · ${results.escalations_total || 0} escalations (${Math.round((results.escalation_rate || 0) * 100)}%)`
                           : `${(results.manual_tier || "").toUpperCase()} tier (fixed)`}
                       </p>
                     </div>
@@ -265,16 +258,18 @@ export default function AnalyzeScreen() {
                           >
                             {r.sentiment}
                           </span>
+                          <div className="mt-2 text-xs">{r.emotion_labels?.join(", ")}</div>
                         </td>
                         <td className="px-8 py-4">
                           <div className="flex items-center gap-1.5">
                             <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
                               {r.tier || "—"}
                             </span>
+                            {r.status === "degraded" && <span className="text-amber-600">Fallback</span>}
                             {r.escalations > 0 && (
                               <span
                                 className="text-[11px] font-bold text-amber-500"
-                                title="escalated to a stronger tier"
+                                title={r.routing?.attempted_tiers.join(" → ")}
                               >
                                 ↑{r.escalations}
                               </span>

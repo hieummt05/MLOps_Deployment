@@ -66,6 +66,9 @@ def publish(images):
             digest = out.read_text().strip()
             text = replace_digest(text, service, digest)
             target[service] = REGISTRY + service + "@" + digest
+            # A separate router process shares backend code, not its credentials.
+            if service == "backend" and "model-router" in target:
+                target["model-router"] = target[service]
             print(service, digest)
     MANIFEST.write_text(text)
     if render() != target:

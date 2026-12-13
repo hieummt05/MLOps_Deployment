@@ -97,7 +97,7 @@ export function useWorkspacesActions({
     setSavingGlobalModel(true);
     try {
       const token = localStorage.getItem("token");
-      // Auto mode -> let the gateway route+escalate per comment; Manual -> pin one tier
+      // Auto mode -> Basic → VIP; Manual -> pin one tier
       const params =
         applyMode === "auto"
           ? { apply_mode: "auto" }
@@ -108,7 +108,7 @@ export function useWorkspacesActions({
       });
       alert(
         applyMode === "auto"
-          ? "Auto Apply enabled: each comment is routed to the cheapest capable tier, escalating to a stronger tier when confidence is low."
+          ? "Auto Apply enabled: Basic runs first, then VIP."
           : `Successfully routed all future predictions to ${globalModel.toUpperCase()} model.`,
       );
       fetchData();

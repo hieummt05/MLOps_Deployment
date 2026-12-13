@@ -94,6 +94,6 @@ class SystemConfig(Base):
     id = Column(Integer, primary_key=True)
     current_model_key = Column(
         String, default="basic"
-    )  # basic, standard, pro, premium, vip
+    )  # basic, pro, vip
     model_url = Column(String, default="http://model-service:8000")
     apply_mode = Column(String, default="manual")  # manual | auto

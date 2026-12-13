@@ -6,13 +6,7 @@ import { apiErrorMessage, apiErrorStatus } from "@/lib/api/client";
 import type { CsvAnalysisResult } from "@/types/domain";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-const TIERS = [
-  { id: "basic", name: "Basic" },
-  { id: "standard", name: "Standard" },
-  { id: "pro", name: "Pro" },
-  { id: "premium", name: "Premium" },
-  { id: "vip", name: "VIP" },
-];
+import type { BulkMode } from "@/types/domain";
 
 export function useCsvAnalysis() {
   const { user, loading: authLoading } = useAuth();
@@ -25,7 +19,7 @@ export function useCsvAnalysis() {
 
   const [analyzing, setAnalyzing] = useState(false);
 
-  const [applyMode, setApplyMode] = useState<"manual" | "auto">("auto");
+  const [applyMode, setApplyMode] = useState<BulkMode>("auto");
 
   const [tier, setTier] = useState("basic");
 
@@ -40,12 +34,13 @@ export function useCsvAnalysis() {
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return;
+    setResults(null);
     setAnalyzing(true);
     const formData = new FormData();
     formData.append("file", file);
     try {
       const token = localStorage.getItem("token");
-      const params: { apply_mode: "manual" | "auto"; model_key?: string } = {
+      const params: { apply_mode: BulkMode; model_key?: string } = {
         apply_mode: applyMode,
       };
       if (applyMode === "manual") params.model_key = tier;
@@ -75,7 +70,7 @@ export function useCsvAnalysis() {
 
   const handleDownloadResults = () => {
     if (!results || !results.results) return;
-    const headers = ["id", "time", "text", "sentiment", "tier", "escalations"];
+    const headers = ["id", "time", "text", "sentiment", "tier", "escalations", "mode", "emotions", "path", "status", "router_version"];
     const csvContent = [
       headers.join(","),
       ...results.results.map((r) =>
@@ -86,6 +81,11 @@ export function useCsvAnalysis() {
           r.sentiment,
           r.tier ?? "",
           r.escalations ?? 0,
+          results.apply_mode,
+          r.emotion_labels?.join(";") ?? "",
+          r.routing?.attempted_tiers.join(" -> ") ?? r.tier,
+          r.status ?? "",
+          r.routing?.router_version ?? "",
         ].join(","),
       ),
     ].join("\n");

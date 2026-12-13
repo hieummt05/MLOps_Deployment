@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from db.models import DataSource, Project, User
 from core.config import TIER_URLS
+from services.routing import active_tier
 from services.access import verify_project_access, log_audit
 from repositories import projects as repository
 from repositories.system_config import find_system_config
@@ -30,7 +31,7 @@ def get_projects(db: Session = None, current_user: User = None):
             "api_key": p.api_key,
             "monitor_strategy": p.monitor_strategy,
             "apply_mode": getattr(p, "apply_mode", "manual") or "manual",
-            "model_key": getattr(p, "model_key", "basic") or "basic",
+            "model_key": active_tier(p.model_key),
         }
         for p in projects
     ]
@@ -47,7 +48,7 @@ def get_project_details(project_id: int, db: Session = None, current_user: User 
         "support_email": p.support_email,
         "monitor_strategy": p.monitor_strategy,
         "apply_mode": getattr(p, "apply_mode", "manual") or "manual",
-        "model_key": getattr(p, "model_key", "basic") or "basic",
+        "model_key": active_tier(p.model_key),
     }
 
 
@@ -180,7 +181,10 @@ def update_project_model_config(
 def get_sys_config(db: Session = None, current_user: User = None):
     if current_user.role != "admin":
         raise HTTPException(status_code=403)
-    return find_system_config(db)
+    cfg = find_system_config(db)
+    if cfg and cfg.current_model_key not in TIER_URLS:
+        return {**vars(cfg), "current_model_key": "basic", "model_url": TIER_URLS["basic"]}
+    return cfg
 
 
 def update_sys_config(
@@ -193,7 +197,7 @@ def update_sys_config(
         raise HTTPException(status_code=403)
     cfg = find_system_config(db)
 
-    # Auto Apply toggle (difficulty router + cascade handles tier selection per comment)
+    # Auto Apply toggle (Basic → VIP)
     if apply_mode is not None:
         if apply_mode not in ("manual", "auto"):
             raise HTTPException(status_code=400, detail="Invalid apply_mode")

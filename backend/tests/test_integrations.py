@@ -116,23 +116,45 @@ def test_registry_metrics_preserve_real_zeroes(monkeypatch):
     }
 
 
-def test_analysis_auto_keeps_per_row_routing(client, auth, monkeypatch):
-    from services import ingestion
-
-    predict = Mock(
-        return_value={
-            "sentiment": "neutral",
-            "confidence": 0.9,
-            "auto_routing": {"final_tier": "vip", "escalations": 2},
-        }
-    )
-    monkeypatch.setattr(ingestion, "auto_route_predict", predict)
+def test_csv_auto_apply_uses_basic_vip(client, auth, monkeypatch):
+    from services import routing
+    predict = Mock(return_value={"sentiment": "positive", "emotion_labels": ["joy"]})
+    monkeypatch.setattr(routing, "predict_checked", predict)
     response = client.post(
-        "/analyze-csv",
-        params={"apply_mode": "auto"},
-        files={"file": ("reviews.csv", "text\nfirst\nsecond", "text/csv")},
-        headers=auth,
+        "/analyze-csv", params={"apply_mode": "auto"},
+        files={"file": ("reviews.csv", "text\nfirst\nsecond", "text/csv")}, headers=auth,
     )
-    assert response.json()["tier_distribution"]["vip"] == 2
-    assert response.json()["escalations_total"] == 4
-    assert predict.call_count == 2
+    assert response.json()["tier_distribution"] == {"basic": 0, "pro": 0, "vip": 2}
+    assert response.json()["escalations_total"] == 2
+    assert [x.args[0] for x in predict.call_args_list] == [
+        routing.TIER_URLS[t] for t in ["basic", "vip"] * 2]
+
+
+def test_csv_router_saves_real_tiers_and_no_escalation(client, auth, resources, monkeypatch):
+    from services import routing
+    result = {"sentiment": "positive", "emotion_labels": ["joy"], "confidence": 0.01}
+    predict = Mock(side_effect=[{"tier": "pro"}, result, {"tier": "basic"}, result])
+    monkeypatch.setattr(routing, "predict_checked", predict)
+    response = client.post(
+        "/api/analyze-csv", params={"apply_mode": "router", "project_id": 1},
+        files={"file": ("reviews.csv", "text\nfirst\nsecond", "text/csv")}, headers=auth,
+    )
+    assert response.status_code == 200
+    assert response.json()["tier_distribution"] == {"basic": 1, "pro": 1, "vip": 0}
+    assert response.json()["escalations_total"] == 0
+    assert all(c.args[2] == "1" for c in predict.call_args_list)
+    saved = resources.mongo_database.predictions_log.find_one({"text": "first"})
+    assert saved["routed_tier"] == "pro" and saved["apply_mode"] == "router"
+    assert saved["emotion_labels"] == ["joy"]
+
+
+def test_csv_invalid_router_no_partial_history(client, auth, resources, monkeypatch):
+    from services import routing
+    predict = Mock(side_effect=[{"tier": "pro"}, {"sentiment": "positive", "emotion_labels": ["joy"]}, {"tier": "premium"}])
+    monkeypatch.setattr(routing, "predict_checked", predict)
+    response = client.post(
+        "/analyze-csv", params={"apply_mode": "router"},
+        files={"file": ("reviews.csv", "text\nfirst\nsecond", "text/csv")}, headers=auth,
+    )
+    assert response.status_code == 503 and predict.call_count == 3
+    assert not resources.mongo_database.predictions_log.find_one()

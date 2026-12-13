@@ -47,25 +47,29 @@ def test_failed_manual_service_keeps_existing_fallback(
     assert saved["confidence"] == 0 and saved["model_version"] == "Error"
 
 
-@pytest.mark.parametrize(
-    "conf,expected", [(0.95, ["basic"]), (0.5, ["basic", "standard", "vip"])]
-)
-def test_cascade(conf, expected, monkeypatch):
-    monkeypatch.setattr(routing, "route_difficulty", lambda review: "basic")
-    transport = Mock(
-        side_effect=lambda tier, *args: model_result(
-            confidence=conf if tier != "vip" else 0.99
-        )
-    )
-    monkeypatch.setattr(routing, "call_tier", transport)
-    result = routing.auto_route_predict("sample", "default")
-    assert [p["tier"] for p in result["auto_routing"]["path"]] == expected
+@pytest.mark.parametrize("tier", ["basic", "pro", "vip"])
+def test_bulk_router_calls_one_tier_even_on_low_confidence(monkeypatch, tier):
+    predict = Mock(side_effect=[
+        {"tier": tier, "router_version": "demo"},
+        {"emotion_labels": ["joy"], "confidence": 0, "tier": tier},
+    ])
+    monkeypatch.setattr(routing, "predict_checked", predict)
+    result = auto_route_predict("sample", "22")
+    assert result["routing"] == {"attempted_tiers": [tier], "final_tier": tier,
+                                  "router_version": "demo"}
+    assert predict.call_args_list == [
+        call(routing.ROUTER_URL, "sample", "22", timeout=3),
+        call(routing.TIER_URLS[tier], "sample", "22", timeout=3),
+    ]
 
 
-def test_router_failure_uses_heuristic(monkeypatch):
-    monkeypatch.setattr(http, "post", Mock(side_effect=RuntimeError("offline")))
-    assert routing.route_difficulty("nice app") == "basic"
-    assert routing.route_difficulty("nice but not useful") == "pro"
+@pytest.mark.parametrize("bad", ["standard", "premium", None, [], "router"])
+def test_invalid_router_choice_never_reaches_a_tier(monkeypatch, bad):
+    predict = Mock(return_value={"tier": bad})
+    monkeypatch.setattr(routing, "predict_checked", predict)
+    with pytest.raises(routing.TierUnavailable):
+        auto_route_predict("sample", "default")
+    assert predict.call_count == 1
 
 
 @pytest.mark.parametrize(
@@ -76,7 +80,7 @@ def test_csv_150_limit_and_destination(
     client, auth, resources, monkeypatch, dataset_name, collection
 ):
     monkeypatch.setattr(
-        http, "post", Mock(return_value=Mock(json=lambda: model_result()))
+        http, "post", Mock(return_value=Mock(json=lambda: {**model_result(), "emotion_labels": ["joy"]}))
     )
     content = "comment,rating\n" + "\n".join(f"review {i},5" for i in range(160))
     params = {"apply_mode": "manual"}

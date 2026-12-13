@@ -3,7 +3,6 @@
 from services.prediction_fields import prediction_fields
 from repositories import datasets as dataset_repository
 from repositories import predictions as prediction_repository
-from clients.model import predict as model_predict
 
 from datetime import datetime
 import io
@@ -16,7 +15,9 @@ from core.config import QUEUE_NAME, TIER_LADDER, TIER_URLS
 from services.access import verify_project_access
 from repositories import ingestion as repository
 from repositories.system_config import find_system_config
-from services.routing import get_current_model_url, auto_route_predict
+from services.routing import (
+    TierUnavailable, active_tier, auto_route_predict, call_emotion_tier, predict_review_two_tier,
+)
 from db.runtime import redis_client
 
 
@@ -33,21 +34,17 @@ async def analyze_csv(
     if pid_to_save != 0:
         verify_project_access(pid_to_save, current_user, db)
 
-    # Bulk Analysis has its own Manual/Auto selector (independent of the global
-    # gateway). Auto -> per-row difficulty router + confidence cascade; Manual ->
-    # one fixed tier (explicit model_key, else the global current model).
+    # Only CSV accepts the single-dispatch router. Never store it as a global mode.
     cfg = find_system_config(db)
-    if apply_mode not in ("manual", "auto"):
-        apply_mode = getattr(cfg, "apply_mode", "manual") if cfg else "manual"
-    if model_key in TIER_URLS:
-        manual_url, manual_tier = TIER_URLS[model_key], model_key
-    else:
-        manual_url = get_current_model_url(db)
-        manual_tier = cfg.current_model_key if cfg else "basic"
+    if apply_mode is None:
+        apply_mode = (cfg.apply_mode if cfg else None) or "manual"
+    if apply_mode not in ("manual", "auto", "router"):
+        raise HTTPException(status_code=400, detail="Invalid CSV serving mode")
+    if model_key is not None and (apply_mode != "manual" or model_key not in TIER_URLS):
+        raise HTTPException(status_code=400, detail="Select Basic, Pro or VIP in Manual mode only")
+    manual_tier = model_key or active_tier(cfg.current_model_key if cfg else "basic")
+    pid_param = str(pid_to_save) if pid_to_save else "default"
 
-    print(
-        f"[DEBUG] Starting CSV analysis. project_id={pid_to_save}, user={current_user.username}, dataset_name={dataset_name}, mode={apply_mode}, manual_tier={manual_tier}"
-    )
     content = await file.read()
     df = pd.read_csv(io.BytesIO(content))
     summary, results, log_entries = {"positive": 0, "negative": 0, "neutral": 0}, [], []
@@ -63,24 +60,28 @@ async def analyze_csv(
 
     for i, row in df.head(150).iterrows():
         txt = str(row[col])
-        escalated = 0
         try:
-            if apply_mode == "auto":
-                # Per-row difficulty router + confidence-gated escalation
-                res = auto_route_predict(txt, "default")
-                ar = res.get("auto_routing", {})
-                routed_tier = ar.get("final_tier", manual_tier)
-                escalated = ar.get("escalations", 0)
+            if apply_mode == "router":
+                res = auto_route_predict(txt, pid_param)
+            elif apply_mode == "auto":
+                res = predict_review_two_tier(txt, pid_param)
             else:
-                # Manual: every row uses the same selected tier
-                res = model_predict(manual_url, txt, "default", timeout=5)
-                routed_tier = manual_tier
+                res = call_emotion_tier(manual_tier, txt, pid_param, timeout=5)
+                res = {**res, "status": "ok", "routing": {
+                    "attempted_tiers": [manual_tier], "final_tier": manual_tier,
+                }}
+            route = res["routing"]
+            routed_tier = route["final_tier"]
+            escalated = len(route["attempted_tiers"]) - 1
+            if not isinstance(res.get("sentiment"), str) or res["sentiment"] not in summary:
+                raise TierUnavailable("Invalid sentiment")
             sent, conf, m_version = prediction_fields(
-                res, missing_confidence=1.0, missing_version="Batch AI"
+                res, missing_confidence=0.0, missing_version=res.get("model_version", "Batch AI")
             )
-        except Exception as e:
-            sent, conf, m_version, routed_tier = "neutral", 0.0, "Error", manual_tier
+        except TierUnavailable as exc:
+            raise HTTPException(503, detail=f"CSV row {i + 1}: {exc}") from exc
 
+        details = {k: res[k] for k in ("status", "routing", "emotion_labels")}
         summary[sent] += 1
         if routed_tier in tier_distribution:
             tier_distribution[routed_tier] += 1
@@ -96,6 +97,7 @@ async def analyze_csv(
             "timestamp": row_ts,
             "model_version": m_version,
             "source": "csv_upload",
+            **details,
             "apply_mode": apply_mode,
             "routed_tier": routed_tier,
             "escalations": escalated,
@@ -105,12 +107,12 @@ async def analyze_csv(
 
         if dataset_name:
             entry["dataset_name"] = dataset_name
-            dataset_repository.insert_one(entry)
 
         log_entries.append(entry)
         results.append(
             {
                 "id": i,
+                **details,
                 "text": txt,
                 "sentiment": sent,
                 "tier": routed_tier,
@@ -119,7 +121,11 @@ async def analyze_csv(
             }
         )
 
-    if not dataset_name and log_entries:
+    # Do not persist a partially predicted batch on model failure.
+    if dataset_name:
+        for entry in log_entries:
+            dataset_repository.insert_one(entry)
+    elif log_entries:
         prediction_repository.insert_many(log_entries)
         print(
             f"[DEBUG] Successfully inserted {len(log_entries)} CSV records into MongoDB"
@@ -133,7 +139,7 @@ async def analyze_csv(
         "processed": processed,
         "status": "processed",
         "apply_mode": apply_mode,
-        "manual_tier": (None if apply_mode == "auto" else manual_tier),
+        "manual_tier": (manual_tier if apply_mode == "manual" else None),
         "tier_distribution": tier_distribution,
         "escalations_total": escalations_total,
         "escalation_rate": round(escalations_total / processed, 4) if processed else 0,

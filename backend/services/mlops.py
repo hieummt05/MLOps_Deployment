@@ -47,9 +47,7 @@ def get_models(current_user: User = None):
         raise HTTPException(status_code=403)
     tier_names = [
         "Sentiment_Basic_Model",
-        "Sentiment_Standard_Model",
         "Sentiment_Pro_Model",
-        "Sentiment_Premium_Model",
         "Sentiment_Vip_Model",
     ]
     latest_models = []

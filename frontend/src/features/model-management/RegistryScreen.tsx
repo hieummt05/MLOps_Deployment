@@ -160,17 +160,7 @@ export default function RegistryScreen() {
                       <td className="px-8 py-6">
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-xs font-bold text-brand shadow-lg">
-                            {model.name.includes("Basic")
-                              ? "CNB"
-                              : model.name.includes("Standard")
-                                ? "LR"
-                                : model.name.includes("Pro")
-                                  ? "LGBM"
-                                  : model.name.includes("Premium")
-                                    ? "MLP"
-                                    : model.name.includes("Vip")
-                                      ? "DBT"
-                                      : "DEF"}
+                            {model.name.includes("Basic") ? "LR" : model.name.includes("Pro") ? "FT" : "DBT"}
                           </div>
                           <div>
                             <p className="text-base font-semibold text-slate-900 tracking-tight">
@@ -180,17 +170,7 @@ export default function RegistryScreen() {
                               Tier
                             </p>
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">
-                              {model.name.includes("Basic")
-                                ? "Complement Naive Bayes"
-                                : model.name.includes("Standard")
-                                  ? "Logistic Regression"
-                                  : model.name.includes("Pro")
-                                    ? "LightGBM Tree"
-                                    : model.name.includes("Premium")
-                                      ? "Neural Network (MLP)"
-                                      : model.name.includes("Vip")
-                                        ? "DistilBERT Transformer"
-                                        : "Unknown Model"}
+                              {model.name.includes("Basic") ? "Logistic Regression" : model.name.includes("Pro") ? "FastText-style" : "DistilBERT"}
                             </p>
                           </div>
                         </div>
@@ -220,15 +200,7 @@ export default function RegistryScreen() {
                                   Latency
                                 </span>
                                 <span className="font-black text-slate-900 text-sm">
-                                  {model.name.includes("Basic")
-                                    ? "0.7ms"
-                                    : model.name.includes("Standard")
-                                      ? "0.9ms"
-                                      : model.name.includes("Pro")
-                                        ? "1.5ms"
-                                        : model.name.includes("Premium")
-                                          ? "5.2ms"
-                                          : "62ms"}
+                                  {model.metrics.latency == null ? "—" : `${model.metrics.latency} ms`}
                                 </span>
                               </div>
                             </>

@@ -1,18 +1,12 @@
 """Routing workflows; HTTP handling is in api.routes."""
 
 from time import monotonic
-from clients.model import predict as model_predict
 from requests.exceptions import RequestException
 from clients.model import predict_checked
 from sqlalchemy.orm import Session
 from core.config import (
-    AUTO_CONF_THRESHOLD,
-    AUTO_ESCALATION_NEXT,
-    MODEL_API_URL,
     ROUTER_URL,
-    TIER_LADDER,
     TIER_URLS,
-    USE_LEARNED_ROUTER,
 )
 from repositories import routing as repository
 from repositories.system_config import find_system_config
@@ -20,13 +14,18 @@ from repositories.system_config import find_system_config
 
 def get_current_model_url(db: Session):
     cfg = find_system_config(db)
-    return cfg.model_url if cfg else MODEL_API_URL
+    return TIER_URLS[active_tier(cfg.current_model_key if cfg else "basic")]
+
+
+def active_tier(key):
+    # Legacy database rows may still point at retired services.
+    return key if key in TIER_URLS else "basic"
 
 
 def resolve_project_routing(project_id, db: Session):
     """Resolve the effective routing for a request. Per-workspace config takes
     precedence: a project runs in manual mode (a fixed tier) or auto mode
-    (difficulty router + confidence cascade). The global SystemConfig is used for
+    (Basic → VIP). The global SystemConfig is used for
     the global hub (project_id 0) or a project with no explicit selection yet.
     Returns (apply_mode, manual_url, manual_tier)."""
     try:
@@ -41,95 +40,29 @@ def resolve_project_routing(project_id, db: Session):
     else:
         apply_mode = getattr(cfg, "apply_mode", "manual") if cfg else "manual"
         model_key = cfg.current_model_key if cfg else "basic"
-    manual_url = TIER_URLS.get(model_key, MODEL_API_URL)
-    return apply_mode, manual_url, model_key
+    model_key = active_tier(model_key)
+    return apply_mode, TIER_URLS[model_key], model_key
 
-
-def route_difficulty_heuristic(review_text: str) -> str:
-    """Fallback difficulty classifier (length + negation/contrast cues), used when
-    the learned router service is unreachable or disabled."""
-    t = (review_text or "").strip().lower()
-    n = len(t.split())
-    negation = any(
-        k in f" {t} "
-        for k in (
-            " not ",
-            "n't",
-            " no ",
-            " never ",
-            " but ",
-            " however",
-            " although",
-            " mixed",
-        )
-    )
-    if n <= 6 and not negation:
-        return "basic"
-    if n <= 20 and not negation:
-        return "standard"
-    if negation or n <= 40:
-        return "pro"
-    return "premium"
-
-
-def route_difficulty(review_text: str) -> str:
-    """Pick the cheapest START tier for a comment. Prefers the learned router
-    service (Sentiment_Router_Model); falls back to the heuristic on any error."""
-    if USE_LEARNED_ROUTER:
-        try:
-            res = model_predict(ROUTER_URL, review_text, "default", timeout=5)
-            tier = res.get("tier")
-            if tier in TIER_LADDER:
-                return tier
-        except Exception as e:
-            print(f"⚠️ [ROUTER] learned router unreachable, using heuristic: {e}")
-    return route_difficulty_heuristic(review_text)
-
-
-def call_tier(tier: str, review_text: str, pid_param: str) -> dict:
-    url = TIER_URLS.get(tier, MODEL_API_URL)
-    return model_predict(url, review_text, pid_param, timeout=10)
-
-
-def auto_route_predict(review_text: str, pid_param: str) -> dict:
-    """Predict from the router's start tier, escalating on low confidence.
-
-    AUTO_ESCALATION_NEXT is the source of truth for jumps (the existing default
-    is basic -> standard -> vip). Preserve per-tier thresholds from config.
-    Return the final model response plus the actual routing path.
-    """
-    start = route_difficulty(review_text)
-    path = []
-    result = {"sentiment": "neutral", "confidence": 0.0}
-    tier = start
-    seen = set()
-    while tier and tier not in seen:
-        seen.add(tier)
-        try:
-            res = call_tier(tier, review_text, pid_param)
-        except Exception as e:
-            res = {
-                "sentiment": "neutral",
-                "confidence": 0.0,
-                "error": f"tier_unreachable: {e}",
-            }
-        conf = res.get("confidence", 0.0) or 0.0
-        path.append({"tier": tier, "confidence": round(float(conf), 4)})
-        result = res
-        if conf >= AUTO_CONF_THRESHOLD.get(tier, 0.0):
-            break
-        tier = AUTO_ESCALATION_NEXT.get(tier)  # skip-level jump (None -> stop)
-    result = dict(result)
-    result["auto_routing"] = {
-        "router_start": start,
-        "final_tier": path[-1]["tier"] if path else start,
-        "escalations": max(0, len(path) - 1),
-        "path": path,
-    }
-    return result
 
 class TierUnavailable(Exception):
     pass
+
+
+def auto_route_predict(review_text: str, pid_param: str) -> dict:
+    """Bulk only: select once and run exactly one emotion model."""
+    try:
+        choice = predict_checked(ROUTER_URL, review_text, pid_param, timeout=3)
+    except (RequestException, ValueError) as exc:
+        raise TierUnavailable("Bulk router unavailable") from exc
+    tier = choice.get("tier") if isinstance(choice, dict) else None
+    if not isinstance(tier, str) or tier not in TIER_URLS:
+        raise TierUnavailable("Bulk router returned an invalid tier")
+    result = call_emotion_tier(tier, review_text, pid_param)
+    return {
+        **result, "status": "ok",
+        "routing": {"attempted_tiers": [tier], "final_tier": tier,
+                    "router_version": choice.get("router_version")},
+    }
 
 
 def predict_two_tier(call_model, accept_basic, *, time_left=lambda: True):
@@ -177,8 +110,12 @@ def call_emotion_tier(tier, review, project_id, *, timeout=3):
         if not isinstance(result, dict) or "emotion_labels" not in result:
             raise TierUnavailable(f"{tier}: model response is missing emotion_labels")
 
+        if result.get("tier", tier) != tier:
+            raise TierUnavailable(f"{tier}: unexpected tier in response")
         labels = result["emotion_labels"]
-        if not isinstance(labels, list) or not labels:
+        if not isinstance(labels, list) or not labels or not all(
+            isinstance(label, str) and label.strip() for label in labels
+        ):
             raise TierUnavailable(f"{tier}: emotion_labels must be a non-empty list")
     except (RequestException, ValueError) as exc:
         raise TierUnavailable(f"Không lấy được dự đoán từ {tier}") from exc

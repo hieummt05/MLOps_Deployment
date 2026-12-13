@@ -45,7 +45,7 @@ export function MonitoringToolbar({
         Monitoring
       </h2>
       <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm">
-        {/* Per-workspace model routing: Manual (fixed tier) vs Auto (router + cascade) */}
+        {/* Per-workspace model routing: Manual (fixed tier) vs Auto Apply (Basic → VIP) */}
         <div
           className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100"
           title="Model routing for this workspace"
@@ -70,7 +70,7 @@ export function MonitoringToolbar({
           >
             {activeProject?.apply_mode === "auto" ? (
               <>
-                <Sparkles className="w-3 h-3" /> Auto
+                <Sparkles className="w-3 h-3" /> Auto Apply
               </>
             ) : (
               <>
@@ -88,9 +88,7 @@ export function MonitoringToolbar({
               className="bg-white text-xs font-black uppercase px-2 py-1 rounded-lg border border-slate-200 outline-none cursor-pointer"
             >
               <option value="basic">Basic</option>
-              <option value="standard">Standard</option>
               <option value="pro">Pro</option>
-              <option value="premium">Premium</option>
               <option value="vip">VIP</option>
             </select>
           )}
