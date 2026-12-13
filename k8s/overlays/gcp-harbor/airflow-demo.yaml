@@ -1,0 +1,143 @@
+# Private demonstration only. No training data or credentials from other apps.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: airflow-demo-dags
+  namespace: mlops-sentiment
+data:
+  serving_smoke.py: |
+    from datetime import datetime, timezone
+    from airflow.sdk import dag, task
+
+    @dag(dag_id="serving_smoke", schedule=None, catchup=False,
+         start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
+         is_paused_upon_creation=False, max_active_runs=1,
+         description="Offline smoke test of DAG scheduling, XCom and task logs. Does not train or deploy.",
+         tags=["demo", "smoke"])
+    def serving_smoke():
+        @task
+        def make_fixture():
+            return {"emotion": "anger", "tier": "vip", "attempted_tiers": ["basic", "vip"]}
+
+        @task
+        def validate_fixture(row):
+            labels = {"joy", "anger", "sadness", "disgust", "surprise", "contempt", "fear", "no_emotion"}
+            if row["emotion"] not in labels or row["tier"] != row["attempted_tiers"][-1]:
+                raise ValueError("Unexpected fixture")
+            print("PASS: synthetic single-label fixture and tier path. No live inference or training.")
+
+        validate_fixture(make_fixture())
+
+    serving_smoke()
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: airflow-demo
+  namespace: mlops-sentiment
+spec:
+  type: ClusterIP
+  selector: {app: airflow-demo}
+  ports:
+    - {name: http, port: 8080, targetPort: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: airflow-demo-private
+  namespace: mlops-sentiment
+spec:
+  podSelector:
+    matchLabels: {app: airflow-demo}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: demo-access}
+          podSelector:
+            matchLabels: {app: mlops-demo}
+      ports: [{port: 8080, protocol: TCP}]
+  egress: []
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: airflow-demo
+  namespace: mlops-sentiment
+spec:
+  serviceName: airflow-demo
+  replicas: 1
+  selector:
+    matchLabels: {app: airflow-demo}
+  template:
+    metadata:
+      labels: {app: airflow-demo}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 50000
+        runAsUser: 50000
+        runAsGroup: 0
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: airflow
+          image: docker.io/apache/airflow:3.4.1-python3.12@sha256:b988b8debfe3aa993395fb5d276547e50c0e4dd38f53ecac457cb38586b8e3e7
+          imagePullPolicy: IfNotPresent
+          args:
+            - bash
+            - -ec
+            - |
+              umask 077
+              cp /run/demo-auth/users.json /tmp/users.json
+              exec airflow standalone
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: AIRFLOW_HOME, value: /opt/airflow}
+            - {name: AIRFLOW__CORE__LOAD_EXAMPLES, value: "False"}
+            - {name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS, value: "admin:admin,viewer:viewer"}
+            - {name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE, value: /tmp/users.json}
+            - {name: AIRFLOW__CORE__EXECUTION_API_SERVER_URL, value: "http://127.0.0.1:8080/execution/"}
+            - {name: AIRFLOW__API__BASE_URL, value: "https://mlops-demo.tail054908.ts.net:31006"}
+            - {name: AIRFLOW__API__WORKERS, value: "1"}
+            - {name: AIRFLOW__CORE__PARALLELISM, value: "1"}
+            - {name: AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES, value: "1"}
+            - {name: AIRFLOW__CORE__HOSTNAME_CALLABLE, value: socket.gethostname}
+            - {name: AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK, value: "True"}
+            - {name: AIRFLOW__CORE__DAGS_FOLDER, value: /demo-dags}
+            - name: AIRFLOW__API_AUTH__JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: airflow-demo-auth, key: jwt}
+            - name: AIRFLOW__API__SECRET_KEY
+              valueFrom:
+                secretKeyRef: {name: airflow-demo-auth, key: api}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 300m, memory: 768Mi}
+            limits: {cpu: "2", memory: 3Gi}
+          readinessProbe:
+            httpGet: {path: /api/v2/monitor/health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: home, mountPath: /opt/airflow}
+            - {name: dags, mountPath: /demo-dags, readOnly: true}
+            - {name: auth, mountPath: /run/demo-auth, readOnly: true}
+      volumes:
+        - name: dags
+          configMap: {name: airflow-demo-dags}
+        - name: auth
+          secret:
+            secretName: airflow-demo-auth
+            items: [{key: users.json, path: users.json}]
+  volumeClaimTemplates:
+    - metadata:
+        name: home
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests: {storage: 1Gi}

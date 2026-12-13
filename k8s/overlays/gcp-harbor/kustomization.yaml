@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
 - ../gcp
 - evidently-ui.yaml
+- airflow-demo.yaml
 # Park retired tiers without deleting their definitions, images or history.
 replicas:
 - name: model-standard
