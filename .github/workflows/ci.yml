@@ -2,21 +2,13 @@ name: Build and update GitOps
 on:
   push:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'collector/**'
-      - 'crawler/**'
-      - 'mlflow-server/**'
-      - 'model/**'
-      - 'airflow/dags/spotify_train_dag.py'
   workflow_dispatch:
     inputs:
       destination:
         type: choice
         description: Rebuild all service images for this overlay
-        options: [local, gcp]
-        default: local
+        options: [gcp-harbor, local, gcp]
+        default: gcp-harbor
       dry_run:
         type: boolean
         description: Validate only, no registry or Git writes
@@ -26,11 +18,61 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    if: github.ref == 'refs/heads/main'
+  legacy-release:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.destination != 'gcp-harbor'
     uses: ./.github/workflows/gitops.yml
     with:
-      mode: ${{ github.event_name == 'push' && 'changes' || 'all' }}
+      mode: all
       destination: ${{ inputs.destination || 'local' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
     secrets: inherit
+
+  harbor:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.destination == 'gcp-harbor')
+    runs-on: mlops-gcp-harbor
+    timeout-minutes: 45
+    concurrency:
+      group: gcp-harbor-release
+      cancel-in-progress: false
+    env:
+      PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: deploy
+          path: gitops-checkout
+          persist-credentials: ${{ env.PREVIEW != 'true' }}
+      - name: Test release logic and validate manifests
+        run: |
+          python3 scripts/gitops/test_harbor.py -v
+          kubectl kustomize gitops-checkout/k8s/overlays/gcp-harbor >/dev/null
+      - name: Build service images with rootless Podman
+        run: |
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then flags+=(--all); fi
+          if [[ "$PREVIEW" == true ]]; then flags+=(--preview); fi
+          python3 scripts/gitops/harbor.py build "${flags[@]}"
+      - name: Publish immutable image digests
+        if: env.PREVIEW != 'true'
+        env:
+          HARBOR_USER: ${{ secrets.GCP_HARBOR_USERNAME }}
+          HARBOR_PASS: ${{ secrets.GCP_HARBOR_PASSWORD }}
+        run: python3 scripts/gitops/harbor.py publish
+      - name: Fast-forward deploy only if main is still current
+        if: env.PREVIEW != 'true'
+        working-directory: gitops-checkout
+        run: |
+          set -euo pipefail
+          overlay=k8s/overlays/gcp-harbor
+          git add -- "$overlay/kustomization.yaml" "$overlay/service-trees.json"
+          git diff --cached --check
+          if git diff --cached --quiet; then echo "No changes to publish"; exit 0; fi
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then echo "::error::Superseded by newer main"; exit 1; fi
+          git diff --cached --stat
+          git -c user.name='CI Bot' -c user.email='github-actions[bot]@users.noreply.github.com' \
+            commit -m "deploy(gcp-harbor): $GITHUB_SHA [skip ci]"
+          git push origin HEAD:refs/heads/deploy

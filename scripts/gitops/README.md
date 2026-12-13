@@ -6,9 +6,23 @@ paper experiments), **not** CI input. Argo CD reads only deploy. An image push o
 a Git commit is not a successful rollout; check the effective Argo CD diff,
 sync status and /predict before declaring a release healthy.
 
-- ci.yml: pushes on main build changed services for local. Run manually with
-  dry_run=true for a full preview or false to publish all. The shared model
-  runtime updates six image aliases but preserves MLflow pins.
+- ci.yml: main pushes run only the gcp-harbor job on the dedicated
+  mlops-gcp-harbor runner. Compare service Git tree IDs to the last release
+  on deploy, not to a possibly failed/skipped previous workflow. Build
+  collector, crawler, backend and frontend when changed. Unrelated pushes
+  validate and skip publishing. Dispatch gcp-harbor manually to preview
+  (dry_run=true) or rebuild all four (false). The bundled model and MLflow
+  are independent releases; never replace the 15K bundle with model/Dockerfile.
+  The deploy commit stores service-trees.json and Harbor digests together.
+  Argo CD watches k8s/overlays/gcp-harbor with auto-sync, no prune or self-heal.
+  A successful Actions job means desired state published, not rollout verified.
+- GCP runner: private repo only, trusted writers. Use a dedicated non-sudo user,
+  rootless Podman, Harbor CA in /etc/containers/certs.d/10.43.0.99/ca.crt,
+  Git, PyYAML and kubectl (render only). Keep GCP_HARBOR_USERNAME and
+  GCP_HARBOR_PASSWORD as Actions secrets for the mlops pull/push project
+  robot. Rotate the robot and demo-pull separately before expiry. No kubeconfig
+  or Argo admin credential needed on the runner. Test with:
+  GITOPS_CHECKOUT=../deploy python3 scripts/gitops/test_harbor.py -v
 - manual_build_deploy_model_service.yml: one named tier and one version/stage.
   The backend defaults to Basic. A numeric version is strict; stages preserve
   legacy fallback. Existing second-source overrides in Docker Desktop can take
@@ -19,7 +33,7 @@ sync status and /predict before declaring a release healthy.
   separate manual training workflows. Local trainer builds retain the legacy
   latest tag for Airflow. No registry pushes in preview mode.
 
-Runner: self-hosted Linux, Git, Python 3.9+ with PyYAML 6, kubectl with
+Legacy manual local / Artifact Registry jobs only: self-hosted Linux, Git, Python 3.9+ with PyYAML 6, kubectl with
 Kustomize v5 and Docker. Grant GITHUB_TOKEN contents:write for deploy. Configure
 HARBOR_USERNAME and HARBOR_PASSWORD for localhost:30080 and provide the existing
 mlops/sentiment-base:latest. For GCP publication only, explicitly set the repo
