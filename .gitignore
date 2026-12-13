@@ -51,3 +51,10 @@ A_Tiered_MLOps_Serving_Platform_for_AI_Sentiment_Monitoring_on_Resource_Constrai
 TrinhCCN_HieuNX_May2026_Paper/
 New folder/
 ReportLatex_English/
+
+# Private data: keep these root directories on disk only.
+/data/
+/dataset_final/
+/archive/
+/label-studio-data/
+/annotations/
