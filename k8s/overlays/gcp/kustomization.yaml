@@ -1,0 +1,237 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+- vip-hpa.yaml
+images:
+- name: mlops/backend
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/backend
+  newTag: not-published
+- name: mlops/collector
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/collector
+  newTag: not-published
+- name: mlops/crawler
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/crawler
+  newTag: not-published
+- name: mlops/frontend
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/frontend
+  newTag: not-published
+- name: mlops/mlflow-server
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/mlflow-server
+  newTag: not-published
+- name: mlops/model-premium
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
+  newTag: not-published
+- name: mlops/model-pro
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
+  newTag: not-published
+- name: mlops/model-router
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
+  newTag: not-published
+- name: mlops/model-service
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
+  newTag: not-published
+- name: mlops/model-standard
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
+  newTag: not-published
+- name: mlops/model-vip
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
+  newTag: not-published
+- name: mlops/spotify-monitoring
+  newName: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/spotify-monitoring
+  newTag: not-published
+patches:
+- target:
+    kind: Deployment
+    name: mlflow
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Service
+    name: mlflow
+  patch: |-
+    - op: replace
+      path: /spec/type
+      value: ClusterIP
+    - op: remove
+      path: /spec/ports/0/nodePort
+- target:
+    kind: Deployment
+    name: rabbitmq
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/containers/0/env
+    - op: add
+      path: /spec/template/spec/containers/0/envFrom
+      value:
+      - secretRef:
+          name: broker-env
+- target:
+    kind: Deployment
+    name: evidently-monitoring
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: mongodb
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/imagePullSecrets
+    - op: add
+      path: /spec/template/spec/containers/0/envFrom
+      value:
+      - secretRef:
+          name: mongodb-env
+- target:
+    kind: Deployment
+    name: postgres
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/imagePullSecrets
+    - op: remove
+      path: /spec/template/spec/containers/0/env
+    - op: add
+      path: /spec/template/spec/containers/0/envFrom
+      value:
+      - secretRef:
+          name: postgres-env
+- target:
+    kind: Deployment
+    name: mysql-hitl
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/containers/0/env
+    - op: add
+      path: /spec/template/spec/containers/0/envFrom
+      value:
+      - secretRef:
+          name: mysql-env
+- target:
+    kind: Deployment
+    name: model-service
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: model-standard
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: model-pro
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: model-premium
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: model-vip
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: model-router
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: backend
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+    - op: add
+      path: /spec/template/spec/containers/0/envFrom
+      value:
+      - secretRef:
+          name: backend-env
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value:
+        name: MLFLOW_TRACKING_URI
+        value: http://mlflow:5000
+- target:
+    kind: Deployment
+    name: frontend
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Service
+    name: frontend
+  patch: |-
+    - op: replace
+      path: /spec/type
+      value: ClusterIP
+- target:
+    kind: Deployment
+    name: crawler
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+    - op: remove
+      path: /spec/template/spec/containers/0/env
+    - op: add
+      path: /spec/template/spec/containers/0/envFrom
+      value:
+      - secretRef:
+          name: crawler-env
+- target:
+    kind: Deployment
+    name: collector
+  patch: |-
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: artifact-registry
+- target:
+    kind: Deployment
+    name: evidently-service
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/imagePullSecrets
+- target:
+    kind: Service
+    name: evidently-service
+  patch: |-
+    - op: replace
+      path: /spec/type
+      value: ClusterIP
+- path: pins/model-premium.yaml
+- path: pins/model-pro.yaml
+- path: pins/model-router.yaml
+- path: pins/model-service.yaml
+- path: pins/model-standard.yaml
+- path: pins/model-vip.yaml

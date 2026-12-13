@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mlops-sentiment
+resources:
+- applications/backend.yaml
+- applications/collector.yaml
+- applications/crawler.yaml
+- applications/frontend.yaml
+- autoscaling/backend-hpa.yaml
+- autoscaling/basic-hpa.yaml
+- autoscaling/frontend-hpa.yaml
+- databases/mongodb.yaml
+- databases/mysql-hitl.yaml
+- databases/postgres.yaml
+- databases/redis.yaml
+- messaging/rabbitmq.yaml
+- mlops/evidently-monitoring.yaml
+- mlops/evidently-service.yaml
+- mlops/mlflow.yaml
+- models/model-basic.yaml
+- models/model-premium.yaml
+- models/model-pro.yaml
+- models/model-router.yaml
+- models/model-standard.yaml
+- models/model-vip.yaml

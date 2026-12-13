@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-premium
+  namespace: mlops-sentiment
+spec:
+  template:
+    spec:
+      containers:
+      - name: model-premium
+        env:
+        - name: MODEL_TARGET
+          value: Production

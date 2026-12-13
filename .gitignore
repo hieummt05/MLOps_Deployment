@@ -1,60 +1,23 @@
-## local env / editor
-.env
-.vscode/
-.codex-venv/
-.docx-venv/
-.mlops-venv/
-venv/
-
-## python / node caches
-__pycache__/
-*.py[cod]
-*.log
-*.swp
-*.tmp
-.DS_Store
-.next/
-node_modules/
-
-## local data / runtime outputs
-mongo-data/
-label_studio_data/
-mlruns/
-mlruns_local/
-evidently_workspace/
-evidently_workspace_local/
-data/raw/
-data/interim/
-data/processed/
-/spotify_reviews_raw.csv
-dataset/spotify_reviews_raw.csv
-
-## generated artifacts, releases, and local tooling
-docs/
-reports/
-docs/reports/
-*.pdf
-*.docx
-*:Zone.Identifier
-deployment/current/
-deployment/releases/*/artifacts/
-deployment/releases/*/reports/
-annotations/claude_review_batches_16k/
-actions-runner/
-
-## terraform local state
-terraform/.terraform/
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/crash.log
-A_Tiered_MLOps_Serving_Platform_for_AI_Sentiment_Monitoring_on_Resource_Constrained_Kubernetes_Clusters__2_/
-TrinhCCN_HieuNX_May2026_Paper/
-New folder/
-ReportLatex_English/
-
-# Private data: keep these root directories on disk only.
-/data/
-/dataset_final/
-/archive/
-/label-studio-data/
-/annotations/
+/*
+!/.gitignore
+!/README.md
+!/argocd/
+!/k8s/
+/k8s/*
+!/k8s/base/
+!/k8s/overlays/
+!/k8s/kustomization.yaml
+data/
+archive/
+annotations/
+dataset_final/
+label-studio-data/
+.env*
+*.key
+*.pem
+*.tfstate*
+*.sqlite*
+*.csv
+*.bundle
+*.kubeconfig
+**/secrets.yaml

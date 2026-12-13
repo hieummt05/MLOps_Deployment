@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-premium
+  namespace: mlops-sentiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-premium
+  template:
+    metadata:
+      labels:
+        app: model-premium
+    spec:
+      imagePullSecrets:
+      - name: harbor-secret
+      containers:
+      - name: model-premium
+        image: mlops/model-premium
+        imagePullPolicy: Always
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: http://mlflow.mlops-sentiment.svc.cluster.local:5000
+        - name: MODEL_NAME
+          value: Sentiment_Premium_Model
+        - name: MODEL_TARGET
+          value: Production
+        - name: RABBITMQ_HOST
+          value: rabbitmq-service.mlops-sentiment.svc.cluster.local
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-premium-service
+  namespace: mlops-sentiment
+spec:
+  selector:
+    app: model-premium
+  ports:
+  - port: 8000
+    targetPort: 8000

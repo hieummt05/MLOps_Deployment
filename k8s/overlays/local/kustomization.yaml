@@ -1,0 +1,61 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+- ingress.yaml
+images:
+- name: mlops/backend
+  newName: localhost:30080/mlops/backend
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/collector
+  newName: localhost:30080/mlops/collector
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/crawler
+  newName: localhost:30080/mlops/crawler
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/frontend
+  newName: localhost:30080/mlops/frontend
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/mlflow-server
+  newName: localhost:30080/mlops/mlflow-server
+  newTag: latest
+- name: mlops/model-premium
+  newName: localhost:30080/mlops/model-service
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/model-pro
+  newName: localhost:30080/mlops/model-service
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/model-router
+  newName: localhost:30080/mlops/model-service
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/model-service
+  newName: localhost:30080/mlops/model-service
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/model-standard
+  newName: localhost:30080/mlops/model-service
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/model-vip
+  newName: localhost:30080/mlops/model-service
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+- name: mlops/spotify-monitoring
+  newName: localhost:30080/mlops/spotify-monitoring
+  newTag: 86e7c0e4ad47297167f43bfa325af01b7d80e1af
+patches:
+- target:
+    kind: Deployment
+    name: backend
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value:
+        name: GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: github-secret
+            key: GITHUB_TOKEN
+- path: pins/model-premium.yaml
+- path: pins/model-pro.yaml
+- path: pins/model-router.yaml
+- path: pins/model-service.yaml
+- path: pins/model-standard.yaml
+- path: pins/model-vip.yaml

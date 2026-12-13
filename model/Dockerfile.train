@@ -1,8 +1,0 @@
-# Finalized Trainer Image
-FROM localhost:30002/mlops/sentiment-base:latest
-
-WORKDIR /app
-
-# Vì thư viện đã có sẵn trong Base Image, ta chỉ cần copy code vào nếu cần
-# Hoặc giữ nguyên để Airflow tự clone code qua InitContainer
-CMD ["python", "train.py"]

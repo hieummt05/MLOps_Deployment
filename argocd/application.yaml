@@ -6,15 +6,12 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/Hiunehihi/MLOps_Deployment.git
-    targetRevision: deploy  # ArgoCD sẽ theo dõi nhánh này
-    path: k8s
+    repoURL: https://github.com/hieummt05/MLOps_Deployment.git
+    targetRevision: deploy
+    path: k8s/overlays/local
   destination:
     server: https://kubernetes.default.svc
     namespace: mlops-sentiment
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
     syncOptions:
     - CreateNamespace=true
