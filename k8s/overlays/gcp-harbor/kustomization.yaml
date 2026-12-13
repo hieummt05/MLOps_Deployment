@@ -1,0 +1,210 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../gcp
+images:
+- name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/frontend
+  newName: 10.43.0.99/mlops/frontend
+  digest: sha256:be4b9ef65e6de6b48e07a168333c429c844c7658375a76b3d2443ae3aec71cdd
+- name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
+  newName: 10.43.0.99/mlops/model-service
+  digest: sha256:6324e4a3d8595ec84e7a72127e24ee3446750a20e661a621937b7cea64ea714b
+- name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/backend
+  newName: 10.43.0.99/mlops/backend
+  digest: sha256:997dc674e454d498086b8534c82004b1e41590f600f7794dcdf811c2be6b7b74
+- name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/collector
+  newName: 10.43.0.99/mlops/collector
+  digest: sha256:f1c5cb959145e2d671a35875080cea50d93dc397103d821ace2cd07e6f52ba9e
+- name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/crawler
+  newName: 10.43.0.99/mlops/crawler
+  digest: sha256:6df6a7df855c7ea4c4db254a013eff0286840bb34e47de8adca04720975a8168
+- name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/mlflow-server
+  newName: ghcr.io/mlflow/mlflow
+  digest: sha256:06058cc872276873e9759c635e773342aca4731e240f6d20d88ea43774083984
+patches:
+# The 15K bundle provides five emotion models, not a trained router or a
+# compatible reference dataset for the legacy Evidently consumer.
+- patch: |-
+    $patch: delete
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      namespace: mlops-sentiment
+      name: model-router
+- patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: Service
+    metadata:
+      namespace: mlops-sentiment
+      name: model-router-service
+- patch: |-
+    $patch: delete
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      namespace: mlops-sentiment
+      name: evidently-monitoring
+- patch: |-
+    $patch: delete
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      namespace: mlops-sentiment
+      name: evidently-service
+- patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: Service
+    metadata:
+      namespace: mlops-sentiment
+      name: evidently-service
+- target:
+    kind: Deployment
+    name: (backend|frontend|collector|crawler|model-service|model-standard|model-pro|model-premium|model-vip)
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/imagePullSecrets
+      value:
+      - name: demo-pull
+    - op: add
+      path: /spec/template/spec/automountServiceAccountToken
+      value: false
+    - op: add
+      path: /spec/template/spec/containers/0/imagePullPolicy
+      value: IfNotPresent
+- target:
+    kind: Deployment
+    name: (postgres|mysql-hitl|mongodb|mlflow)
+  patch: |-
+    - op: add
+      path: /spec/strategy
+      value: {type: Recreate}
+    - op: add
+      path: /metadata/annotations
+      value: {argocd.argoproj.io/sync-wave: "-2"}
+- target:
+    kind: Deployment
+    name: mlflow
+  patch: |-
+    - op: remove
+      path: /spec/template/spec/imagePullSecrets
+    - op: replace
+      path: /spec/template/spec/containers/0/args
+      value:
+      - >-
+        exec mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db
+        --artifacts-destination file:///mlflow/artifacts --serve-artifacts --workers 1
+    - op: add
+      path: /spec/template/spec/containers/0/readinessProbe
+      value:
+        httpGet: {path: /health, port: 5000}
+        periodSeconds: 10
+- target:
+    kind: PersistentVolumeClaim
+  patch: |-
+    - op: add
+      path: /metadata/annotations
+      value: {argocd.argoproj.io/sync-wave: "-2"}
+- target:
+    kind: Service
+  patch: |-
+    - op: add
+      path: /metadata/annotations
+      value: {argocd.argoproj.io/sync-wave: "-2"}
+- target:
+    kind: Deployment
+    name: (redis|rabbitmq)
+  patch: |-
+    - op: add
+      path: /metadata/annotations
+      value: {argocd.argoproj.io/sync-wave: "-2"}
+- target:
+    kind: Deployment
+    name: backend
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value: {name: USE_LEARNED_ROUTER, value: "false"}
+    - op: add
+      path: /spec/template/spec/containers/0/readinessProbe
+      value:
+        httpGet: {path: /openapi.json, port: 8000}
+        periodSeconds: 10
+        timeoutSeconds: 3
+- target:
+    kind: Deployment
+    name: frontend
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/readinessProbe
+      value:
+        httpGet: {path: /, port: 3000}
+        periodSeconds: 10
+        timeoutSeconds: 3
+- target:
+    kind: Deployment
+    name: (model-service|model-standard|model-pro|model-premium|model-vip)
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/resources
+      value:
+        requests: {cpu: 200m, memory: 512Mi}
+        limits: {cpu: "2", memory: 2Gi}
+    - op: add
+      path: /spec/template/spec/containers/0/readinessProbe
+      value:
+        httpGet: {path: /readyz, port: 8000}
+        periodSeconds: 5
+        timeoutSeconds: 3
+    - op: add
+      path: /spec/template/spec/containers/0/securityContext
+      value:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        capabilities: {drop: [ALL]}
+- target:
+    kind: Deployment
+    name: model-service
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/env
+      value:
+      - name: MODEL_TIER
+        value: basic
+- target:
+    kind: Deployment
+    name: model-standard
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/env
+      value:
+      - name: MODEL_TIER
+        value: standard
+- target:
+    kind: Deployment
+    name: model-pro
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/env
+      value:
+      - name: MODEL_TIER
+        value: pro
+- target:
+    kind: Deployment
+    name: model-premium
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/env
+      value:
+      - name: MODEL_TIER
+        value: premium
+- target:
+    kind: Deployment
+    name: model-vip
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/env
+      value:
+      - name: MODEL_TIER
+        value: vip

@@ -6,9 +6,9 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/hieummt05/MLOps_Deployment.git
+    repoURL: git@github.com:hieummt05/MLOps_Deployment.git
     targetRevision: deploy
-    path: k8s/overlays/gcp
+    path: k8s/overlays/gcp-harbor
   destination:
     server: https://kubernetes.default.svc
     namespace: mlops-sentiment

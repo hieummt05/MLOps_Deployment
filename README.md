@@ -6,6 +6,11 @@ DAGs and workflows on main. Do not merge main into deploy or vice versa.
 - k8s/base: shared resources. Do not apply the base directly.
 - k8s/overlays/local: Harbor; existing Argo CD path k8s forwards here.
 - k8s/overlays/gcp: K3s, Artifact Registry, internal services, no public ingress.
+- k8s/overlays/gcp-harbor: active private K3s demo, extending gcp with pinned
+  Harbor digests. The five emotion tiers use a bundled 15K model image and
+  MODEL_TIER. The old router and Evidently workloads are intentionally excluded.
+  MLflow is a separate empty tracking server; this demo does not load weights
+  from it. Changes to the gcp image tags alone do not release new Harbor digests.
 - argocd/: bootstrap templates per cluster, plus the optional monitoring stack.
   The app templates require manual sync. Never apply both apps to one cluster.
   **Do not overwrite the existing two-source local Application**: its second
@@ -20,7 +25,13 @@ Local prerequisites in mlops-sentiment: harbor-secret, github-secret (GITHUB_TOK
 (runtime configuration, including DB URLs, JWT and GitHub credentials).
 Provide private Git credentials directly to Argo CD, never here.
 
-GCP is **not ready for sync** while any image says not-published. Provision
+For the private demo, render `kubectl kustomize k8s/overlays/gcp-harbor`.
+Use a read-only repository deploy key, a valid registry certificate on both
+nodes, the demo-pull registry Secret and the six runtime Secrets below.
+Never apply the local Application to this cluster. No public Ingress is required.
+Open the frontend through port-forward on service/frontend, port 8501.
+
+The separate Artifact Registry overlay is **not ready for sync** while any image says not-published. Provision
 the registry and artifact-registry pull secret, backend-env, crawler-env,
 postgres-env, mysql-env, mongodb-env and broker-env outside Git. Confirm
 broker auth in consumers, MLflow artifacts and the runtime model contract
