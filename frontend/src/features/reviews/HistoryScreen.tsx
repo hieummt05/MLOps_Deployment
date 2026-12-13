@@ -3,32 +3,35 @@ import { EMOTIONS, emotionName, emotionStyle } from "@/types/domain";
 import { clsx } from "clsx";
 import {
   Calendar,
-  CheckCircle2,
   Download,
-  Info,
   Loader2,
   MessageSquare,
-  ShieldAlert,
 } from "lucide-react";
 
 import { useHistory } from "./hooks/useHistory";
+import type { Review } from "@/types/domain";
+
+function classification(item: Review) {
+  return {
+    sentiment: item.sentiment_corrected ?? item.sentiment,
+    emotion: item.emotion_corrected ?? item.emotion,
+  };
+}
 
 export default function HistoryScreen() {
   const {
-    user,
-    authLoading,
-    activeProject,
-    router,
     history,
-    setHistory,
     loading,
-    setLoading,
     exportLimit,
     setExportLimit,
     exportSentiment,
     setExportSentiment,
     handleDownloadLogs,
   } = useHistory();
+  const rows = history.filter(item => {
+    const { sentiment, emotion } = classification(item);
+    return exportSentiment === "all" || sentiment === exportSentiment || emotion === exportSentiment;
+  });
   if (loading)
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
@@ -39,24 +42,32 @@ export default function HistoryScreen() {
       </div>
     );
   return (
-    <div className="max-w-6xl mx-auto py-10 px-4 animate-in fade-in duration-500">
-      <div className="mb-12 flex justify-between items-end">
+    <div className="max-w-7xl mx-auto py-10 px-4 animate-in fade-in duration-500">
+      <div className="mb-10 flex flex-wrap justify-between items-end gap-5">
         <div>
           <h1 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">
             Intelligence Logs
           </h1>
           <p className="text-slate-500 font-medium">
-            Full audit trail of platform-wide emotion predictions.
+            Sentiment and emotion for each review.
           </p>
         </div>
-        <div className="flex items-center gap-3 bg-white p-2 rounded-[1.5rem] border border-slate-100 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 bg-white p-2 rounded-[1.5rem] border border-slate-100 shadow-sm">
           <select
+            aria-label="Filter logs and CSV"
             value={exportSentiment}
             onChange={(e) => setExportSentiment(e.target.value)}
             className="bg-slate-50 text-xs font-bold uppercase px-3 py-2 rounded-xl outline-none"
           >
-            <option value="all">All emotions</option>
-            {EMOTIONS.map(label => <option key={label} value={label}>{emotionName(label)}</option>)}
+            <option value="all">All classifications</option>
+            <optgroup label="Sentiment">
+              <option value="positive">Positive</option>
+              <option value="neutral">Neutral</option>
+              <option value="negative">Negative</option>
+            </optgroup>
+            <optgroup label="Emotion">
+              {EMOTIONS.map(label => <option key={label} value={label}>{emotionName(label)}</option>)}
+            </optgroup>
           </select>
           <select
             value={exportLimit}
@@ -78,44 +89,51 @@ export default function HistoryScreen() {
       </div>
 
       <div className="bg-white rounded-[2.5rem] shadow-xl shadow-slate-200/40 border border-slate-100 overflow-hidden">
-        <div className="max-h-[70vh] overflow-y-auto custom-scrollbar">
-          <table className="w-full text-left">
+        <div className="max-h-[70vh] overflow-auto custom-scrollbar">
+          <table className="w-full min-w-[920px] text-left">
             <thead className="sticky top-0 bg-slate-50/90 backdrop-blur-md z-10 border-b border-slate-100">
               <tr className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em]">
-                <th className="px-10 py-6">Intelligence Snippet</th>
-                <th className="px-10 py-6">AI Classification</th>
-                <th className="px-10 py-6">Timestamp</th>
-                <th className="px-10 py-6 text-right">Confidence</th>
+                <th className="px-5 py-5">Intelligence Snippet</th>
+                <th className="px-5 py-5">AI Classification</th>
+                <th className="px-5 py-5">Emotion</th>
+                <th className="px-5 py-5">Timestamp</th>
+                <th className="px-5 py-5 text-right">Confidence</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {Array.isArray(history) &&
-                history.map((item, i) => (
+              {rows.map(item => {
+                const { sentiment, emotion } = classification(item);
+                return (
                   <tr
-                    key={i}
+                    key={item.id}
                     className="hover:bg-slate-50/50 transition-colors group"
                   >
-                    <td className="px-10 py-6">
+                    <td className="px-5 py-5">
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-300 group-hover:bg-white transition-colors">
                           <MessageSquare className="w-5 h-5" />
                         </div>
-                        <p className="text-sm font-bold text-slate-900 line-clamp-1 max-w-[400px]">
+                        <p title={item.text} className="text-sm font-bold text-slate-900 line-clamp-1 max-w-[330px]">
                           {item.text}
                         </p>
                       </div>
                     </td>
-                    <td className="px-10 py-6">
-                      <span
-                        className={clsx(
-                          "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2 w-fit",
-                          item.emotion ? emotionStyle[item.emotion] : "bg-slate-100 text-slate-500",
-                        )}
-                      >
-                        {emotionName(item.emotion_corrected ?? item.emotion)}
+                    <td className="px-5 py-5">
+                      <span className={clsx("inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide",
+                        sentiment === "positive" ? "bg-emerald-50 text-emerald-700" :
+                        sentiment === "negative" ? "bg-rose-50 text-rose-700" : "bg-blue-50 text-blue-700"
+                      )}>
+                        {sentiment ?? "—"}
                       </span>
                     </td>
-                    <td className="px-10 py-6">
+                    <td className="px-5 py-5">
+                      {emotion ? (
+                        <span className={clsx("inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap", emotionStyle[emotion])}>
+                          {emotionName(emotion)}
+                        </span>
+                      ) : <span title="No single emotion recorded" className="text-slate-400">—</span>}
+                    </td>
+                    <td className="px-5 py-5">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
                         <Calendar className="w-4 h-4" />
                         {new Date(
@@ -123,13 +141,14 @@ export default function HistoryScreen() {
                         ).toLocaleString()}
                       </div>
                     </td>
-                    <td className="px-10 py-6 text-right font-black text-slate-900 text-sm">
-                      {item.confidence
+                    <td className="px-5 py-5 text-right font-black text-slate-900 text-sm">
+                      {typeof item.confidence === "number"
                         ? `${(item.confidence * 100).toFixed(1)}%`
                         : "N/A"}
                     </td>
                   </tr>
-                ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

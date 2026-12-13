@@ -1,4 +1,5 @@
 "use client";
+import { serviceLinks } from "@/lib/serviceLinks";
 import { clsx } from "clsx";
 import {
   Activity,
@@ -103,7 +104,7 @@ export default function TrainingScreen() {
             <Activity className="w-4 h-4 text-emerald-500" /> Airflow UI
           </a>
           <a
-            href="https://github.com/JasonNguyen2135/Spotify-Sentiment-MLOps/actions"
+            href={serviceLinks.actions}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-slate-800 transition-all shadow-xl shadow-slate-200"

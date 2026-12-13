@@ -201,7 +201,10 @@ def export_csv_report(
                 {"emotion_corrected": None, "$or": [{"emotion": sentiment}, {"emotion_labels": [sentiment]}]},
             ]}]
         else:
-            query["sentiment"] = sentiment
+            query["$or"] = [
+                {"sentiment_corrected": sentiment},
+                {"sentiment_corrected": None, "sentiment": sentiment},
+            ]
 
     cursor = prediction_repository.find(query).sort("timestamp", -1)
     if limit > 0:
@@ -212,6 +215,7 @@ def export_csv_report(
         data.append(
             {
                 "text": d.get("text"),
+                "sentiment": d.get("sentiment_corrected") or d.get("sentiment"),
                 "emotion": d.get("emotion_corrected") or emotion_of(d),
                 "rating": d.get("rating"),
                 "app_version": d.get("app_version"),
@@ -246,7 +250,10 @@ def export_global_csv(sentiment: str = None, limit: int = 0, current_user: User 
                 {"emotion_corrected": None, "$or": [{"emotion": sentiment}, {"emotion_labels": [sentiment]}]},
             ]}]
         else:
-            query["sentiment"] = sentiment
+            query["$or"] = [
+                {"sentiment_corrected": sentiment},
+                {"sentiment_corrected": None, "sentiment": sentiment},
+            ]
 
     cursor = prediction_repository.find(query).sort("timestamp", -1)
     if limit > 0:
@@ -258,6 +265,7 @@ def export_global_csv(sentiment: str = None, limit: int = 0, current_user: User 
             {
                 "project_id": d.get("project_id"),
                 "text": d.get("text"),
+                "sentiment": d.get("sentiment_corrected") or d.get("sentiment"),
                 "emotion": d.get("emotion_corrected") or emotion_of(d),
                 "rating": d.get("rating"),
                 "timestamp": (

@@ -1,4 +1,5 @@
 "use client";
+import { serviceLinks } from "@/lib/serviceLinks";
 import { formatPercent } from "@/lib/formatters/metrics";
 import { clsx } from "clsx";
 import {
@@ -81,7 +82,7 @@ export default function RegistryScreen() {
             </select>
           </div>
           <a
-            href="http://localhost:31453/"
+            href={serviceLinks.evidently}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-white border border-slate-200 px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm"
@@ -89,7 +90,7 @@ export default function RegistryScreen() {
             <Activity className="w-4 h-4 text-emerald-500" /> Evidently
           </a>
           <a
-            href="https://github.com/JasonNguyen2135/Spotify-Sentiment-MLOps/actions"
+            href={serviceLinks.actions}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-slate-800 transition-all shadow-xl shadow-slate-200"
@@ -97,7 +98,8 @@ export default function RegistryScreen() {
             <Zap className="w-4 h-4 text-brand" /> CI/CD Actions
           </a>
           <a
-            href="http://mlflow.ntdevopsmlflow.io.vn"
+            href={serviceLinks.mlflow}
+            rel="noopener noreferrer"
             target="_blank"
             className="bg-white border border-slate-200 px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm"
           >

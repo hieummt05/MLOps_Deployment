@@ -1,4 +1,5 @@
 'use client';
+import { serviceLinks } from '@/lib/serviceLinks';
 import { useAuth } from '@/context/AuthContext';
 import { Activity,ExternalLink,RefreshCcw,ShieldCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
@@ -18,7 +19,7 @@ export default function MonitoringPage() {
             <Activity className="text-brand w-8 h-8" />
             Model <span className="text-brand">Observability</span>
           </h1>
-          <p className="text-gray-500 mt-1">Real-time Data Drift and Model Performance monitoring via Evidently AI.</p>
+          <p className="text-gray-500 mt-1">Browse drift and performance reports published to Evidently.</p>
         </div>
         
         <div className="flex gap-3">
@@ -29,7 +30,8 @@ export default function MonitoringPage() {
             <RefreshCcw className="w-4 h-4" /> Refresh
           </button>
           <a 
-            href="/evidently/" 
+            href={serviceLinks.evidently}
+            rel="noopener noreferrer"
             target="_blank" 
             className="flex items-center gap-2 bg-brand text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition-all shadow-lg shadow-brand/20"
           >
@@ -44,7 +46,7 @@ export default function MonitoringPage() {
           <Loader2 className="w-8 h-8 text-brand animate-spin" />
         </div>
         <iframe 
-          src="/evidently/" 
+          src={serviceLinks.evidently}
           className="absolute inset-0 w-full h-full border-0 z-10"
           title="Evidently Dashboard"
           allowFullScreen
@@ -54,7 +56,7 @@ export default function MonitoringPage() {
       <div className="mt-6 flex items-center justify-between px-4">
         <div className="flex items-center gap-2 text-emerald-600">
           <ShieldCheck className="w-4 h-4" />
-          <span className="text-xs font-black uppercase tracking-widest">Monitoring Agent Active</span>
+          <span className="text-xs font-black uppercase tracking-widest">Evidently workspace</span>
         </div>
         <p className="text-xs text-slate-400 uppercase font-bold tracking-widest">
           Enterprise Observability Stack • Kubernetes Native

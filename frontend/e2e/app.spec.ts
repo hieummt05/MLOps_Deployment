@@ -295,3 +295,39 @@ test("bulk displays eight emotion counters and one label per row", async ({ page
   }
   await expect(page.getByText(/^(negative|positive|neutral)$/i)).toHaveCount(0);
 });
+
+test("Model Hub links and dual classification history", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("token", "browser-test-token");
+    localStorage.setItem("role", "admin");
+    localStorage.setItem("username", "admin");
+  });
+  await page.goto("/admin/registry");
+  for (const [name, href] of [
+    ["Evidently", "https://mlops-demo.tail054908.ts.net:31005/"],
+    ["CI/CD Actions", "https://github.com/hieummt05/MLOps_Deployment/actions"],
+    ["MLflow UI", "https://mlops-demo.tail054908.ts.net:31002/"],
+  ]) {
+    await expect(page.getByRole("link", {name, exact: true})).toHaveAttribute("href", href);
+  }
+  await page.route("**/api/user-history*", route => route.fulfill({json: [
+    {id:"a", text:"New", sentiment:"positive", emotion:"joy", confidence:0.9},
+    {id:"b", text:"Old", sentiment:"neutral", emotion:null, confidence:0},
+    {id:"c", text:"Reviewed", sentiment:"neutral", sentiment_corrected:"negative", emotion_corrected:"anger"},
+  ]}));
+  await page.goto("/history");
+  const rows = page.locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("positive");
+  await expect(rows.nth(0)).toContainText("joy");
+  await expect(rows.nth(1)).toContainText("—");
+  await expect(rows.nth(1)).toContainText("0.0%");
+  const filter = page.getByLabel("Filter logs and CSV");
+  await expect(filter.locator('optgroup[label="Emotion"] option')).toHaveCount(8);
+  await filter.selectOption("anger");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("negative");
+  await filter.selectOption("positive");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("joy");
+});

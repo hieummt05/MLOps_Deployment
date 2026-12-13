@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 from unittest.mock import Mock
 from clients import http
@@ -85,3 +87,28 @@ def test_export_alias_returns_csv(client, auth, resources):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
     assert "hello" in response.text
+
+
+def test_history_and_exports_preserve_sentiment_and_emotion(client, auth, resources):
+    log = resources.mongo_database.predictions_log
+    for fields in [
+        dict(text="legacy", sentiment="neutral"),
+        dict(text="corrected", sentiment="positive", emotion="joy",
+             emotion_corrected="anger", sentiment_corrected="negative"),
+        dict(text="single", sentiment="neutral", emotion_labels=["no_emotion"]),
+    ]:
+        log.insert_one(dict(project_id=1, source="csv_upload", **fields))
+
+    history = client.get("/api/user-history", params={"project_id": 1}, headers=auth).json()
+    by_text = {row["text"]: row for row in history}
+    assert by_text["legacy"]["emotion"] is None
+    assert by_text["single"]["emotion"] == "no_emotion"
+    for path in ("/api/export/excel/1", "/api/export/global/excel"):
+        res = client.get(path, headers=auth)
+        assert res.status_code == 200
+        rows = csv.DictReader(io.StringIO(res.content.decode("utf-8-sig")))
+        assert {r["text"]: (r["sentiment"], r["emotion"]) for r in rows} == {
+            "legacy": ("neutral", ""),
+            "corrected": ("negative", "anger"),
+            "single": ("neutral", "no_emotion"),
+        }
