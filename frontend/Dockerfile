@@ -1,24 +1,19 @@
-# Stage 1: Install dependencies
-FROM docker.io/library/node:18-alpine AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-
-# Stage 2: Build the app
+# Keep node_modules within the build stage, not in a cross-stage COPY.
 FROM docker.io/library/node:18-alpine AS builder
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-RUN npm run build
+RUN --mount=type=bind,target=/source \
+    cd /source && cp -R package.json package-lock.json src public next.config.js \
+    tsconfig.json tailwind.config.ts postcss.config.js .eslintrc.json /app/ && \
+    cd /app && npm ci --no-audit --no-fund && npm run build
 
-# Stage 3: Production server
+# Production server
 FROM docker.io/library/node:18-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+RUN --mount=type=bind,from=builder,source=/app,target=/built \
+    cp -R /built/.next/standalone/. /app/ && cp -R /built/public /app/ && \
+    mkdir -p /app/.next && cp -R /built/.next/static /app/.next/ && test -f /app/server.js
 
 EXPOSE 3000
 ENV PORT=3000

@@ -43,7 +43,8 @@ def render():
 def build(images):
     for service, image in images.items():
         print("Building", image, flush=True)
-        sp.run([*PODMAN, "build", "--layers", "--pull=missing",
+        # Podman 4 does not reliably invalidate RUN cache when bind inputs change.
+        sp.run([*PODMAN, "build", "--layers=false", "--no-cache", "--pull=missing",
                 "--tag", image, service], check=True)
 
 
