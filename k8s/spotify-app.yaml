@@ -85,9 +85,15 @@ spec:
             - name: POSTGRES_DB
               value: "mlops_auth"
             - name: POSTGRES_USER
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: database-credentials
+                  key: POSTGRES_USER
             - name: POSTGRES_PASSWORD
-              value: "admin123"
+              valueFrom:
+                secretKeyRef:
+                  name: database-credentials
+                  key: POSTGRES_PASSWORD
           volumeMounts:
             - name: postgres-storage
               mountPath: /var/lib/postgresql/data
@@ -160,7 +166,10 @@ spec:
             - name: MYSQL_DATABASE
               value: "hitl_audit"
             - name: MYSQL_ROOT_PASSWORD
-              value: "root123"
+              valueFrom:
+                secretKeyRef:
+                  name: database-credentials
+                  key: MYSQL_ROOT_PASSWORD
           volumeMounts:
             - name: mysql-storage
               mountPath: /var/lib/mysql
@@ -528,23 +537,10 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: backend-runtime-secrets
           env:
-            - name: MODEL_API_URL
-              value: "http://model-service:8000"
-            - name: MONGO_URL
-              value: "mongodb://mongodb:27017"
-            - name: REDIS_HOST
-              value: "redis"
-            - name: REDIS_PORT_VAL
-              value: "6379"
-            - name: DATABASE_URL
-              value: "postgresql://admin:admin123@postgres:5432/mlops_auth"
-            - name: MYSQL_URL
-              value: "mysql+pymysql://root:root123@mysql-hitl:3306/hitl_audit"
-            - name: JWT_SECRET
-              value: "super-secret-key-change-me-in-production"
-            # Auto-Apply cascade escalation threshold (calibrated, unified tau=0.70).
-            # See scripts/calibrate_cascade_threshold.py and calib_results/.
             - name: AUTO_TH_BASIC
               value: "0.70"
             - name: AUTO_TH_STANDARD

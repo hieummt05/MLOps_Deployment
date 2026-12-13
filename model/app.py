@@ -33,7 +33,7 @@ def preload_model():
 models_cache = {}
 metadata_cache = {}
 
-def load_model_for_project(project_id: str, target: str = "Production"):
+def load_model_for_project(project_id: str, target: str = os.getenv("MODEL_TARGET", "Production")):
     # ... (logic remains same)
     # Normalize project_id
     pid_str = str(project_id).lower()
@@ -65,9 +65,11 @@ def load_model_for_project(project_id: str, target: str = "Production"):
     for model_name in model_names_to_try:
         # Danh sách các stage để thử load
         targets_to_try = [target]
-        if target != "Production": targets_to_try.append("Production")
-        targets_to_try.append("Staging")
-        targets_to_try.append(None) # None nghĩa là lấy version mới nhất không kể stage
+        # Never silently substitute another version for an explicit GitOps pin.
+        if not target.isdigit():
+            if target != "Production": targets_to_try.append("Production")
+            targets_to_try.append("Staging")
+            targets_to_try.append(None)
 
         for current_target in targets_to_try:
             try:

@@ -6,7 +6,7 @@ from clients import http
 from core.config import AIRFLOW_URL, AIRFLOW_AUTH
 
 GITHUB_API = (
-    "https://api.github.com/repos/JasonNguyen2135/Spotify-Sentiment-MLOps/actions"
+    "https://api.github.com/repos/hieummt05/MLOps_Deployment/actions"
 )
 
 

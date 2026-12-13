@@ -1,0 +1,105 @@
+name: Publish GitOps release
+on:
+  workflow_call:
+    inputs:
+      mode:
+        required: true
+        type: string
+      destination:
+        type: string
+        default: local
+      model:
+        type: string
+        default: ''
+      target:
+        type: string
+        default: ''
+      dry_run:
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux]
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      DESTINATION: ${{ inputs.destination }}
+      MODE: ${{ inputs.mode }}
+      PREVIEW: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: deploy
+          path: gitops-checkout
+          persist-credentials: ${{ !inputs.dry_run }}
+      - name: Check runner and destination
+        env:
+          GCP_ENABLED: ${{ vars.ENABLE_GCP_GITOPS }}
+        run: |
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/gitops-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+          python3 -c 'import yaml'
+          kubectl version --client
+          case "$DESTINATION" in
+            local) ;;
+            gcp) [[ "$PREVIEW" == true || "$GCP_ENABLED" == true ]] || {
+              echo "::error::GCP publishing disabled"; exit 1; } ;;
+            *) exit 1 ;;
+          esac
+      - name: Exercise local and cloud releases on temporary copies
+        run: |
+          GITOPS_CHECKOUT=gitops-checkout python3 scripts/gitops/test_release.py -v
+          python3 scripts/gitops/test_model_pin.py -v
+      - name: Authenticate to Harbor (including the model base image)
+        if: ${{ !inputs.dry_run && inputs.mode != 'refresh' }}
+        env:
+          USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          mkdir -m 700 "$DOCKER_CONFIG"
+          printf '%s' "$PASSWORD" | docker login localhost:30080 -u "$USERNAME" --password-stdin
+      - name: Authenticate to Artifact Registry with the runner identity
+        if: ${{ !inputs.dry_run && inputs.destination == 'gcp' && inputs.mode != 'refresh' }}
+        run: |
+          gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://asia-southeast1-docker.pkg.dev
+      - name: Render and verify before publishing images
+        env:
+          PREVIOUS: ${{ github.event.before }}
+          MODEL: ${{ inputs.model }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          flags=()
+          if [[ "$PREVIEW" != true ]]; then flags+=(--publish); fi
+          python3 scripts/gitops/release.py gitops-checkout \
+            --mode "$MODE" --environment "$DESTINATION" \
+            --sha "$GITHUB_SHA" --before "$PREVIOUS" --model "$MODEL" --target "$TARGET" \
+            --run "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "${flags[@]}"
+      - name: Review overlay diff and fast-forward deploy
+        working-directory: gitops-checkout
+        run: |
+          overlay="k8s/overlays/$DESTINATION"
+          git add -u -- "$overlay/kustomization.yaml" "$overlay/pins"
+          git diff --cached --check
+          git diff --cached --stat
+          if git diff --cached --quiet || [[ "$PREVIEW" == true ]]; then exit 0; fi
+          git -c user.name='CI Bot' -c user.email='github-actions[bot]@users.noreply.github.com' \
+            commit -m "deploy($DESTINATION): $MODE from $GITHUB_SHA [skip ci]"
+          # A competing release must fail safely instead of overwriting it.
+          git push origin HEAD:refs/heads/deploy
+      - name: Clear temporary registry credentials
+        if: always()
+        run: |
+          if [[ "${DOCKER_CONFIG:-}" == "$RUNNER_TEMP/gitops-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" && -d "$DOCKER_CONFIG" ]]; then
+            rm -f -- "$DOCKER_CONFIG/config.json"
+            rmdir -- "$DOCKER_CONFIG"
+          fi
