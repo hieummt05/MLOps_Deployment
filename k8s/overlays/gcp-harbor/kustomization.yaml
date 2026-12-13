@@ -22,22 +22,41 @@ images:
   newName: ghcr.io/mlflow/mlflow
   digest: sha256:06058cc872276873e9759c635e773342aca4731e240f6d20d88ea43774083984
 patches:
-# The 15K bundle provides five emotion models, not a trained router or a
-# compatible reference dataset for the legacy Evidently consumer.
-- patch: |-
-    $patch: delete
-    apiVersion: apps/v1
+# Bulk-only classifier: use the pinned backend runtime without app/DB credentials.
+- target:
     kind: Deployment
-    metadata:
-      namespace: mlops-sentiment
-      name: model-router
-- patch: |-
-    $patch: delete
-    apiVersion: v1
-    kind: Service
-    metadata:
-      namespace: mlops-sentiment
-      name: model-router-service
+    name: model-router
+  patch: |-
+    - op: replace
+      path: /spec/template/spec
+      value:
+        automountServiceAccountToken: false
+        imagePullSecrets: [{name: demo-pull}]
+        containers:
+        - name: model-router
+          image: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/backend
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "services.bulk_router:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+          env:
+          - name: ROUTER_WEIGHTS
+            value: /router/weights.json
+          ports: [{containerPort: 8000}]
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000}
+            periodSeconds: 4
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: weights, mountPath: /router, readOnly: true}]
+        volumes:
+        - name: weights
+          secret: {secretName: bulk-router-15k-v1}
+# The demo does not include the legacy Evidently reference dataset.
 - patch: |-
     $patch: delete
     apiVersion: apps/v1
@@ -125,7 +144,7 @@ patches:
   patch: |-
     - op: add
       path: /spec/template/spec/containers/0/env/-
-      value: {name: USE_LEARNED_ROUTER, value: "false"}
+      value: {name: ROUTER_URL, value: "http://model-router-service:8000"}
     - op: add
       path: /spec/template/spec/containers/0/readinessProbe
       value:
