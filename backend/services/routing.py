@@ -1,5 +1,6 @@
 """Routing workflows; HTTP handling is in api.routes."""
 
+from services.prediction_fields import emotion_of
 from time import monotonic
 from requests.exceptions import RequestException
 from clients.model import predict_checked
@@ -112,11 +113,11 @@ def call_emotion_tier(tier, review, project_id, *, timeout=3):
 
         if result.get("tier", tier) != tier:
             raise TierUnavailable(f"{tier}: unexpected tier in response")
-        labels = result["emotion_labels"]
-        if not isinstance(labels, list) or not labels or not all(
-            isinstance(label, str) and label.strip() for label in labels
-        ):
-            raise TierUnavailable(f"{tier}: emotion_labels must be a non-empty list")
+        emotion = emotion_of(result)
+        if not emotion or result.get("task", "single_label_emotion") != "single_label_emotion":
+            raise TierUnavailable(f"{tier}: expected exactly one valid emotion")
+        result = {k: v for k, v in result.items() if not k.startswith("sentiment")}
+        result["emotion"] = emotion
     except (RequestException, ValueError) as exc:
         raise TierUnavailable(f"Không lấy được dự đoán từ {tier}") from exc
 

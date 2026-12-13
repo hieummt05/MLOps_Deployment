@@ -21,7 +21,7 @@ beforeEach(() => {
 
 it("submits the existing CSV multipart/query contract and displays results", async () => {
   const payload = {
-    summary: { positive: 1, negative: 0, neutral: 0 },
+    summary: { joy: 1, sadness: 0, anger: 0, surprise: 0, fear: 0, disgust: 0, contempt: 0, no_emotion: 0 },
     results: [],
     total: 1,
     processed: 1,

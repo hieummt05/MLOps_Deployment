@@ -19,7 +19,7 @@ function context() {
 }
 
 it("preserves the single-comment query contract, result and refresh sequence", async () => {
-  const data = { sentiment: "positive" as const, confidence: 0.95 };
+  const data = { emotion: "joy" as const, confidence: 0.95 };
   vi.mocked(api.predictReview).mockResolvedValue({
     data,
     status: 200,

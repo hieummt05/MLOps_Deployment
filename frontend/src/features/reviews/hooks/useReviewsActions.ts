@@ -36,6 +36,12 @@ export function useReviewsActions({
     setSubmittingChanges(true);
     try {
       const token = localStorage.getItem("token");
+      for (const id of ids) {
+        await reviewsApi.correctEmotion({
+          params: {prediction_id: id, project_id: activeProject.id, corrected_sentiment: pendingCorrections[id]},
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
       await reviewsApi.postApiCorrectionSubmitAudit(ids, {
         params: { dataset_name: auditBatchName, project_id: activeProject.id },
         headers: { Authorization: `Bearer ${token}` },

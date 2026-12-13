@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
     if (endpoint.startsWith("/api/export/")) {
       await route.fulfill({
         contentType: "text/csv",
-        body: "text,sentiment\nfixture,positive",
+        body: "text,emotion\nfixture,joy",
       });
       return;
     }
@@ -55,12 +55,12 @@ test.beforeEach(async ({ page }) => {
       data = { current_model_key: "basic", apply_mode: "manual" };
     if (endpoint === "/api/predict")
       data = {
-        sentiment: "positive",
+        emotion: "joy",
         confidence: 0.95,
         model_info: { version: "7" },
       };
     if (endpoint === "/api/monthly-analytics")
-      data = [{ date: "2026-01-01", positive: 1, negative: 0, neutral: 0 }];
+      data = [{ date: "2026-01-01", joy: 1, anger: 0, no_emotion: 0 }];
     await route.fulfill({ json: data });
   });
 });
@@ -74,11 +74,12 @@ test("login and predict", async ({ page }, testInfo) => {
     page.getByRole("heading", { name: "Universal Hub" }),
   ).toBeVisible();
   await page
-    .getByPlaceholder("Enter feedback for deep sentiment extraction...")
+    .getByPlaceholder("Enter feedback for emotion analysis...")
     .fill("I love this app");
   const prediction = page.waitForResponse("**/api/predict?*");
   await page.getByRole("button", { name: "Extract", exact: true }).click();
   await prediction;
+  await expect(page.getByText("joy", {exact: true}).first()).toBeVisible();
   await expect(page.getByText("Chưa có dữ liệu").first()).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("prediction.png"),
@@ -267,4 +268,30 @@ test("CSV loading and error state stay local to the feature", async ({
   expect(error.message()).toBe("Fixture invalid CSV");
   await error.accept();
   await expect(submit).toBeEnabled();
+});
+
+test("bulk displays eight emotion counters and one label per row", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("token", "browser-test-token");
+    localStorage.setItem("role", "admin");
+    localStorage.setItem("username", "admin");
+  });
+  const summary = { joy: 0, fear: 0, disgust: 0, surprise: 0, contempt: 0,
+    anger: 1, sadness: 0, no_emotion: 0 };
+  await page.route("**/api/analyze-csv?*", route => route.fulfill({json: {
+    summary, total: 1, processed: 1, apply_mode: "router",
+    tier_distribution: {basic: 1},
+    results: [{id: 1, text: "App is so bad", tier: "basic", emotion: "anger",
+      model_version: "single-15k-v1", escalations: 0, status: "ok"}],
+  }}));
+  await page.goto("/analyze");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "fixture.csv", mimeType: "text/csv", buffer: Buffer.from("text\\nApp is so bad"),
+  });
+  await page.getByRole("button", {name: "Analyze Dataset", exact: true}).click();
+  await expect(page.locator("tbody")).toContainText("anger");
+  for (const emotion of Object.keys(summary)) {
+    await expect(page.getByText(emotion.replace("_", " "), {exact: true}).first()).toBeVisible();
+  }
+  await expect(page.getByText(/^(negative|positive|neutral)$/i)).toHaveCount(0);
 });

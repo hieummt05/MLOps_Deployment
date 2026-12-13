@@ -5,26 +5,23 @@ import { PredictionResultPanel } from "./PredictionResultPanel";
 it("renders the actual prediction while unavailable model metrics stay unavailable", () => {
   render(
     <PredictionResultPanel
-      prediction={{ sentiment: "positive", confidence: 0.95 }}
+      prediction={{ emotion: "joy", confidence: 0.95 }}
       selectedVersion="7"
       selectedModelMetrics={{ acc: "Chưa có dữ liệu", lat: "Chưa có dữ liệu" }}
     />,
   );
-  expect(screen.getByText(/positive/i)).toBeVisible();
-  expect(screen.getAllByText("Chưa có dữ liệu")).toHaveLength(2);
+  expect(screen.getByText(/joy/i)).toBeVisible();
+  expect(screen.getAllByText("Chưa có dữ liệu")).toHaveLength(1);
   expect(screen.queryByText("94.2%")).not.toBeInTheDocument();
   expect(screen.queryByText("42ms")).not.toBeInTheDocument();
 });
 
-it("shows MLflow emotions and tier instead of treating mixed as neutral-only", () => {
+it("shows one emotion and tier without legacy sentiment", () => {
   render(
     <PredictionResultPanel
       prediction={{
-        sentiment: "neutral",
+        emotion: "no_emotion",
         confidence: 0,
-        sentiment_source: "derived_from_emotion",
-        sentiment_projection: "mixed",
-        emotion_labels: ["joy", "anger"],
         tier: "basic",
         model_version: "1",
         model_info: { inference_time_ms: 12.25 },
@@ -33,10 +30,10 @@ it("shows MLflow emotions and tier instead of treating mixed as neutral-only", (
       selectedModelMetrics={{ acc: "94.2%", lat: "42ms" }}
     />,
   );
-  expect(screen.getByText("joy, anger")).toBeVisible();
-  expect(screen.getByText("Derived sentiment: neutral (mixed emotions)")).toBeVisible();
+  expect(screen.getByText("no emotion")).toBeVisible();
+  expect(screen.queryByText(/neutral|derived sentiment/i)).not.toBeInTheDocument();
   expect(screen.getByText("basic")).toBeVisible();
-  expect(screen.getByText("v1")).toBeVisible();
+  expect(screen.getByText("1")).toBeVisible();
   expect(screen.queryByText("94.2%")).not.toBeInTheDocument();
 });
 
@@ -44,9 +41,8 @@ it("shows Basic as the serving tier when VIP was tried but failed", () => {
   render(
     <PredictionResultPanel
       prediction={{
-        sentiment: "negative",
+        emotion: "anger",
         confidence: 0,
-        emotion_labels: ["anger"],
         status: "degraded",
         routing: {
           attempted_tiers: ["basic", "vip"],

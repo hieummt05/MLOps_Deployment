@@ -1,6 +1,6 @@
 """Ingestion workflows; HTTP handling is in api.routes."""
 
-from services.prediction_fields import prediction_fields
+from services.prediction_fields import EMOTIONS, prediction_fields
 from repositories import datasets as dataset_repository
 from repositories import predictions as prediction_repository
 
@@ -49,7 +49,7 @@ async def analyze_csv(
 
     content = await file.read()
     df = pd.read_csv(io.BytesIO(content))
-    summary, results, log_entries = {"positive": 0, "negative": 0, "neutral": 0}, [], []
+    summary, results, log_entries = dict.fromkeys(EMOTIONS, 0), [], []
     tier_distribution = {
         t: 0 for t in TIER_LADDER
     }  # how many rows each tier finally served
@@ -73,16 +73,14 @@ async def analyze_csv(
             route = res["routing"]
             routed_tier = route["final_tier"]
             escalated = len(route["attempted_tiers"]) - 1
-            if not isinstance(res.get("sentiment"), str) or res["sentiment"] not in summary:
-                raise TierUnavailable("Invalid sentiment")
             sent, conf, m_version = prediction_fields(
                 res, missing_confidence=0.0, missing_version=res.get("model_version", "Batch AI")
             )
         except TierUnavailable as exc:
             raise HTTPException(503, detail=f"CSV row {i + 1}: {exc}") from exc
 
-        details = {k: res[k] for k in ("status", "routing", "emotion_labels")}
-        summary[sent] += 1
+        details = {k: res[k] for k in ("status", "routing", "emotion_labels", "emotion")}
+        summary[res["emotion"]] += 1
         if routed_tier in tier_distribution:
             tier_distribution[routed_tier] += 1
         escalations_total += escalated
@@ -114,7 +112,8 @@ async def analyze_csv(
                 "id": i,
                 **details,
                 "text": txt,
-                "sentiment": sent,
+                "model_version": m_version,
+                "confidence": conf,
                 "tier": routed_tier,
                 "escalations": escalated,
                 "time": row_ts.isoformat(),

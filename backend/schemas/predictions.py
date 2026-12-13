@@ -18,6 +18,7 @@ class PredictionResult(TypedDict, total=False):
     model_info: ModelMetadata
     error: str
     auto_routing: dict
+    emotion: str
     emotion_labels: list[str]
     routing: TwoTierRouting
     status: Literal["ok", "degraded"]

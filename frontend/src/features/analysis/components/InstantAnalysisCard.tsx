@@ -63,7 +63,7 @@ export function InstantAnalysisCard({
             type="text"
             value={review}
             onChange={(e) => setReview(e.target.value)}
-            placeholder="Enter feedback for deep sentiment extraction..."
+            placeholder="Enter feedback for emotion analysis..."
             className="w-full pl-8 pr-44 py-6 bg-white/5 border border-white/10 rounded-4xl outline-none focus:ring-2 focus:ring-brand text-white transition-all font-medium"
           />
           <button

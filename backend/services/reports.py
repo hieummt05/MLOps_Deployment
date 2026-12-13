@@ -1,5 +1,7 @@
 """Reports workflows; HTTP handling is in api.routes."""
 
+from services.prediction_fields import EMOTIONS, emotion_of
+
 from repositories import predictions as prediction_repository
 
 from datetime import datetime
@@ -193,7 +195,13 @@ def export_csv_report(
     verify_project_access(project_id, current_user, db)
     query = {"project_id": {"$in": [project_id, str(project_id)]}}
     if sentiment and sentiment != "all":
-        query["sentiment"] = sentiment
+        if sentiment in EMOTIONS:
+            query["$and"] = [{"$or": [
+                {"emotion_corrected": sentiment},
+                {"emotion_corrected": None, "$or": [{"emotion": sentiment}, {"emotion_labels": [sentiment]}]},
+            ]}]
+        else:
+            query["sentiment"] = sentiment
 
     cursor = prediction_repository.find(query).sort("timestamp", -1)
     if limit > 0:
@@ -204,7 +212,7 @@ def export_csv_report(
         data.append(
             {
                 "text": d.get("text"),
-                "sentiment": d.get("sentiment_corrected") or d.get("sentiment"),
+                "emotion": d.get("emotion_corrected") or emotion_of(d),
                 "rating": d.get("rating"),
                 "app_version": d.get("app_version"),
                 "timestamp": (
@@ -232,7 +240,13 @@ def export_global_csv(sentiment: str = None, limit: int = 0, current_user: User 
     # Global history export (Admin only or based on role)
     query = {}
     if sentiment and sentiment != "all":
-        query["sentiment"] = sentiment
+        if sentiment in EMOTIONS:
+            query["$and"] = [{"$or": [
+                {"emotion_corrected": sentiment},
+                {"emotion_corrected": None, "$or": [{"emotion": sentiment}, {"emotion_labels": [sentiment]}]},
+            ]}]
+        else:
+            query["sentiment"] = sentiment
 
     cursor = prediction_repository.find(query).sort("timestamp", -1)
     if limit > 0:
@@ -244,7 +258,7 @@ def export_global_csv(sentiment: str = None, limit: int = 0, current_user: User 
             {
                 "project_id": d.get("project_id"),
                 "text": d.get("text"),
-                "sentiment": d.get("sentiment_corrected") or d.get("sentiment"),
+                "emotion": d.get("emotion_corrected") or emotion_of(d),
                 "rating": d.get("rating"),
                 "timestamp": (
                     d.get("timestamp").isoformat()

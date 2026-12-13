@@ -2,7 +2,6 @@
 
 from services.prediction_fields import prediction_fields
 from repositories import predictions as prediction_repository
-from clients.model import predict as model_predict
 
 from datetime import datetime
 from sqlalchemy.orm import Session
@@ -12,7 +11,7 @@ from fastapi import HTTPException
 from services.routing import (
     resolve_project_routing,
     predict_review_two_tier,
-    TierUnavailable,
+    TierUnavailable, call_emotion_tier,
 )
 
 async def predict(
@@ -33,33 +32,17 @@ async def predict(
     apply_mode, manual_url, manual_tier = resolve_project_routing(project_id, db)
     pid_param = str(project_id) if project_id != 0 else "default"
 
-    routed_tier = None
-    if apply_mode == "auto":
-        try:
+    try:
+        if apply_mode == "auto":
             res = predict_review_two_tier(review_text, pid_param)
-        except TierUnavailable as exc:
-            raise HTTPException(
-                status_code=503,
-                detail="Không có kết quả dự đoán khả dụng.",
-            ) from exc
-
-        sent, conf, actual_v = prediction_fields(
-            res, missing_confidence=0.0, missing_version=model_version
-        )
-        routed_tier = res["routing"]["final_tier"]
-
-    else:
-        try:
-            res = model_predict(manual_url, review_text, pid_param, timeout=10)
-            sent, conf, actual_v = prediction_fields(
-                res, missing_confidence=1.0, missing_version=model_version
-            )
+            routed_tier = res["routing"]["final_tier"]
+        else:
+            res = call_emotion_tier(manual_tier, review_text, pid_param, timeout=10)
             routed_tier = manual_tier
-        except Exception:
-            # Giữ hành vi dự phòng cũ của Manual mà test đang bảo vệ.
-            res = {"sentiment": "neutral"}
-            sent, conf, actual_v = "neutral", 0.0, "Error"
+    except TierUnavailable as exc:
+        raise HTTPException(status_code=503, detail="No valid emotion prediction available.") from exc
 
+    sent, conf, actual_v = prediction_fields(res, missing_confidence=0.0, missing_version=model_version)
     prediction_repository.insert_one(
         {
             "text": review_text,
@@ -72,8 +55,7 @@ async def predict(
             "source": "instant_analysis",
             "apply_mode": apply_mode,
             "routed_tier": routed_tier,
-            **({key: res[key] for key in ("emotion_labels", "routing", "status")}
-               if apply_mode == "auto" else {}),
+            **{k: res[k] for k in ("emotion", "emotion_labels", "routing", "status") if k in res},
             "rating": rating,
             "app_version": app_version,
         }

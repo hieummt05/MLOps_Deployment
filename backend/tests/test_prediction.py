@@ -13,7 +13,7 @@ from requests.exceptions import HTTPError
 
 def model_result(sentiment="positive", confidence=0.95):
     return {
-        "sentiment": sentiment,
+        "emotion_labels": ["joy"],
         "confidence": confidence,
         "model_info": {"version": "7"},
     }
@@ -28,23 +28,23 @@ def test_manual_prediction_saves_history(client, auth, resources, monkeypatch):
         headers=auth,
     )
     assert response.status_code == 200
-    assert response.json()["sentiment"] == "positive"
+    assert response.json()["emotion"] == "joy"
+    assert "sentiment" not in response.json()
     saved = resources.mongo_database.predictions_log.find_one()
     assert saved["text"] == "great app" and saved["routed_tier"] == "basic"
     assert saved["source"] == "instant_analysis"
     assert transport.call_args.kwargs["params"]["project_id"] == "1"
 
 
-def test_failed_manual_service_keeps_existing_fallback(
+def test_failed_manual_service_does_not_fabricate_neutral(
     client, auth, resources, monkeypatch
 ):
-    monkeypatch.setattr(http, "post", Mock(side_effect=RuntimeError("offline")))
+    monkeypatch.setattr(http, "post", Mock(side_effect=HTTPError("offline")))
     response = client.post(
         "/predict", params={"review_text": "hello", "project_id": 1}, headers=auth
     )
-    assert response.json() == {"sentiment": "neutral"}
-    saved = resources.mongo_database.predictions_log.find_one()
-    assert saved["confidence"] == 0 and saved["model_version"] == "Error"
+    assert response.status_code == 503
+    assert resources.mongo_database.predictions_log.find_one() is None
 
 
 @pytest.mark.parametrize("tier", ["basic", "pro", "vip"])
@@ -94,6 +94,9 @@ def test_csv_150_limit_and_destination(
     )
     assert response.status_code == 200
     assert response.json()["total"] == 160 and response.json()["processed"] == 150
+    assert len(response.json()["summary"]) == 8
+    assert response.json()["summary"]["joy"] == 150
+    assert all(r["emotion"] == "joy" and "sentiment" not in r for r in response.json()["results"])
     assert resources.mongo_database[collection].count_documents({}) == 150
     assert resources.mongo_database[collection].find_one()["text"] == "review 0"
 
@@ -309,7 +312,7 @@ def test_auto_prediction_stops_at_basic_when_policy_accepts(
 
     basic_result = {
         "emotion_labels": ["joy"],
-        "sentiment": "positive",
+        "emotion": "joy",
         "model_info": {"version": "7"},
     }
     fake_policy = Mock(return_value=True)
@@ -336,3 +339,15 @@ def test_auto_prediction_stops_at_basic_when_policy_accepts(
     )
     assert saved is not None
     assert saved["routed_tier"] == "basic"
+
+
+@pytest.mark.parametrize("payload", [
+    {"emotion_labels": ["joy", "anger"]},
+    {"emotion_labels": ["negative"]},
+    {"emotion_labels": ["joy"], "emotion": "fear"},
+    {"emotion_labels": ["joy"], "task": "multilabel_emotion"},
+])
+def test_rejects_old_or_inconsistent_models(monkeypatch, payload):
+    monkeypatch.setattr(routing, "predict_checked", Mock(return_value=payload))
+    with pytest.raises(routing.TierUnavailable):
+        routing.call_emotion_tier("basic", "test", "default")

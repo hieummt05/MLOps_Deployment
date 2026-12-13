@@ -1,4 +1,5 @@
 "use client";
+import { EMOTIONS, emotionName, emotionColor } from "@/types/domain";
 import { ChartViewport } from "@/features/analytics/components/ChartViewport";
 import { Activity, Download, Loader2 } from "lucide-react";
 import {
@@ -64,7 +65,7 @@ export default function DashboardScreen() {
             Project Dashboard
           </h1>
           <p className="text-slate-500 text-lg">
-            Deep sentiment analysis for {activeProject?.name}.
+            Emotion analysis for {activeProject?.name}.
           </p>
         </div>
         <div className="flex gap-3">
@@ -89,44 +90,18 @@ export default function DashboardScreen() {
                 Historical Trends
               </h2>
               <p className="text-sm text-slate-400">
-                Longitudinal sentiment distribution
+                Longitudinal emotion distribution
               </p>
             </div>
-            <div className="flex gap-2">
-              <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-slate-400">
-                <div className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500"></div>{" "}
-                  Positive
-                </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-indigo-500"></div>{" "}
-                  Neutral
-                </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-red-500"></div>{" "}
-                  Negative
-                </div>
-              </div>
+            <div className="flex flex-wrap gap-2 text-xs font-semibold capitalize">
+              {sentimentData.map(item => <span key={item.name} style={{color:item.color}}>{item.name}</span>)}
             </div>
           </div>
 
           <div className="h-[350px] w-full">
             <ChartViewport width="100%" height="100%">
               <AreaChart data={monthlyData}>
-                <defs>
-                  <linearGradient id="colorPos" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.1} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="colorNeg" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1} />
-                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="colorNeu" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
+
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
@@ -151,39 +126,19 @@ export default function DashboardScreen() {
                     boxShadow: "0 20px 25px -5px rgb(0 0 0 / 0.1)",
                   }}
                 />
-                <Area
-                  type="monotone"
-                  dataKey="positive"
-                  stroke="#10b981"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#colorPos)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="neutral"
-                  stroke="#6366f1"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#colorNeu)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="negative"
-                  stroke="#ef4444"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#colorNeg)"
-                />
-              </AreaChart>
+                {EMOTIONS.map(label => (
+                <Area key={label} name={emotionName(label)} dataKey={label} stackId="emotions"
+                  stroke={emotionColor[label]} fill={emotionColor[label]} fillOpacity={0.55} />
+              ))}
+            </AreaChart>
             </ChartViewport>
           </div>
         </div>
 
-        {/* Sentiment Distribution Pie Chart */}
+        {/* Emotion Distribution Pie Chart */}
         <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col">
           <h2 className="text-xl font-bold text-slate-800 mb-2">
-            Sentiment Split
+            Emotion Split
           </h2>
           <p className="text-sm text-slate-400 mb-8">
             Overall proportion of user feelings
@@ -219,7 +174,7 @@ export default function DashboardScreen() {
           </div>
 
           <div className="mt-8 pt-8 border-t border-slate-50 text-center">
-            <p className="text-sm font-bold text-slate-900">Total Analyzed</p>
+            <p className="text-sm font-bold text-slate-900">Single-label</p>
             <p className="text-2xl font-black text-brand mt-1">
               {sentimentData
                 .reduce((acc, curr) => acc + curr.value, 0)
@@ -269,7 +224,7 @@ export default function DashboardScreen() {
           </div>
         </div>
 
-        {/* Top Negative Issues */}
+        {/* Frequent complaints */}
         <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
           <h2 className="text-lg font-bold text-slate-800 mb-2">
             Top Negative Issues
@@ -305,10 +260,10 @@ export default function DashboardScreen() {
           </div>
         </div>
 
-        {/* Sentiment by Version */}
+        {/* Emotion by Version */}
         <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
           <h2 className="text-lg font-bold text-slate-800 mb-2">
-            Sentiment by Version
+            Emotion by Version
           </h2>
           <p className="text-xs text-slate-400 mb-6">
             Positivity rate per release
@@ -334,13 +289,11 @@ export default function DashboardScreen() {
                   unit="%"
                 />
                 <Tooltip />
-                <Bar
-                  dataKey="positive_rate"
-                  fill="#10b981"
-                  radius={[4, 4, 0, 0]}
-                  name="Positive %"
-                />
-              </BarChart>
+                {EMOTIONS.map(label => (
+                <Bar key={label} dataKey={label} name={emotionName(label) + " %"}
+                  fill={emotionColor[label]} stackId="emotions" />
+              ))}
+            </BarChart>
             </ChartViewport>
           </div>
         </div>

@@ -1,4 +1,5 @@
 "use client";
+import { EMOTIONS, emotionName, emotionColor } from "@/types/domain";
 import { ChartViewport } from "@/features/analytics/components/ChartViewport";
 import type { HubController } from "@/features/hub/hooks/useHubController";
 import {
@@ -27,26 +28,10 @@ export function VersionActivityCharts({
         <h2 className="text-xl font-black text-slate-800 tracking-tight mb-2">
           Version Intelligence
         </h2>
-        <div className="flex gap-4 mb-10">
-          <span className="flex items-center gap-1.5 text-[11px] font-black text-teal-500 uppercase tracking-widest">
-            <div className="w-1.5 h-1.5 bg-teal-500 rounded-full" /> Positivity
-            %
-          </span>
-          <span className="flex items-center gap-1.5 text-[11px] font-black text-coral-500 uppercase tracking-widest">
-            <div className="w-1.5 h-1.5 bg-coral-500 rounded-full" /> Negativity
-            %
-          </span>
-        </div>
+        <p className="mb-6 text-sm text-slate-500">Emotion share by app version (%)</p>
         <div className="h-[300px] w-full print:h-[220px]">
           <ChartViewport width="100%" height="100%">
-            <BarChart
-              data={versionData.map((v) => ({
-                ...v,
-                negative_rate:
-                  versionNegativeData.find((nv) => nv.version === v.version)
-                    ?.negative_rate || 0,
-              }))}
-            >
+            <BarChart data={versionData}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
@@ -67,22 +52,10 @@ export function VersionActivityCharts({
               <Tooltip
                 contentStyle={{ borderRadius: "1rem", border: "none" }}
               />
-              <Bar
-                dataKey="positive_rate"
-                fill="#14b8a6"
-                radius={[4, 4, 0, 0]}
-                name="Positive %"
-                barSize={12}
-                animationDuration={1000}
-              />
-              <Bar
-                dataKey="negative_rate"
-                fill="#f43f5e"
-                radius={[4, 4, 0, 0]}
-                name="Negative %"
-                barSize={12}
-                animationDuration={1000}
-              />
+              {EMOTIONS.map(label => (
+                <Bar key={label} dataKey={label} name={emotionName(label) + " %"}
+                  fill={emotionColor[label]} stackId="emotions" />
+              ))}
             </BarChart>
           </ChartViewport>
         </div>

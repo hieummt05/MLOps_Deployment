@@ -1,3 +1,26 @@
+export const EMOTIONS = ["joy", "sadness", "fear", "anger", "disgust", "surprise", "contempt", "no_emotion"] as const;
+export type Emotion = (typeof EMOTIONS)[number];
+
+export const emotionColor: Record<Emotion, string> = {
+  joy: "#059669", sadness: "#2563eb", fear: "#7c3aed", anger: "#e11d48",
+  disgust: "#65a30d", surprise: "#d97706", contempt: "#c2410c", no_emotion: "#64748b",
+};
+
+export const emotionStyle: Record<Emotion, string> = {
+  joy: "bg-emerald-50 text-emerald-700",
+  sadness: "bg-blue-50 text-blue-700",
+  fear: "bg-violet-50 text-violet-700",
+  anger: "bg-rose-50 text-rose-700",
+  disgust: "bg-lime-50 text-lime-800",
+  surprise: "bg-amber-50 text-amber-800",
+  contempt: "bg-orange-50 text-orange-800",
+  no_emotion: "bg-slate-100 text-slate-600",
+};
+
+export function emotionName(label?: Emotion | null) {
+  return label ? label.replace("_", " ") : "Legacy / unavailable";
+}
+
 /** Wire types for the existing three-class API. Emotion migration is separate. */
 export type Sentiment = "positive" | "negative" | "neutral";
 export const MODEL_TIERS = [
@@ -25,7 +48,7 @@ export interface Stats {
   accuracy: string | null;
   drift_score: string | null;
 }
-export interface MonthlyDatum {
+export interface MonthlyDatum extends Partial<Record<Emotion, number>> {
   month: string;
   date?: string;
   positive: number;
@@ -55,6 +78,8 @@ export interface Review {
   id: string;
   text: string;
   sentiment: Sentiment;
+  emotion?: Emotion | null;
+  emotion_corrected?: Emotion | null;
   sentiment_corrected?: Sentiment | null;
   confidence: number;
   timestamp: string;
@@ -100,16 +125,14 @@ export interface RegisteredModel {
   metrics: ModelMetrics;
 }
 export interface TierPrediction {
-  sentiment: Sentiment | "error";
+  emotion?: Emotion;
+  error?: string;
   confidence: number;
   version?: string;
 }
 export interface PredictionResult {
-  sentiment: Sentiment;
+  emotion: Emotion;
   confidence: number;
-  sentiment_source?: "derived_from_emotion";
-  sentiment_projection?: "mixed" | "positive_emotion" | "negative_emotion" | "no_polar_emotion";
-  emotion_labels?: string[];
   scores?: Record<string, number>;
   tier?: string;
   model_version?: string;
@@ -137,16 +160,16 @@ export interface PredictionResult {
 export interface CsvRow {
   id: number;
   text: string;
-  sentiment: Sentiment;
+  emotion: Emotion;
+  model_version: string;
   tier: ModelTier;
-  emotion_labels?: string[];
   status?: "ok" | "degraded";
   routing?: {attempted_tiers: ModelTier[]; final_tier: ModelTier; router_version?: string};
   escalations: number;
   time: string;
 }
 export interface CsvAnalysisResult {
-  summary: Record<Sentiment, number>;
+  summary: Record<Emotion, number>;
   results: CsvRow[];
   total: number;
   processed: number;

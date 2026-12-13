@@ -33,7 +33,7 @@ def test_feedback_and_dataset(client, auth, resources):
             "/correction",
             params={
                 "prediction_id": str(ident),
-                "corrected_sentiment": "positive",
+                "corrected_sentiment": "joy",
                 "project_id": 1,
             },
             headers=auth,
@@ -41,7 +41,7 @@ def test_feedback_and_dataset(client, auth, resources):
         == 200
     )
     with resources.hitl_session_factory() as db:
-        assert db.query(HitlComment).one().sentiment_label == "positive"
+        assert db.query(HitlComment).one().sentiment_label == "joy"
     response = client.post(
         "/correction/submit-audit",
         params={"dataset_name": "human-reviewed", "project_id": 1},
@@ -50,7 +50,7 @@ def test_feedback_and_dataset(client, auth, resources):
     )
     assert response.json()["count"] == 1
     assert (
-        resources.mongo_database.training_datasets.find_one()["sentiment"] == "positive"
+        resources.mongo_database.training_datasets.find_one()["emotion"] == "joy"
     )
     assert resources.mongo_database.predictions_log.find_one()["is_audited"] is True
     with resources.session_factory() as db:

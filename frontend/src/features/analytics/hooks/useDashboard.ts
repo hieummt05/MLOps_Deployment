@@ -1,4 +1,5 @@
 "use client";
+import { EMOTIONS, emotionName, emotionColor } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import * as analyticsApi from "@/features/analytics/api";
@@ -84,32 +85,11 @@ export function useDashboard() {
     window.print();
   };
 
-  const sentimentData = [
-    {
-      name: "Positive",
-      value: (monthlyData || []).reduce(
-        (acc, curr) => acc + (curr?.positive || 0),
-        0,
-      ),
-      color: "#10b981",
-    },
-    {
-      name: "Negative",
-      value: (monthlyData || []).reduce(
-        (acc, curr) => acc + (curr?.negative || 0),
-        0,
-      ),
-      color: "#ef4444",
-    },
-    {
-      name: "Neutral",
-      value: (monthlyData || []).reduce(
-        (acc, curr) => acc + (curr?.neutral || 0),
-        0,
-      ),
-      color: "#6366f1",
-    },
-  ].filter((d) => d.value > 0);
+  const sentimentData = EMOTIONS.map(label => ({
+    name: emotionName(label),
+    value: (monthlyData || []).reduce((sum, row) => sum + (row[label] ?? 0), 0),
+    color: emotionColor[label],
+  })).filter(row => row.value > 0);
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

@@ -70,7 +70,7 @@ export function useCsvAnalysis() {
 
   const handleDownloadResults = () => {
     if (!results || !results.results) return;
-    const headers = ["id", "time", "text", "sentiment", "tier", "escalations", "mode", "emotions", "path", "status", "router_version"];
+    const headers = ["id", "time", "text", "emotion", "tier", "escalations", "mode", "model_version", "path", "status", "router_version"];
     const csvContent = [
       headers.join(","),
       ...results.results.map((r) =>
@@ -78,11 +78,11 @@ export function useCsvAnalysis() {
           r.id,
           `"${r.time}"`,
           `"${r.text.replace(/"/g, '""')}"`,
-          r.sentiment,
+          r.emotion,
           r.tier ?? "",
           r.escalations ?? 0,
           results.apply_mode,
-          r.emotion_labels?.join(";") ?? "",
+          r.model_version,
           r.routing?.attempted_tiers.join(" -> ") ?? r.tier,
           r.status ?? "",
           r.routing?.router_version ?? "",

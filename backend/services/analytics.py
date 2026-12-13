@@ -1,5 +1,7 @@
 """Analytics workflows; HTTP handling is in api.routes."""
 
+from services.prediction_fields import EMOTIONS, emotion_of
+
 from repositories import predictions as prediction_repository
 
 from datetime import datetime
@@ -80,9 +82,13 @@ def get_monthly_analytics(
                     "negative": 0,
                     "neutral": 0,
                     "ratings": [],
+                    "emotions": dict.fromkeys(EMOTIONS, 0),
                     "count": 0,
                 }
-            if sent in results[k]:
+            emotion = d.get("emotion_corrected") or emotion_of(d)
+            if emotion in EMOTIONS:
+                results[k]["emotions"][emotion] += 1
+            if sent in ("positive", "negative", "neutral"):
                 results[k][sent] += 1
             if rating is not None:
                 results[k]["ratings"].append(float(rating))
@@ -96,6 +102,7 @@ def get_monthly_analytics(
         final.append(
             {
                 "date": d,
+                **c["emotions"],
                 "positive": c["positive"],
                 "negative": c["negative"],
                 "neutral": c["neutral"],
@@ -243,7 +250,10 @@ def get_version_sentiment(
     for d in cursor:
         v = d.get("app_version") or "Unknown"
         if v not in versions:
-            versions[v] = {"positive": 0, "total": 0}
+            versions[v] = {"positive": 0, "total": 0, "emotions": dict.fromkeys(EMOTIONS, 0)}
+        emotion = d.get("emotion_corrected") or emotion_of(d)
+        if emotion in EMOTIONS:
+            versions[v]["emotions"][emotion] += 1
         sent = d.get("sentiment_corrected") or d.get("sentiment", "neutral")
         if sent == "positive":
             versions[v]["positive"] += 1
@@ -255,6 +265,8 @@ def get_version_sentiment(
             res.append(
                 {
                     "version": v,
+                    **{k: round(n * 100 / max(1, sum(stats["emotions"].values())), 1)
+                       for k, n in stats["emotions"].items()},
                     "positive_rate": round(stats["positive"] / stats["total"] * 100, 1),
                     "total": stats["total"],
                 }
@@ -390,6 +402,9 @@ def get_history(project_id: int = None, db: Session = None, current_user: User =
             {
                 "id": str(d["_id"]),
                 "text": d.get("text", "No Content"),
+                "emotion": emotion_of(d),
+                "emotion_corrected": d.get("emotion_corrected"),
+                "routed_tier": d.get("routed_tier"),
                 "sentiment": d.get("sentiment", "neutral"),
                 "sentiment_corrected": d.get("sentiment_corrected"),
                 "confidence": d.get("confidence", 1.0),

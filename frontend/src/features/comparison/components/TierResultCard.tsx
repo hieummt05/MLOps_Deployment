@@ -1,6 +1,7 @@
 "use client";
 import { clsx } from "clsx";
-import { Info, ShieldAlert } from "lucide-react";
+import { Sparkles } from "lucide-react";
+import { emotionName, emotionStyle } from "@/types/domain";
 import type { TierPrediction } from "@/types/domain";
 export const TierResultCard = ({
   tier,
@@ -9,7 +10,7 @@ export const TierResultCard = ({
   tier: string;
   data: TierPrediction;
 }) => {
-  const isError = data.sentiment === "error";
+  const isError = !data.emotion;
   return (
     <div
       className={clsx(
@@ -25,31 +26,19 @@ export const TierResultCard = ({
       <div
         className={clsx(
           "w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-xl transition-transform group-hover:scale-110",
-          data.sentiment === "positive"
-            ? "bg-emerald-500 text-white shadow-emerald-200"
-            : data.sentiment === "negative"
-              ? "bg-rose-500 text-white shadow-rose-200"
-              : data.sentiment === "neutral"
-                ? "bg-indigo-500 text-white shadow-indigo-200"
-                : "bg-slate-100 text-slate-400 shadow-none",
+          data.emotion ? emotionStyle[data.emotion] : "bg-slate-100 text-slate-400",
         )}
       >
-        {data.sentiment === "positive" ? (
-          <CheckCircle2 className="w-6 h-6" />
-        ) : data.sentiment === "negative" ? (
-          <ShieldAlert className="w-6 h-6" />
-        ) : (
-          <Info className="w-6 h-6" />
-        )}
+        <Sparkles className="w-6 h-6" />
       </div>
 
       <h3 className="text-lg font-semibold text-slate-900 uppercase tracking-tighter mb-1">
-        {isError ? "OFFLINE" : data.sentiment}
+        {isError ? "OFFLINE" : emotionName(data.emotion)}
       </h3>
       <p className="text-xs font-bold text-slate-400 mb-4 uppercase tracking-widest">
         {isError
           ? "Service Unavailable"
-          : `${(data.confidence * 100).toFixed(1)}% Confidence`}
+          : `${(data.confidence * 100).toFixed(1)}% Model score`}
       </p>
 
       <div className="mt-auto w-full pt-4 border-t border-slate-50 space-y-2">

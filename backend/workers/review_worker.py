@@ -2,13 +2,12 @@
 
 from services.prediction_fields import prediction_fields
 from repositories import predictions as prediction_repository
-from clients.model import predict as model_predict
 
 import json
 from db.runtime import SessionLocal, redis_client
 from db.models import Ticket
 from core.config import QUEUE_NAME
-from services.routing import resolve_project_routing, predict_review_two_tier
+from services.routing import resolve_project_routing, predict_review_two_tier, call_emotion_tier
 from services.notifications import check_and_trigger_alerts
 from core.timestamps import review_timestamp
 
@@ -38,13 +37,10 @@ def process_review(data, db_session):
             "emotion_labels": res["emotion_labels"],
         }
     else:
-        try:
-            res = model_predict(manual_url, txt, pid_param, timeout=10)
-            sent, conf, m_version = prediction_fields(
-                res, missing_confidence=1.0, missing_version="Unknown"
-            )
-        except Exception:
-            sent, conf, m_version = "neutral", 0.0, "Error"
+        res = call_emotion_tier(manual_tier, txt, pid_param, timeout=10)
+        sent, conf, m_version = prediction_fields(res, missing_confidence=0.0, missing_version="Unknown")
+        serving_fields = {"apply_mode": "manual", "routed_tier": manual_tier}
+    serving_fields.update(emotion=res["emotion"], emotion_labels=res["emotion_labels"])
 
     prediction_repository.insert_one(
         {

@@ -24,3 +24,7 @@ export function postApiCorrectionSubmitAudit(
 export function getUserHistory(config?: AxiosRequestConfig) {
   return client.get<Review[]>("/api/user-history", config);
 }
+
+export function correctEmotion(config: AxiosRequestConfig) {
+  return client.post("/api/correction", null, config);
+}

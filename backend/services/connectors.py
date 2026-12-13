@@ -1,5 +1,7 @@
 """Connectors workflows; HTTP handling is in api.routes."""
 
+from services.routing import call_emotion_tier
+
 from services.prediction_fields import prediction_fields
 from repositories import predictions as prediction_repository
 from clients.model import predict as model_predict
@@ -80,6 +82,7 @@ def sync_connector(connector_id: int, db: Session = None, current_user: User = N
                 txt = str(item["content"])
                 item_ts = item["at"]
 
+                pred_res = {}
                 # Dynamic Routing: Use the globally selected model
                 try:
                     target_url = get_current_model_url(db)
@@ -97,6 +100,7 @@ def sync_connector(connector_id: int, db: Session = None, current_user: User = N
 
                 entry = {
                     "reviewId": r_id,
+                    "emotion": pred_res.get("emotion"),
                     "text": txt,
                     "sentiment": sent,
                     "confidence": conf,
@@ -178,15 +182,15 @@ def compare_tiers(review_text: str, current_user: User = None):
     results = {}
     for tier, url in MODEL_TIER_URLS.items():
         try:
-            res = model_predict(url, review_text, "default", timeout=5)
+            res = call_emotion_tier(tier, review_text, "default", timeout=5)
             results[tier] = {
-                "sentiment": res.get("sentiment", "neutral"),
+                "emotion": res["emotion"],
                 "confidence": res.get("confidence", 0.0),
                 "version": res.get("model_info", {}).get("version", "N/A"),
             }
         except:
             results[tier] = {
-                "sentiment": "error",
+                "error": "offline",
                 "confidence": 0.0,
                 "version": "offline",
             }

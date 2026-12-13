@@ -25,7 +25,7 @@ def test_worker_preserves_client_timestamp(resources, monkeypatch):
         http,
         "post",
         Mock(
-            return_value=Mock(json=lambda: {"sentiment": "negative", "confidence": 0.9})
+            return_value=Mock(json=lambda: {"emotion_labels": ["anger"], "confidence": 0.9})
         ),
     )
     alerts = Mock()
@@ -88,7 +88,7 @@ def test_worker_continues_after_missing_timestamp(resources, monkeypatch):
     queue.brpop.side_effect = pop
     monkeypatch.setattr(review_worker, "redis_client", lambda: queue)
     monkeypatch.setattr(
-        http, "post", Mock(return_value=Mock(json=lambda: {"sentiment": "positive"}))
+        http, "post", Mock(return_value=Mock(json=lambda: {"emotion_labels": ["joy"]}))
     )
     monkeypatch.setattr(review_worker, "check_and_trigger_alerts", Mock())
     before = datetime.utcnow()

@@ -1,4 +1,5 @@
 "use client";
+import { EMOTIONS, emotionName, emotionStyle } from "@/types/domain";
 
 import type { HubController } from "@/features/hub/hooks/useHubController";
 import { clsx } from "clsx";
@@ -65,7 +66,7 @@ export function WorkspaceAuditPanel({
                 Confidence
               </th>
               <th className="pb-6 pt-6 text-xs font-black text-slate-400 uppercase tracking-widest text-center">
-                Correct Sentiment
+                Correct emotion
               </th>
             </tr>
           </thead>
@@ -94,19 +95,15 @@ export function WorkspaceAuditPanel({
                     <span
                       className={clsx(
                         "px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest border w-fit",
-                        item.sentiment === "positive"
-                          ? "bg-teal-50 text-teal-600 border-teal-100"
-                          : item.sentiment === "negative"
-                            ? "bg-coral-50 text-coral-600 border-coral-100"
-                            : "bg-indigo-50 text-indigo-600 border-indigo-100",
+                        item.emotion ? emotionStyle[item.emotion] : "bg-slate-100 text-slate-500",
                       )}
                     >
-                      {item.sentiment}
+                      {emotionName(item.emotion)}
                     </span>
-                    {item.sentiment_corrected && (
+                    {item.emotion_corrected && (
                       <div className="flex items-center gap-1.5 text-[11px] font-black text-brand uppercase">
                         <CheckCircle2 className="w-3 h-3" /> Audit:{" "}
-                        {item.sentiment_corrected}
+                        {item.emotion_corrected}
                       </div>
                     )}
                     {pendingCorrections[item.id] && (
@@ -124,39 +121,15 @@ export function WorkspaceAuditPanel({
                 </td>
                 <td className="py-8">
                   <div className="flex justify-center gap-2">
-                    <button
-                      onClick={() => handleCorrection(item.id, "positive")}
-                      className={clsx(
-                        "p-3 rounded-2xl transition-all shadow-sm border",
-                        pendingCorrections[item.id] === "positive"
-                          ? "bg-teal-500 text-white border-teal-500 shadow-teal-200"
-                          : "bg-white border-slate-100 text-slate-300 hover:border-teal-200 hover:text-teal-500",
-                      )}
+                    <select
+                      aria-label="Correct emotion"
+                      className="p-3 rounded-xl border border-slate-200 text-xs"
+                      value={pendingCorrections[item.id] ?? item.emotion_corrected ?? item.emotion ?? ""}
+                      onChange={e => handleCorrection(item.id, e.target.value)}
                     >
-                      <TrendingUp className="w-5 h-5" />
-                    </button>
-                    <button
-                      onClick={() => handleCorrection(item.id, "negative")}
-                      className={clsx(
-                        "p-3 rounded-2xl transition-all shadow-sm border",
-                        pendingCorrections[item.id] === "negative"
-                          ? "bg-coral-500 text-white border-coral-500 shadow-coral-200"
-                          : "bg-white border-slate-100 text-slate-300 hover:border-coral-200 hover:text-coral-500",
-                      )}
-                    >
-                      <TrendingUp className="w-5 h-5 rotate-180" />
-                    </button>
-                    <button
-                      onClick={() => handleCorrection(item.id, "neutral")}
-                      className={clsx(
-                        "p-3 rounded-2xl transition-all shadow-sm border",
-                        pendingCorrections[item.id] === "neutral"
-                          ? "bg-indigo-500 text-white border-indigo-500 shadow-indigo-200"
-                          : "bg-white border-slate-100 text-slate-300 hover:border-indigo-200 hover:text-indigo-500",
-                      )}
-                    >
-                      <Activity className="w-5 h-5" />
-                    </button>
+                      <option disabled value="">Choose emotion</option>
+                      {EMOTIONS.map(label => <option key={label} value={label}>{emotionName(label)}</option>)}
+                    </select>
                   </div>
                 </td>
               </tr>

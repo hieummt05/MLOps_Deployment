@@ -1,5 +1,7 @@
 """Feedback workflows; HTTP handling is in api.routes."""
 
+from services.prediction_fields import EMOTIONS, legacy_polarity, emotion_of
+
 from repositories import datasets as dataset_repository
 from repositories import predictions as prediction_repository
 
@@ -25,7 +27,8 @@ def correction(
     # 1. Update MongoDB
     res = prediction_repository.find_one_and_update(
         {"_id": ObjectId(prediction_id)},
-        {"$set": {"sentiment_corrected": corrected_sentiment}},
+        {"$set": ({"emotion_corrected": corrected_sentiment, "sentiment_corrected": legacy_polarity(corrected_sentiment)}
+                   if corrected_sentiment in EMOTIONS else {"sentiment_corrected": corrected_sentiment})},
         return_document=True,
     )
 
@@ -117,6 +120,7 @@ def submit_audit_batch(
         entry = {
             "text": record.get("text"),
             "sentiment": final_sentiment,
+            "emotion": record.get("emotion_corrected") or emotion_of(record),
             "confidence": 1.0,  # Human verified
             "project_id": project_id,
             "dataset_name": dataset_name,

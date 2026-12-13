@@ -1,4 +1,5 @@
 "use client";
+import { EMOTIONS, emotionName, emotionColor } from "@/types/domain";
 import { ChartViewport } from "@/features/analytics/components/ChartViewport";
 import type { HubController } from "@/features/hub/hooks/useHubController";
 import {
@@ -24,28 +25,14 @@ export function TrendSummary({
           <h2 className="text-xl font-black text-slate-800 tracking-tight">
             Intelligence Trends
           </h2>
-          <div className="flex gap-4">
-            <span className="flex items-center gap-1.5 text-xs font-black text-teal-500 uppercase tracking-widest">
-              <div className="w-2 h-2 bg-teal-500 rounded-full" /> Positive
-            </span>
-            <span className="flex items-center gap-1.5 text-xs font-black text-coral-500 uppercase tracking-widest">
-              <div className="w-2 h-2 bg-coral-500 rounded-full" /> Negative
-            </span>
-          </div>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold capitalize">
+              {sentimentData.map(item => <span key={item.name} style={{color:item.color}}>{item.name}</span>)}
+            </div>
         </div>
         <div className="h-[350px] w-full print:h-[250px]">
           <ChartViewport width="100%" height="100%">
             <AreaChart data={monthlyData}>
-              <defs>
-                <linearGradient id="colorPos" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#14b8a6" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="colorNeg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
-                </linearGradient>
-              </defs>
+
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
@@ -70,31 +57,17 @@ export function TrendSummary({
                   boxShadow: "0 20px 25px -5px rgb(0 0 0 / 0.1)",
                 }}
               />
-              <Area
-                type="monotone"
-                dataKey="positive"
-                stroke="#14b8a6"
-                strokeWidth={4}
-                fillOpacity={1}
-                fill="url(#colorPos)"
-                animationDuration={1200}
-              />
-              <Area
-                type="monotone"
-                dataKey="negative"
-                stroke="#f43f5e"
-                strokeWidth={4}
-                fillOpacity={1}
-                fill="url(#colorNeg)"
-                animationDuration={1200}
-              />
+              {EMOTIONS.map(label => (
+                <Area key={label} name={emotionName(label)} dataKey={label} stackId="emotions"
+                  stroke={emotionColor[label]} fill={emotionColor[label]} fillOpacity={0.55} />
+              ))}
             </AreaChart>
           </ChartViewport>
         </div>
       </div>
       <div className="bg-white p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 flex flex-col items-center justify-center print:shadow-none print:border-slate-100">
         <h2 className="text-xl font-black text-slate-800 tracking-tight mb-10 w-full text-left">
-          Sentiment Split
+          Emotion Split
         </h2>
         <div className="flex-1 h-[280px] w-full relative print:h-[200px]">
           <ChartViewport width="100%" height="100%">
@@ -112,7 +85,7 @@ export function TrendSummary({
                 {sentimentData.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={["#14b8a6", "#f43f5e", "#6366f1"][index % 3]}
+                    fill={entry.color}
                   />
                 ))}
               </Pie>
@@ -123,7 +96,7 @@ export function TrendSummary({
           </ChartViewport>
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
-              Total Analyzed
+              Single-label
             </p>
             <p className="text-4xl font-black text-slate-900 tracking-tighter tabular-nums print:text-2xl">
               {sentimentData

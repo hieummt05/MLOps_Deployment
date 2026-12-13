@@ -1,4 +1,5 @@
 "use client";
+import { EMOTIONS, emotionName } from "@/types/domain";
 
 import type { HubController } from "@/features/hub/hooks/useHubController";
 import { clsx } from "clsx";
@@ -107,9 +108,8 @@ export function MonitoringToolbar({
           onChange={(e) => setExportSentiment(e.target.value)}
           className="bg-slate-50 text-xs font-black uppercase px-3 py-2 rounded-xl outline-none"
         >
-          <option value="all">All Sentiments</option>
-          <option value="positive">Teal (Positive)</option>
-          <option value="negative">Coral (Negative)</option>
+          <option value="all">All emotions</option>
+          {EMOTIONS.map(label => <option key={label} value={label}>{emotionName(label)}</option>)}
         </select>
         <select
           value={exportLimit}

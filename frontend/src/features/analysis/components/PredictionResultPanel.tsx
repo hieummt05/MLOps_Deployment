@@ -1,7 +1,7 @@
 "use client";
 import type { PredictionResult } from "@/types/domain";
-import { clsx } from "clsx";
-import { CheckCircle2, ShieldAlert, Sparkles } from "lucide-react";
+import { emotionName } from "@/types/domain";
+import { Sparkles } from "lucide-react";
 export function PredictionResultPanel({
   prediction,
   selectedModelMetrics,
@@ -11,39 +11,19 @@ export function PredictionResultPanel({
   selectedModelMetrics: { acc: string; lat: string };
   selectedVersion: string;
 }) {
-  const emotions = prediction.emotion_labels ?? [];
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in slide-in-from-top duration-500">
       <div className="md:col-span-2 p-6 bg-white/5 rounded-4xl border border-white/10 flex items-center gap-8">
-        <div
-          className={clsx(
-            "p-5 rounded-2xl shadow-xl",
-            prediction.sentiment === "positive"
-              ? "bg-emerald-500/20 text-emerald-400"
-              : prediction.sentiment === "negative"
-                ? "bg-rose-500/20 text-rose-400"
-                : "bg-blue-500/20 text-blue-400",
-          )}
-        >
-          {prediction.sentiment === "positive" ? (
-            <CheckCircle2 className="w-8 h-8" />
-          ) : (
-            <ShieldAlert className="w-8 h-8" />
-          )}
+        <div className="p-4 rounded-2xl bg-emerald-500/15 text-emerald-400">
+          <Sparkles className="w-7 h-7" />
         </div>
         <div>
-          <p className="text-xs text-slate-500 font-black uppercase tracking-widest mb-1">
-            {emotions.length ? "Predicted emotions" : "AI Classification"}
+          <p className="text-xs text-slate-400 font-black uppercase tracking-widest mb-1">
+            Predicted emotion
           </p>
-          <p className="text-4xl font-black text-white uppercase tracking-tighter">
-            {emotions.length ? emotions.join(", ").replaceAll("_", " ") : prediction.sentiment}
+          <p className="text-3xl font-black text-white uppercase tracking-tight">
+            {emotionName(prediction.emotion)}
           </p>
-          {prediction.sentiment_source === "derived_from_emotion" && (
-            <p className="mt-2 text-xs text-slate-400">
-              Derived sentiment: {prediction.sentiment}
-              {prediction.sentiment_projection === "mixed" ? " (mixed emotions)" : ""}
-            </p>
-          )}
           {prediction.routing && (
             <div className="mt-3 text-xs text-slate-300">
               <p>Attempted: {prediction.routing.attempted_tiers.join(" → ")}</p>
@@ -71,25 +51,25 @@ export function PredictionResultPanel({
       </div>
       <div className="p-6 bg-white/5 rounded-4xl border border-white/10 flex flex-col justify-center">
         <p className="text-xs text-slate-500 font-black uppercase mb-3">
-          {emotions.length ? "Serving details" : "Real MLflow Metrics"}
+          Serving details
         </p>
         <div className="space-y-2">
           <div className="flex justify-between text-xs">
-            <span className="text-slate-400">{emotions.length ? "Model tier:" : "Accuracy:"}</span>{" "}
+            <span className="text-slate-400">Model tier:</span>{" "}
             <span className="text-white font-bold">
-              {emotions.length ? prediction.tier : selectedModelMetrics.acc}
+              {prediction.routing?.final_tier ?? prediction.tier ?? "—"}
             </span>
           </div>
           <div className="flex justify-between text-xs">
             <span className="text-slate-400">Latency:</span>{" "}
             <span className="text-white font-bold">
-              {emotions.length && typeof prediction.model_info?.inference_time_ms === "number"
+              {typeof prediction.model_info?.inference_time_ms === "number"
                 ? `${prediction.model_info.inference_time_ms.toFixed(1)} ms`
                 : selectedModelMetrics.lat}
             </span>
           </div>
           <div className="flex justify-between text-xs">
-            <span className="text-brand">v{prediction.model_version ?? selectedVersion}</span>
+            <span className="text-brand">{prediction.model_version ?? selectedVersion}</span>
           </div>
         </div>
       </div>

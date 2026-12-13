@@ -1,4 +1,5 @@
 "use client";
+import { EMOTIONS, emotionName, emotionStyle } from "@/types/domain";
 import { clsx } from "clsx";
 import {
   BarChart3,
@@ -187,47 +188,21 @@ export default function AnalyzeScreen() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-6">
-                {[
-                  {
-                    label: "Positive",
-                    count: results?.summary?.positive || 0,
-                    color: "text-emerald-500",
-                    bg: "bg-emerald-50",
-                  },
-                  {
-                    label: "Negative",
-                    count: results?.summary?.negative || 0,
-                    color: "text-red-500",
-                    bg: "bg-red-50",
-                  },
-                  {
-                    label: "Neutral",
-                    count: results?.summary?.neutral || 0,
-                    color: "text-blue-500",
-                    bg: "bg-blue-50",
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm"
-                  >
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">
-                      {item.label}
-                    </p>
-                    <p className={clsx("text-2xl font-black", item.color)}>
-                      {item.count}
-                    </p>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {EMOTIONS.map((label) => (
+                  <div key={label} className={clsx("rounded-2xl p-4", emotionStyle[label])}>
+                    <p className="text-xs font-bold uppercase tracking-wide">{emotionName(label)}</p>
+                    <p className="mt-1 text-2xl font-black tabular-nums">{results.summary[label]}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
+              <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-widest">
                       <th className="px-8 py-4">Snippet</th>
-                      <th className="px-8 py-4">Sentiment</th>
+                      <th className="px-8 py-4">Emotion</th>
                       <th className="px-8 py-4">Tier</th>
                     </tr>
                   </thead>
@@ -241,19 +216,9 @@ export default function AnalyzeScreen() {
                           {r?.text || "No content"}
                         </td>
                         <td className="px-8 py-4">
-                          <span
-                            className={clsx(
-                              "px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider",
-                              r.sentiment === "positive"
-                                ? "bg-emerald-50 text-emerald-600"
-                                : r.sentiment === "negative"
-                                  ? "bg-red-50 text-red-600"
-                                  : "bg-blue-50 text-blue-600",
-                            )}
-                          >
-                            {r.sentiment}
+                          <span className={clsx("inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase whitespace-nowrap", emotionStyle[r.emotion])}>
+                            {emotionName(r.emotion)}
                           </span>
-                          <div className="mt-2 text-xs">{r.emotion_labels?.join(", ")}</div>
                         </td>
                         <td className="px-8 py-4">
                           <div className="flex items-center gap-1.5">
@@ -271,7 +236,7 @@ export default function AnalyzeScreen() {
           ) : (
             <div className="h-full min-h-[400px] bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 italic">
               <BarChart3 className="w-12 h-12 mb-4 opacity-20" />
-              <p>Upload a CSV file to begin bulk sentiment extraction.</p>
+              <p>Upload a CSV file to begin bulk emotion analysis.</p>
             </div>
           )}
         </div>
