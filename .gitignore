@@ -128,3 +128,10 @@ ReportLatex_English/
 !/docs/REFACTOR_CHANGELOG.md
 !/docs/REFACTOR_VALIDATION.md
 !/docs/REFACTOR_BACKLOG.md
+
+# Private data: keep these root directories on disk only.
+/data/
+/dataset_final/
+/archive/
+/label-studio-data/
+/annotations/
