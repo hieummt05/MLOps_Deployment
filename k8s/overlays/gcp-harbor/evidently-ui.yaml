@@ -1,0 +1,74 @@
+# A new, empty dashboard. Never mount the historical monitoring dataset.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: evidently-ui-workspace
+  namespace: mlops-sentiment
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: evidently-ui
+  namespace: mlops-sentiment
+spec:
+  type: ClusterIP
+  selector: {app: evidently-ui}
+  ports:
+  - {name: http, port: 8085, targetPort: 8085}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: evidently-ui
+  namespace: mlops-sentiment
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: evidently-ui}
+  template:
+    metadata:
+      labels: {app: evidently-ui}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets: [{name: demo-pull}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: ui
+        # Reuse the pinned Evidently 0.4.33 runtime, not the backend entrypoint or environment.
+        image: 10.43.0.99/mlops/backend@sha256:24c52a87f3cc23b67899649f74317e33b33e2a8b123e7b8964d1bcb4014e9917
+        imagePullPolicy: IfNotPresent
+        workingDir: /tmp
+        command: ["evidently", "ui"]
+        args: ["--host", "0.0.0.0", "--port", "8085", "--workspace", "/workspace/ui"]
+        env:
+        - {name: HOME, value: /tmp}
+        - {name: DO_NOT_TRACK, value: "1"}
+        ports: [{containerPort: 8085}]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+        resources:
+          requests: {cpu: 100m, memory: 256Mi}
+          limits: {cpu: "1", memory: 1Gi}
+        readinessProbe:
+          httpGet: {path: /, port: 8085}
+          periodSeconds: 5
+          timeoutSeconds: 3
+        volumeMounts:
+        - {name: workspace, mountPath: /workspace}
+      volumes:
+      - name: workspace
+        persistentVolumeClaim: {claimName: evidently-ui-workspace}
