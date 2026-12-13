@@ -8,6 +8,7 @@ DAGs and workflows on main. Do not merge main into deploy or vice versa.
 - k8s/overlays/gcp: K3s, Artifact Registry, internal services, no public ingress.
 - k8s/overlays/gcp-harbor: active private K3s demo, extending gcp with pinned
   Harbor digests. The bundled emotion image selects its tier via MODEL_TIER.
+  Standard and Premium stay at zero replicas in this overlay; the shared base is unchanged.
   Auto Apply uses Basic then VIP. Bulk Auto Routing calls the isolated router
   once per row and then one of Basic, Pro or VIP. Evidently is excluded.
   Before first sync, provision the versioned classifier artifact outside Git:
