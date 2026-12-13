@@ -116,18 +116,34 @@ def test_registry_metrics_preserve_real_zeroes(monkeypatch):
     }
 
 
-def test_csv_auto_apply_uses_basic_vip(client, auth, monkeypatch):
-    from services import routing
-    predict = Mock(return_value={"sentiment": "positive", "emotion_labels": ["joy"]})
-    monkeypatch.setattr(routing, "predict_checked", predict)
+def test_csv_rejects_instant_auto_apply(client, auth, resources, monkeypatch):
+    predict = Mock()
+    monkeypatch.setattr(http, "post", predict)
     response = client.post(
         "/analyze-csv", params={"apply_mode": "auto"},
-        files={"file": ("reviews.csv", "text\nfirst\nsecond", "text/csv")}, headers=auth,
+        files={"file": ("reviews.csv", "text\nfirst", "text/csv")}, headers=auth,
     )
-    assert response.json()["tier_distribution"] == {"basic": 0, "pro": 0, "vip": 2}
-    assert response.json()["escalations_total"] == 2
-    assert [x.args[0] for x in predict.call_args_list] == [
-        routing.TIER_URLS[t] for t in ["basic", "vip"] * 2]
+    assert response.status_code == 400
+    assert "manual or router" in response.json()["detail"]
+    predict.assert_not_called()
+    assert not resources.mongo_database.predictions_log.find_one()
+
+
+def test_csv_defaults_to_router_independent_of_dashboard(client, auth, monkeypatch):
+    from services import routing
+    predict = Mock(side_effect=[
+        {"tier": "pro"}, {"sentiment": "positive", "emotion_labels": ["joy"]},
+    ])
+    monkeypatch.setattr(routing, "predict_checked", predict)
+    response = client.post(
+        "/api/analyze-csv",
+        files={"file": ("reviews.csv", "text\nfirst", "text/csv")}, headers=auth,
+    )
+    assert response.status_code == 200
+    assert response.json()["apply_mode"] == "router"
+    assert [c.args[0] for c in predict.call_args_list] == [
+        routing.ROUTER_URL, routing.TIER_URLS["pro"],
+    ]
 
 
 def test_csv_router_saves_real_tiers_and_no_escalation(client, auth, resources, monkeypatch):

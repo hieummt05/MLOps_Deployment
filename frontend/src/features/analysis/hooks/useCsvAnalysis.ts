@@ -19,7 +19,7 @@ export function useCsvAnalysis() {
 
   const [analyzing, setAnalyzing] = useState(false);
 
-  const [applyMode, setApplyMode] = useState<BulkMode>("auto");
+  const [applyMode, setApplyMode] = useState<BulkMode>("router");
 
   const [tier, setTier] = useState("basic");
 

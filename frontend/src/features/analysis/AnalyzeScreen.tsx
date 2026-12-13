@@ -13,7 +13,6 @@ import { MODEL_TIERS as TIERS } from "@/types/domain";
 
 const modes = [
   { id: "manual", name: "Manual", icon: Settings },
-  { id: "auto", name: "Auto Apply", icon: Sparkles },
   { id: "router", name: "Auto Routing", icon: Search },
 ] as const;
 
@@ -121,9 +120,7 @@ export default function AnalyzeScreen() {
                   </select>
                 ) : (
                   <p className="mt-3 text-xs font-medium text-slate-400 italic leading-relaxed">
-                    {applyMode === "router"
-                      ? "The router reads each review and selects one model: Basic, Pro or VIP. No escalation."
-                      : "Basic runs first, then VIP. If VIP fails, a valid Basic result is kept."}
+                    The router selects one model per review: Basic, Pro or VIP. No escalation.
                   </p>
                 )}
               </div>
@@ -163,8 +160,6 @@ export default function AnalyzeScreen() {
                       <p className="text-sm font-bold uppercase tracking-wide">
                         {results.apply_mode === "router"
                           ? "Auto Routing · one model per review"
-                          : results.apply_mode === "auto"
-                          ? `Auto Apply · Basic → VIP · ${results.escalations_total || 0} escalations (${Math.round((results.escalation_rate || 0) * 100)}%)`
                           : `${(results.manual_tier || "").toUpperCase()} tier (fixed)`}
                       </p>
                     </div>
@@ -174,7 +169,7 @@ export default function AnalyzeScreen() {
                     {results.total} rows processed
                   </p>
                 </div>
-                {/* Per-tier distribution (meaningful in auto mode; constant in manual) */}
+                {/* Per-tier distribution (meaningful in router mode; constant in manual) */}
                 <div className="flex flex-wrap gap-2 mt-4">
                   {TIERS.map((t) => (
                     <span
@@ -265,15 +260,6 @@ export default function AnalyzeScreen() {
                             <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
                               {r.tier || "—"}
                             </span>
-                            {r.status === "degraded" && <span className="text-amber-600">Fallback</span>}
-                            {r.escalations > 0 && (
-                              <span
-                                className="text-[11px] font-bold text-amber-500"
-                                title={r.routing?.attempted_tiers.join(" → ")}
-                              >
-                                ↑{r.escalations}
-                              </span>
-                            )}
                           </div>
                         </td>
                       </tr>

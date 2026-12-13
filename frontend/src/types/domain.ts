@@ -6,7 +6,7 @@ export const MODEL_TIERS = [
   { id: "vip", name: "VIP" },
 ] as const;
 export type ModelTier = (typeof MODEL_TIERS)[number]["id"];
-export type BulkMode = "manual" | "auto" | "router";
+export type BulkMode = "manual" | "router";
 export interface Project {
   id: number;
   uuid: string;
@@ -153,7 +153,7 @@ export interface CsvAnalysisResult {
   tier_distribution: Record<string, number>;
   escalations_total: number;
   escalation_rate: number;
-  apply_mode: string;
+  apply_mode: BulkMode;
   manual_tier: string | null;
 }
 export interface Connector {

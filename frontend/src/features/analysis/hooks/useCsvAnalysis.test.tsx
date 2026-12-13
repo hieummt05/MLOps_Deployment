@@ -28,7 +28,7 @@ it("submits the existing CSV multipart/query contract and displays results", asy
     tier_distribution: { basic: 1 },
     escalations_total: 0,
     escalation_rate: 0,
-    apply_mode: "manual",
+    apply_mode: "manual" as const,
     manual_tier: "basic",
   };
   vi.mocked(api.analyzeCsv).mockResolvedValue({
@@ -65,16 +65,15 @@ it("does not submit without a file", async () => {
   expect(api.analyzeCsv).not.toHaveBeenCalled();
 });
 
-it.each(["router", "auto"] as const)("sends %s without a fixed tier", async (mode) => {
+it("defaults to Auto Routing without sending a fixed tier", async () => {
   vi.mocked(api.analyzeCsv).mockResolvedValueOnce({ data: {} } as Awaited<ReturnType<typeof api.analyzeCsv>>);
   const { result } = renderHook(() => useCsvAnalysis());
   act(() => {
     result.current.setFile(new File(["text\ngood"], "sample.csv"));
     result.current.setTier("vip");
-    result.current.setApplyMode(mode);
   });
   await act(async () => {
     await result.current.handleUpload({ preventDefault: vi.fn() } as unknown as React.FormEvent);
   });
-  expect(vi.mocked(api.analyzeCsv).mock.calls[0][1]?.params).toEqual({ apply_mode: mode });
+  expect(vi.mocked(api.analyzeCsv).mock.calls[0][1]?.params).toEqual({ apply_mode: "router" });
 });

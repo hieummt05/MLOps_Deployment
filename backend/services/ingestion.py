@@ -16,7 +16,7 @@ from services.access import verify_project_access
 from repositories import ingestion as repository
 from repositories.system_config import find_system_config
 from services.routing import (
-    TierUnavailable, active_tier, auto_route_predict, call_emotion_tier, predict_review_two_tier,
+    TierUnavailable, active_tier, auto_route_predict, call_emotion_tier,
 )
 from db.runtime import redis_client
 
@@ -34,15 +34,17 @@ async def analyze_csv(
     if pid_to_save != 0:
         verify_project_access(pid_to_save, current_user, db)
 
-    # Only CSV accepts the single-dispatch router. Never store it as a global mode.
-    cfg = find_system_config(db)
+    # A CSV never inherits the Basic -> VIP policy from Instant Analysis.
     if apply_mode is None:
-        apply_mode = (cfg.apply_mode if cfg else None) or "manual"
-    if apply_mode not in ("manual", "auto", "router"):
-        raise HTTPException(status_code=400, detail="Invalid CSV serving mode")
+        apply_mode = "router"
+    if apply_mode not in ("manual", "router"):
+        raise HTTPException(status_code=400, detail="CSV supports manual or router only")
     if model_key is not None and (apply_mode != "manual" or model_key not in TIER_URLS):
         raise HTTPException(status_code=400, detail="Select Basic, Pro or VIP in Manual mode only")
-    manual_tier = model_key or active_tier(cfg.current_model_key if cfg else "basic")
+    manual_tier = model_key
+    if apply_mode == "manual" and manual_tier is None:
+        cfg = find_system_config(db)
+        manual_tier = active_tier(cfg.current_model_key if cfg else "basic")
     pid_param = str(pid_to_save) if pid_to_save else "default"
 
     content = await file.read()
@@ -63,8 +65,6 @@ async def analyze_csv(
         try:
             if apply_mode == "router":
                 res = auto_route_predict(txt, pid_param)
-            elif apply_mode == "auto":
-                res = predict_review_two_tier(txt, pid_param)
             else:
                 res = call_emotion_tier(manual_tier, txt, pid_param, timeout=5)
                 res = {**res, "status": "ok", "routing": {

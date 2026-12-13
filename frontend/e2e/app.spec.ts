@@ -215,6 +215,12 @@ test("CSV page renders upload controls and history renders empty state", async (
   });
   await page.goto("/analyze");
   await expect(page.locator('input[type="file"]')).toBeAttached();
+  await expect(page.getByRole("button", { name: /^auto routing$/i })).toHaveAttribute(
+    "aria-pressed", "true",
+  );
+  await expect(page.getByRole("button", { name: /^auto apply$/i })).toHaveCount(0);
+  await page.getByRole("button", { name: /^manual$/i }).click();
+  await expect(page.locator("form select option")).toHaveText(["Basic", "Pro", "VIP"]);
   await page.goto("/history");
   await expect(
     page.getByRole("heading", { name: "Intelligence Logs" }),
