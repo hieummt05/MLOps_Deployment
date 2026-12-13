@@ -136,6 +136,10 @@ patches:
     kind: Deployment
     name: frontend
   patch: |-
+    # Next.js standalone must also listen on pod loopback for kubectl port-forward.
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value: {name: HOSTNAME, value: "0.0.0.0"}
     - op: add
       path: /spec/template/spec/containers/0/readinessProbe
       value:
