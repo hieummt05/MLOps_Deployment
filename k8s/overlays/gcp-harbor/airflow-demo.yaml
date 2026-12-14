@@ -29,6 +29,23 @@ data:
         validate_fixture(make_fixture())
 
     serving_smoke()
+  retrain_basic.py: |
+    from datetime import datetime, timezone
+    from airflow.sdk import dag, task, get_current_context
+
+    @dag(dag_id="retrain_basic", schedule=None, catchup=False, max_active_runs=1,
+         start_date=datetime(2025,1,1,tzinfo=timezone.utc), is_paused_upon_creation=False)
+    def retrain():
+        @task(retries=0)
+        def step(name):
+            import os, requests
+            run = get_current_context()["run_id"]
+            r = requests.post("http://basic-training:8001/task/"+name,
+                json={"run":run}, headers={"X-Dag":os.environ["DAG_TOKEN"]}, timeout=1200)
+            r.raise_for_status()
+            print(name, r.json())
+        step("validate") >> step("train") >> step("gate") >> step("register")
+    retrain()
 ---
 apiVersion: v1
 kind: Service
@@ -57,7 +74,16 @@ spec:
           podSelector:
             matchLabels: {app: mlops-demo}
       ports: [{port: 8080, protocol: TCP}]
-  egress: []
+    - from:
+        - podSelector: {matchLabels: {app: basic-training}}
+      ports: [{port: 8080, protocol: TCP}]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - podSelector: {matchLabels: {app: basic-training}}
+      ports: [{port: 8001, protocol: TCP}]
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -91,12 +117,18 @@ spec:
             - |
               umask 077
               cp /run/demo-auth/users.json /tmp/users.json
+              python -c 'import json,os; p="/tmp/users.json"; users=json.load(open(p)); users["lifecycle"]=os.environ["OPERATOR"]; json.dump(users,open(p,"w"))'
+              unset OPERATOR
               exec airflow standalone
           ports: [{name: http, containerPort: 8080}]
           env:
             - {name: AIRFLOW_HOME, value: /opt/airflow}
             - {name: AIRFLOW__CORE__LOAD_EXAMPLES, value: "False"}
-            - {name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS, value: "admin:admin,viewer:viewer"}
+            - {name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS, value: "admin:admin,viewer:viewer,lifecycle:user"}
+            - name: OPERATOR
+              valueFrom: {secretKeyRef: {name: demo-lifecycle, key: operator}}
+            - name: DAG_TOKEN
+              valueFrom: {secretKeyRef: {name: demo-lifecycle, key: dag}}
             - {name: AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE, value: /tmp/users.json}
             - {name: AIRFLOW__CORE__EXECUTION_API_SERVER_URL, value: "http://127.0.0.1:8080/execution/"}
             - {name: AIRFLOW__API__BASE_URL, value: "https://mlops-demo.tail054908.ts.net:31006"}

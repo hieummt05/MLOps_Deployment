@@ -4,6 +4,11 @@ resources:
 - ../gcp
 - evidently-ui.yaml
 - airflow-demo.yaml
+- lifecycle.yaml
+configMapGenerator:
+- name: lifecycle-code
+  namespace: mlops-sentiment
+  files: [trainer.py]
 # Park retired tiers without deleting their definitions, images or history.
 replicas:
 - name: model-standard
@@ -30,6 +35,18 @@ images:
   newName: ghcr.io/mlflow/mlflow
   digest: sha256:06058cc872276873e9759c635e773342aca4731e240f6d20d88ea43774083984
 patches:
+- target:
+    kind: Deployment
+    name: backend
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value: {name: LIFECYCLE_URL, value: "http://basic-training:8001"}
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value:
+        name: LIFECYCLE_TOKEN
+        valueFrom: {secretKeyRef: {name: demo-lifecycle, key: backend}}
 # Bulk-only classifier: use the pinned backend runtime without app/DB credentials.
 - target:
     kind: Deployment

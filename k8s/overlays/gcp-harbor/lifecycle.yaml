@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: basic-private, namespace: mlops-sentiment}
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: basic-training, namespace: mlops-sentiment}
+spec:
+  selector: {app: basic-training}
+  ports: [{port: 8001, targetPort: 8001}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: basic-training, namespace: mlops-sentiment}
+spec:
+  podSelector: {matchLabels: {app: basic-training}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from:
+    - podSelector: {matchLabels: {app: backend}}
+    - podSelector: {matchLabels: {app: airflow-demo}}
+    ports: [{port: 8001, protocol: TCP}]
+  egress:
+  - to:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+    ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+  - to:
+    - podSelector: {matchLabels: {app: mlflow}}
+    - podSelector: {matchLabels: {app: airflow-demo}}
+    - podSelector: {matchLabels: {app: model-service}}
+    ports: [{port: 5000}, {port: 8080}, {port: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: basic-training, namespace: mlops-sentiment}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: basic-training}}
+  template:
+    metadata:
+      labels: {app: basic-training}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: demo-pull}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      containers:
+      - name: trainer
+        image: 10.43.0.99/mlops/model-service@sha256:624744608db6c01989e19a8efc7052cf6d230822dc605f31d2f85cf7d47863cc
+        command: ["uvicorn","trainer:api","--app-dir","/code","--host","0.0.0.0","--port","8001","--no-access-log"]
+        env:
+        - {name: OPENBLAS_NUM_THREADS, value: "1"}
+        - {name: OMP_NUM_THREADS, value: "1"}
+        - {name: MKL_NUM_THREADS, value: "1"}
+        - name: OPERATOR
+          valueFrom: {secretKeyRef: {name: demo-lifecycle, key: operator}}
+        - name: DAG_TOKEN
+          valueFrom: {secretKeyRef: {name: demo-lifecycle, key: dag}}
+        - name: LIFECYCLE_TOKEN
+          valueFrom: {secretKeyRef: {name: demo-lifecycle, key: backend}}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+        resources:
+          requests: {cpu: 300m, memory: 512Mi}
+          limits: {cpu: "2", memory: 4Gi}
+        readinessProbe:
+          httpGet: {path: /ready, port: 8001}
+          periodSeconds: 5
+        volumeMounts:
+        - {name: data, mountPath: /private}
+        - {name: code, mountPath: /code, readOnly: true}
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: basic-private}
+      - name: code
+        configMap: {name: lifecycle-code}
