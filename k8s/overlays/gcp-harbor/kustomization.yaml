@@ -271,11 +271,3 @@ patches:
     - op: replace
       path: /spec/template/spec/containers/0/image
       value: 10.43.0.99/mlops/model-service@sha256:624744608db6c01989e19a8efc7052cf6d230822dc605f31d2f85cf7d47863cc
-# Basic demo release (managed by release.py)
-- target:
-    kind: Deployment
-    name: model-service
-  patch: |-
-    - op: replace
-      path: /spec/template/spec/containers/0/image
-      value: 10.43.0.99/mlops/model-service@sha256:408dc0d28e1384267dd1f2a89abdeb32f58848e6e4971c71342d2b8c808a6a58
