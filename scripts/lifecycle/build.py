@@ -4,13 +4,8 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
-import subprocess as sp
-import tempfile
 import urllib.request
-
-HOST = "10.43.0.99"
-ENGINE = ["podman","--cgroup-manager=cgroupfs","--events-backend=file"]
+from oci import publish
 
 
 def checked(key,pattern):
@@ -35,26 +30,10 @@ def main():
     if hashlib.sha256(data).hexdigest()!=sha:
         raise ValueError("Artifact digest does not match approved request")
     print("Verified candidate",sha,flush=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        auth = str(Path(tmp)/"auth.json")
-        src = Path(tmp)/"build"
-        src.mkdir()
-        for f in ("Containerfile","candidate.py"):
-            shutil.copyfile(Path(__file__).with_name(f),src/f)
-        (src/"release.txt").write_text("basic-demo-v"+version)
-        (src/"weights.npz").write_bytes(data)
-        tag = HOST+"/mlops/model-service:basic-"+rid
-        sp.run([*ENGINE,"login","--authfile",auth,"--username",user,"--password-stdin",HOST],
-               input=password.encode(),check=True)
-        sp.run([*ENGINE,"build","--authfile",auth,"--pull=missing","--tag",tag,str(src)],check=True)
-        file = Path(tmp)/"digest"
-        sp.run([*ENGINE,"push","--authfile",auth,"--digestfile",str(file),tag,"docker://"+tag],check=True)
-        digest = file.read_text().strip()
-        if not re.fullmatch("sha256:[a-f0-9]{64}",digest):
-            raise ValueError("Invalid digest")
-        receipt = dict(id=rid,version=version,sha256=sha,image=digest)
-        print("Published",digest)
-        Path("basic-digest.json").write_text(json.dumps(receipt))
+    image = publish(user,password,rid,version,data)
+    receipt = dict(id=rid,version=version,sha256=sha,image=image)
+    print("Published",image)
+    Path("basic-digest.json").write_text(json.dumps(receipt))
 
 
 if __name__=="__main__":
