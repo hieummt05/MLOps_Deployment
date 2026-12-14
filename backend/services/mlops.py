@@ -6,12 +6,34 @@ from repositories import predictions as prediction_repository
 
 import os
 import math
+import re
+from datetime import datetime, timezone
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from db.models import User
 from core.config import AIRFLOW_AUTH, AIRFLOW_URL, MLFLOW_URL
 from clients import http as requests
 from services.access import verify_project_access
+
+
+DEMO_MODEL = "Basic-Emotion-15k-Demo"
+DEMO_BATCH = "validated_15k_plus_100"
+
+
+def lifecycle(action, **data):
+    url = os.environ["LIFECYCLE_URL"]
+    try:
+        response = requests.post(
+            url + "/control/" + action, json=data,
+            headers={"X-Key": os.environ["LIFECYCLE_TOKEN"]}, timeout=35,
+        )
+        if response.status_code == 409:
+            raise HTTPException(409, "Release blocked or another operation is pending")
+        if response.status_code != 200:
+            raise HTTPException(502, f"Lifecycle {action} failed ({response.status_code})")
+        return response.json()
+    except (OSError, ValueError, KeyError) as exc:
+        raise HTTPException(502, "Lifecycle service unavailable") from exc
 
 
 def get_mlflow_metrics_internal(model_name, version):
@@ -45,6 +67,9 @@ def get_mlflow_metrics_internal(model_name, version):
 def get_models(current_user: User = None):
     if current_user.role not in ["admin", "ai_engineer", "analyst"]:
         raise HTTPException(status_code=403)
+    if os.getenv("LIFECYCLE_URL"):
+        return [{**m, "metrics": {**m["metrics"], "f1": m["metrics"]["macro_f1"]}}
+                for m in lifecycle("models")]
     tier_names = [
         "Sentiment_Basic_Model",
         "Sentiment_Pro_Model",
@@ -104,23 +129,25 @@ def compare_models(
 def deploy_model(version: str, model_name: str, current_user: User = None):
     if current_user.role not in ["admin", "ai_engineer"]:
         raise HTTPException(status_code=403)
-    registry_client.promote(model_name, version)
-    return {"status": "success"}
+    if not os.getenv("LIFECYCLE_URL"):
+        raise HTTPException(503, "Gated release controller is not configured")
+    if model_name != DEMO_MODEL or not re.fullmatch(r"[1-9][0-9]*", version):
+        raise HTTPException(400, "Unknown release")
+    return lifecycle("release", version=version, user=current_user.username)
 
 
 def build_deploy(version: str, current_user: User = None):
     if current_user.role not in ["admin", "ai_engineer"]:
         raise HTTPException(status_code=403)
-    tk = os.getenv("GITHUB_TOKEN")
-    pipelines.dispatch(
-        "manual_build_deploy_model_service.yml", {"model_target": version}
-    )
-    return {"status": "success"}
+    raise HTTPException(410, "Use the gated release endpoint, not legacy local build")
 
 
 def get_datasets(project_id: int = None, db: Session = None, current_user: User = None):
     if project_id and project_id != 0:
         verify_project_access(project_id, current_user, db)
+
+    if os.getenv("LIFECYCLE_URL"):
+        return [{"name": "15K + 100 labeled synthetic reviews", "source": DEMO_BATCH, "count": 15100}]
 
     # 1. Standard MongoDB logs
     datasets = [
@@ -161,33 +188,23 @@ def train(
 ):
     if current_user.role not in ["admin", "ai_engineer"]:
         raise HTTPException(status_code=403)
-    tk = os.getenv("GITHUB_TOKEN")
-
-    payload = {
-        "ref": "main",
-        "inputs": {
-            "data_source": dataset_source,
-            "project_id": str(project_id),
-            "tier": tier,
-        },
-    }
-    print(f"[DEBUG] Triggering GitHub Training with payload: {payload}")
-
-    # Trigger manual_train_v2.yml
-    res = pipelines.dispatch("manual_train_v2.yml", payload["inputs"])
-
-    if res.status_code != 204:
-        print(f"[ERROR] GitHub Dispatch Failed: {res.status_code} - {res.text}")
-        raise HTTPException(
-            status_code=res.status_code, detail=f"GitHub Error: {res.text}"
-        )
-
-    return {"status": "success", "message": "Pipeline triggered successfully"}
+    if not os.getenv("LIFECYCLE_URL"):
+        raise HTTPException(503, "Training controller is not configured")
+    if tier != "basic" or dataset_source != DEMO_BATCH:
+        raise HTTPException(400, "Only the approved demo batch and Basic are supported")
+    verify_project_access(project_id, current_user, db)
+    run = lifecycle("train", data_source=dataset_source, project_id=project_id,
+                    tier=tier, user=current_user.username)
+    return {"status": "queued", "message": run["dag_run_id"]}
 
 
 def airflow_runs(current_user: User = None):
     if current_user.role not in ["admin", "ai_engineer", "analyst"]:
         raise HTTPException(status_code=403)
+    if os.getenv("LIFECYCLE_URL"):
+        return [{"dag_run_id": r["dag_run_id"], "state": r["state"],
+                 "execution_date": r.get("start_date") or r.get("run_after"),
+                 "conf": {"data_source": DEMO_BATCH}} for r in lifecycle("runs")]
     try:
         return pipelines.airflow_runs()
     except:
@@ -197,7 +214,12 @@ def airflow_runs(current_user: User = None):
 def github_runs(current_user: User = None):
     if current_user.role not in ["admin", "ai_engineer", "analyst"]:
         raise HTTPException(status_code=403)
-    tk = os.getenv("GITHUB_TOKEN")
+    if os.getenv("LIFECYCLE_URL"):
+        return [{"id": r["id"], "path": "basic_release.yml", "status": r["status"],
+                 "created_at": datetime.fromtimestamp(r["time"]/1000, timezone.utc).isoformat(),
+                 "name": f"Basic v{r['previous']} → v{r['version']} · {r['user']}",
+                 "html_url": "https://github.com/hieummt05/MLOps_Deployment/actions/workflows/basic_release.yml"}
+                for r in lifecycle("history")]
     try:
         # Fetch all runs to allow frontend filtering
         return pipelines.github_runs()

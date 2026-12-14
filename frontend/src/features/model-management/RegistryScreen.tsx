@@ -57,7 +57,7 @@ export default function RegistryScreen() {
             Model <span className="text-brand">Registry</span>
           </h1>
           <p className="text-gray-500 mt-2 font-medium">
-            Manage model versions, stages, and production deployments.
+            Shared Basic demo · Production reflects the live endpoint. A queued change still needs the release operator.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
@@ -166,7 +166,7 @@ export default function RegistryScreen() {
                           </div>
                           <div>
                             <p className="text-base font-semibold text-slate-900 tracking-tight">
-                              {model.name
+                              v{model.version} · {model.name
                                 .replace("Sentiment_", "")
                                 .replace("_Model", "")}{" "}
                               Tier
@@ -191,7 +191,7 @@ export default function RegistryScreen() {
                               </div>
                               <div className="flex flex-col">
                                 <span className="text-slate-400 text-[11px] uppercase font-bold mb-1">
-                                  F1 Score
+                                  Macro-F1
                                 </span>
                                 <span className="font-black text-slate-900 text-sm">
                                   {formatPercent(model.metrics.f1)}
@@ -237,13 +237,13 @@ export default function RegistryScreen() {
                             onClick={() =>
                               handleDeploy(model.version, model.name)
                             }
-                            disabled={!!deploying}
+                            disabled={!!deploying || !["Candidate","Rollback"].includes(model.current_stage) || runs.some(r=>r.status==="queued") || (model.current_stage==="Candidate" && models.some(m=>m.current_stage==="Production" && m.version!=="1"))}
                             className="bg-brand text-slate-900 p-3 rounded-xl hover:scale-110 transition-all disabled:bg-slate-100 disabled:text-slate-300 shadow-xl shadow-brand/20"
                           >
                             {deploying === model.version ? (
                               <Loader2 className="w-5 h-5 animate-spin" />
                             ) : (
-                              <Zap className="w-5 h-5 fill-slate-900" />
+                              <span className="text-xs">{model.current_stage==="Rollback"?"Rollback":model.current_stage==="Candidate"?"Promote":"Blocked"}</span>
                             )}
                           </button>
                         )}

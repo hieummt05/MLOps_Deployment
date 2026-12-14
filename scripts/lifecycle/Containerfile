@@ -1,0 +1,4 @@
+FROM 10.43.0.99/mlops/model-service@sha256:624744608db6c01989e19a8efc7052cf6d230822dc605f31d2f85cf7d47863cc
+WORKDIR /app
+COPY --chmod=0444 candidate.py weights.npz release.txt /app/
+CMD ["uvicorn","candidate:app","--host","0.0.0.0","--port","8000","--no-access-log"]

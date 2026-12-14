@@ -47,6 +47,7 @@ export function useRegistry() {
       setProjects(projectsRes.data || []);
 
       const deployWorkflows = [
+        "basic_release.yml",
         "ci.yml",
         "manual_build_deploy_model_service.yml",
         "manual_deploy_model.yml",
@@ -68,7 +69,7 @@ export function useRegistry() {
         ),
       );
     } catch (err) {
-      console.error("Failed to fetch registry data", err);
+      setStatus({type:"error", msg: apiErrorMessage(err, "Registry unavailable")});
     } finally {
       setLoading(false);
     }
@@ -89,6 +90,7 @@ export function useRegistry() {
     const projectId = activeProject?.id;
     if (!projectId) return alert("Please select a workspace first.");
 
+    if (!window.confirm(`Change the shared Basic demo to v${version}? This affects all workspaces.`)) return;
     setDeploying(version);
     setStatus(null);
     try {
@@ -98,14 +100,9 @@ export function useRegistry() {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      const buildRes = await modelManagementApi.triggerDeployment(null, {
-        params: { version, model_name: modelName },
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
       setStatus({
         type: "success",
-        msg: `Model v${version} promoted to Production!`,
+        msg: `Basic v${version} queued for GitOps. Verify the served version after rollout.`,
       });
       fetchData();
     } catch (err) {

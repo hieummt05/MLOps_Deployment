@@ -1,5 +1,6 @@
 "use client";
 
+import { serviceLinks } from "@/lib/serviceLinks";
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import * as modelManagementApi from "@/features/model-management/api";
@@ -72,7 +73,7 @@ export function useTraining() {
       }));
 
       const githubRuns = (githubRunsRes.data || [])
-        .filter((r) => r.path?.includes("manual_train.yml"))
+        .filter((r) => /manual_train(_v2)?\.yml$/.test(r.path || ""))
         .map((r) => ({
           id: r.id,
           type: "GitHub (Training)",
@@ -92,7 +93,7 @@ export function useTraining() {
         setSelectedDataset(datasetsRes.data[0].source);
       }
     } catch (err) {
-      console.error("Failed to fetch training data", err);
+      setStatus({type:"error", msg:apiErrorMessage(err,"Training service unavailable")});
     } finally {
       setLoading(false);
     }
@@ -119,7 +120,7 @@ export function useTraining() {
     try {
       const token = localStorage.getItem("token");
       const source = customDataset || selectedDataset;
-      await modelManagementApi.triggerTraining(null, {
+      const queued = await modelManagementApi.triggerTraining(null, {
         params: {
           dataset_source: source,
           project_id: projectId,
@@ -129,7 +130,7 @@ export function useTraining() {
       });
       setStatus({
         type: "success",
-        msg: `${selectedTier.toUpperCase()} training pipeline triggered successfully!`,
+        msg: `Airflow queued: ${queued.data.message}`,
       });
       await fetchData();
     } catch (err) {
@@ -144,20 +145,7 @@ export function useTraining() {
 
   const handleFetchLogs = async (run: DisplayRun) => {
     if (run.type.includes("Airflow")) {
-      setViewingLogs(String(run.id));
-      setFetchingLogs(true);
-      setLogs("");
-      try {
-        const token = localStorage.getItem("token");
-        const res = await modelManagementApi.getApiAirflowLogsById(run.id, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setLogs(res.data.logs);
-      } catch (err) {
-        setLogs("Failed to fetch logs.");
-      } finally {
-        setFetchingLogs(false);
-      }
+      window.open(`${serviceLinks.airflow}dags/retrain_basic/runs/${encodeURIComponent(run.id)}`, "_blank", "noopener,noreferrer");
     } else {
       window.open(run.raw.html_url, "_blank");
     }

@@ -71,7 +71,7 @@ export default function TrainingScreen() {
             Training <span className="text-brand">Management</span>
           </h1>
           <p className="text-gray-500 mt-2">
-            Automated model training and pipeline monitoring.
+            Basic demo · 15,000 training rows + 100 synthetic examples. Validation: 407 separate rows.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
@@ -148,21 +148,9 @@ export default function TrainingScreen() {
             </h2>
           </div>
           <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-            <div className="mb-6">
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
-                Custom Dataset URL
-              </label>
-              <input
-                type="text"
-                value={customDataset}
-                onChange={(e) => setCustomDataset(e.target.value)}
-                placeholder="https://dagshub.com/.../data.csv"
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-brand text-sm"
-              />
-            </div>
             <div className="mb-8">
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
-                Or choose from Registry/MongoDB
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-3">
+                Fixed training batch
               </label>
               <div className="space-y-2">
                 {datasets.map((ds) => (
@@ -208,8 +196,6 @@ export default function TrainingScreen() {
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: "basic", name: "Basic" },
-                  { id: "pro", name: "Pro" },
-                  { id: "vip", name: "VIP" },
                 ].map((tier) => (
                   <div
                     key={tier.id}
@@ -228,7 +214,7 @@ export default function TrainingScreen() {
             </div>
             <button
               onClick={handleTrain}
-              disabled={triggering}
+              disabled={triggering || selectedDataset !== "validated_15k_plus_100" || runs.some(r => ["queued","running"].includes(r.status))}
               className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-md flex items-center justify-center gap-3"
             >
               {triggering ? (
