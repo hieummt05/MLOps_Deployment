@@ -12,8 +12,10 @@ client.interceptors.request.use((config) => {
 });
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  if (axios.isAxiosError<{ detail?: string }>(error))
-    return error.response?.data?.detail || fallback;
+  if (axios.isAxiosError<{ detail?: unknown }>(error)) {
+    const detail = error.response?.data?.detail;
+    return typeof detail === "string" && detail ? detail : fallback;
+  }
   return error instanceof Error ? error.message : fallback;
 }
 

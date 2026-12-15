@@ -14,20 +14,22 @@ export function useLogin() {
 
   const [error, setError] = useState("");
 
-  const { login } = useAuth();
+  const { login, loading: authLoading } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (authLoading || loading) return;
     setLoading(true);
     setError("");
 
     const formData = new FormData();
-    formData.append("username", username);
+    const normalizedUsername = username.trim();
+    formData.append("username", normalizedUsername);
     formData.append("password", password);
 
     try {
       const response = await authApi.login(formData);
-      login(response.data.access_token, response.data.role, username);
+      login(response.data.access_token, response.data.role, normalizedUsername);
     } catch (err) {
       setError(apiErrorMessage(err, "Login failed"));
     } finally {
@@ -39,7 +41,7 @@ export function useLogin() {
     setUsername,
     password,
     setPassword,
-    loading,
+    loading: loading || authLoading,
     setLoading,
     error,
     setError,

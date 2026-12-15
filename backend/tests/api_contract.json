@@ -1,6 +1,17 @@
 [
   {
     "method": "POST",
+    "path": "/register",
+    "handler": "register",
+    "parameters": [
+      {"name": "username", "annotation": "str", "default": "Form(...)"},
+      {"name": "password", "annotation": "str", "default": "Form(...)"},
+      {"name": "invite", "annotation": "str", "default": "Form('')"},
+      {"name": "db", "annotation": "Session", "default": "Depends(get_db)"}
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/login",
     "handler": "login",
     "parameters": [

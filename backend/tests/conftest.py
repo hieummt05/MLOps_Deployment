@@ -19,6 +19,7 @@ def synthetic_security_configuration(monkeypatch):
     monkeypatch.setattr("core.config.SECRET_KEY", "synthetic-unit-test-jwt-secret-not-for-deployment")
     monkeypatch.setattr("core.config.BOOTSTRAP_ADMIN_USERNAME", "admin")
     monkeypatch.setattr("core.config.BOOTSTRAP_ADMIN_PASSWORD", "")
+    monkeypatch.setattr("core.config.DEMO_ADMIN_INVITE", "")
     monkeypatch.setattr("clients.pipelines.AIRFLOW_AUTH", "test-user:test-password")
 
 

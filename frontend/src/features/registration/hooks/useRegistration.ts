@@ -2,48 +2,32 @@
 
 import * as authApi from "@/features/auth/api";
 import { apiErrorMessage } from "@/lib/api/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function useRegistration() {
-  const [username, setUsername] = useState("");
-
-  const [password, setPassword] = useState("");
-
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [loading, setLoading] = useState(false);
 
   const [error, setError] = useState("");
 
-  const [success, setSuccess] = useState(false);
+  const [account, setAccount] = useState<{ username: string; role: string } | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!ready || loading) return;
+    const data = new FormData(e.currentTarget);
     setLoading(true);
     setError("");
 
     try {
-      // Gọi qua Ingress /api/register
-      await authApi.postApiRegisterUsernameByIdPasswordByIdRoleUser(
-        username,
-        password,
-      );
-      setSuccess(true);
+      const response = await authApi.register(data);
+      setAccount(response.data);
     } catch (err) {
       setError(apiErrorMessage(err, "Registration failed"));
     } finally {
       setLoading(false);
     }
   };
-  return {
-    username,
-    setUsername,
-    password,
-    setPassword,
-    loading,
-    setLoading,
-    error,
-    setError,
-    success,
-    setSuccess,
-    handleSubmit,
-  };
+  return { ready, loading, error, account, handleSubmit };
 }
