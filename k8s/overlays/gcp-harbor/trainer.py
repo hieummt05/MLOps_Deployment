@@ -20,11 +20,11 @@ from sklearn.feature_extraction.text import TfidfTransformer
 from sklearn.pipeline import make_pipeline
 
 api = FastAPI(docs_url=None,redoc_url=None)
-ROOT = Path("/private")
+ROOT = Path("/private/50k-v1")
 BUNDLE = ROOT/"features.npz"
-PIN = "3124665851a0e9441a506b8312d3291e9a4361f8d8fadce0c0bed8f194ec19b6"
-NAME = "Basic-Emotion-15k-Demo"
-BASE = "single-15k-v1"
+PIN = "c1c24705498ba98cd36de7b2587bb455b8ff6454824f0652c2ed3d655c7f3ed4"
+NAME = "Emotion-50K-basic"
+BASE = "single-50k-v1"
 ML = "http://mlflow:5000"
 AF = "http://airflow-demo:8080"
 DAG = "/api/v2/dags/retrain_basic/dagRuns"
@@ -94,7 +94,10 @@ def examples():
 
 
 def model():
-    return joblib.load("/app/artifacts/basic/basic.joblib")
+    file = Path("/app/artifacts/basic/basic.joblib")
+    if sha(file)!="113b5fe4a92a24caaf5f4e4acdeadb747110d4582eafa0941534d1153238d793":
+        raise ValueError("Not the registered Basic 50K v1")
+    return joblib.load(file)
 
 
 def score(clf):
@@ -109,7 +112,7 @@ def passes(metrics,base):
 
 
 def fit(folder):
-    x,y = matrix("train",15000)
+    x,y = matrix("train",50000)
     features = model()[0]
     texts,labels = examples()
     x = sparse.vstack([x,features.transform(list(texts))],format="csr")
@@ -117,9 +120,9 @@ def fit(folder):
     counts = np.bincount(y)
     weights = (counts.max()/counts)**0.35
     clf = make_pipeline(TfidfTransformer(sublinear_tf=True),
-                        LogisticRegression(C=5,solver="lbfgs",max_iter=320,tol=.00003))
+                        LogisticRegression(C=5,solver="lbfgs",max_iter=800,tol=.00003))
     clf.fit(x,y,logisticregression__sample_weight=weights[y])
-    if not np.array_equal(clf.classes_,np.arange(8)) or clf[-1].n_iter_.max()>=320:
+    if not np.array_equal(clf.classes_,np.arange(8)) or clf[-1].n_iter_.max()>=800:
         raise ValueError("Class or convergence check failed")
     np.savez_compressed(folder/"weights.npz",idf=clf[0].idf_,coef=clf[1].coef_,bias=clf[1].intercept_)
     return {"rows":len(y),"sha256":sha(folder/"weights.npz")}
@@ -134,9 +137,20 @@ def evaluate(folder):
     if logits.shape!=(407,8) or not np.isfinite(logits).all():
         raise ValueError("Invalid output")
     pred = logits.argmax(1)
+    # Keep the deployed validation threshold fixed; remeasure early exits on each fit.
+    probs = np.exp(logits-logits.max(axis=1,keepdims=True))
+    probs /= probs.sum(axis=1,keepdims=True)
+    early = probs.max(1)>=0.95
+    baseline = model()[1]
+    first = baseline.predict_proba(x)
+    ref_early = first.max(1)>=0.95
     metrics = dict(accuracy=float(accuracy_score(y,pred)),
                    macro_f1=float(f1_score(y,pred,average="macro",labels=list(range(8)),zero_division=0)))
-    base = score(model()[1])
+    base = score(baseline)
+    metrics.update(threshold=0.95,early_count=int(early.sum()),
+                   early_wrong=int((early & (pred!=y)).sum()),
+                   reference_early_count=int(ref_early.sum()),
+                   reference_early_wrong=int((ref_early & (first.argmax(1)!=y)).sum()))
     return dict(metrics=metrics,reference=base,passed=bool(passes(metrics,base)),margin=MARGIN,
                 val_rows=407,sha256=sha(folder/"weights.npz"))
 
@@ -147,7 +161,9 @@ def versions():
 
 
 def register(folder,gate):
-    experiment = "K3s-basic-lifecycle"
+    if folder.name=="baseline" or not (ROOT/"v1.json").exists():
+        raise ValueError("Use the existing registered 50K baseline")
+    experiment = "K3s-single-emotion-50k-v1"
     found = ml("experiments/search",filter=f"name = '{experiment}'",max_results=10).get("experiments",[])
     eid = found[0]["experiment_id"] if found else ml("experiments/create",name=experiment)["experiment_id"]
     path = folder/"run.json"
@@ -170,8 +186,8 @@ def register(folder,gate):
     call("PUT",url,data=data,headers={"Content-Type":"application/octet-stream"})
     if requests.get(url,timeout=20).content!=data:
         raise ValueError("MLflow artifact mismatch")
-    params = dict(dataset_sha=PIN,rows=15000 if folder.name=="baseline" else 15100,
-                  synthetic_rows=0 if folder.name=="baseline" else 100,
+    params = dict(dataset_sha=PIN,rows=50100,synthetic_rows=100,validation_rows=407,
+                  base_version=BASE,
                   gate="pass" if gate["passed"] else "blocked",weights=gate["sha256"],margin=MARGIN)
     ml("runs/log-batch",run_id=rid,
        params=[dict(key=k,value=str(v)) for k,v in params.items()],
@@ -187,26 +203,35 @@ def register(folder,gate):
         version = ml("model-versions/create",name=NAME,source=uri+"/weights.npz",run_id=rid,
                      tags=[dict(key=k,value=str(v)) for k,v in params.items()])["model_version"]
     num = str(version["version"])
-    baseline = folder.name=="baseline"
-    if baseline and num!="1":
-        raise ValueError("Expected baseline v1")
+    if int(num)<2:
+        raise ValueError("Expected a new candidate")
     item = dict(name=NAME,version=num,run_id=rid,artifact=key,metrics=gate["metrics"],
                 gate=gate["passed"],sha256=gate["sha256"],run=folder.name,
-                label=BASE if baseline else "basic-demo-v"+num)
+                label="single-50k-v"+num)
     save(ROOT/("v"+num+".json"),item)
     return item
 
 
 def bootstrap():
-    folder = ROOT/"baseline"
-    folder.mkdir(exist_ok=True)
-    tf,lr = model()[1].steps
-    np.savez_compressed(folder/"weights.npz",idf=tf[1].idf_,coef=lr[1].coef_,bias=lr[1].intercept_)
-    gate = evaluate(folder)
-    if gate["metrics"]!=gate["reference"]:
-        raise ValueError("Export differs from Basic")
-    item = register(folder,gate)
-    ml("registered-models/alias",name=NAME,alias="champion",version=item["version"])
+    # Attach the existing version, never create a second v1 or reset a live candidate.
+    v = next((r for r in versions() if r["version"]=="1"),None)
+    rid="c9ab62f8c87d42eabfbb8811a6cf185e"
+    if (not v or v["status"]!="READY" or v["run_id"]!=rid
+            or v["source"]!=f"mlflow-artifacts:/3/{rid}/artifacts/basic"):
+        raise ValueError("Unexpected 50K baseline")
+    if (ROOT/"v1.json").exists():
+        return read(ROOT/"v1.json")
+    if call("GET","http://model-service:8000/metadata")["model_version"]!=BASE:
+        raise ValueError("Refuse to overwrite a live candidate")
+    matrix("train",50000)
+    metrics=score(model()[1])
+    if not np.allclose([metrics["accuracy"],metrics["macro_f1"]],[313/407,0.3993730755644132]):
+        raise ValueError("Validation mismatch")
+    item=dict(name=NAME,version="1",run_id=rid,artifact=f"3/{rid}/artifacts/basic/basic.joblib",
+              metrics=metrics,gate=True,sha256=sha(Path("/app/artifacts/basic/basic.joblib")),
+              run="baseline",label=BASE)
+    ml("registered-models/alias",name=NAME,alias="champion",version="1")
+    save(ROOT/"v1.json",item)
     return item
 
 
@@ -225,9 +250,9 @@ def task(step:str,body:dict,x_dag:str=Header()):
     if not (folder/"request.json").is_file():
         raise HTTPException(403,"Unknown request")
     if step=="validate":
-        matrix("train",15000)
+        matrix("train",50000)
         matrix("val",407)
-        return dict(training=15000,validation=407,extra=100)
+        return dict(training=50000,validation=407,extra=100)
     if step=="train":
         return fit(folder)
     if step=="gate":
@@ -284,9 +309,12 @@ def control(action:str,body:dict,x_key:str=Header()):
                       ([read(ROOT/"pending.json")] if (ROOT/"pending.json").exists() else []),
                       key=lambda r:r["time"],reverse=True)[:25]
     if action=="runs":
-        return airflow("GET")["dag_runs"]
+        return [r for r in airflow("GET")["dag_runs"]
+                if (r.get("conf") or {}).get("data_source")=="validated_50k_plus_100"]
     with LOCK:
         if action=="train":
+            if body.get("data_source")!="validated_50k_plus_100" or body.get("tier")!="basic":
+                raise HTTPException(409,"Only the approved 50K batch is supported")
             if not (ROOT/"v1.json").exists():
                 raise HTTPException(409,"Baseline unavailable")
             if any(r["state"] in ("queued","running") for r in airflow("GET")["dag_runs"]):
@@ -296,5 +324,7 @@ def control(action:str,body:dict,x_key:str=Header()):
             save(ROOT/run/"request.json",body)
             return airflow("POST",dict(dag_run_id=run,logical_date=None,conf=body))
         if action=="release":
+            if body.get("model_name")!=NAME:
+                raise HTTPException(409,"Unexpected release family")
             return release(body["version"],body["user"])
     raise HTTPException(404)
