@@ -1,4 +1,4 @@
-"""Build a private sparse bundle for the 15K demo. No review strings or IDs."""
+"""Build a private sparse bundle for the 50K demo. No review strings or IDs."""
 import argparse
 import hashlib
 import io
@@ -21,9 +21,11 @@ def main():
     p.add_argument("data",type=Path,help="Local data/process directory")
     p.add_argument("output",type=Path)
     args = p.parse_args()
-    src = args.data/"releases/emotion_single_15k_v1"
+    src = args.data/"releases/emotion_single_50k_v1"
     manifest = json.loads((src/"manifest.json").read_text())
-    model = joblib.load(args.data/"models/emotion_single_15k_v1/basic/basic.joblib")
+    model = joblib.load(args.data/"models/emotion_single_50k_v1_refit/basic/basic.joblib")
+    if manifest["sha256"] != "f31ae2ced547d0ff84107c789c789605723d8fa15626be70d48af993feaf2cb9":
+        sys.exit("Unexpected 50K source")
     values = {}
     def pack(key,path,expected,n,column):
         content = path.read_bytes()
@@ -39,7 +41,7 @@ def main():
             values[key+"_"+k] = v
         print(key,x.shape)
         return set(df.review_id)
-    train = pack("train",src/"train.csv",manifest["sha256"],15000,"emotion")
+    train = pack("train",src/"train.csv",manifest["sha256"],50000,"emotion")
     val = pack("val",args.data/"releases/app_review_emotion_multilabel_v1/development/validation.csv",
                manifest["untouched"]["development/validation"]["sha256"],407,"emotion_labels")
     if train & val:

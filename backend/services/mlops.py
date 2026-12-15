@@ -16,8 +16,8 @@ from clients import http as requests
 from services.access import verify_project_access
 
 
-DEMO_MODEL = "Basic-Emotion-15k-Demo"
-DEMO_BATCH = "validated_15k_plus_100"
+DEMO_MODEL = "Emotion-50K-basic"
+DEMO_BATCH = "validated_50k_plus_100"
 
 
 def lifecycle(action, **data):
@@ -133,7 +133,7 @@ def deploy_model(version: str, model_name: str, current_user: User = None):
         raise HTTPException(503, "Gated release controller is not configured")
     if model_name != DEMO_MODEL or not re.fullmatch(r"[1-9][0-9]*", version):
         raise HTTPException(400, "Unknown release")
-    return lifecycle("release", version=version, user=current_user.username)
+    return lifecycle("release", model_name=model_name, version=version, user=current_user.username)
 
 
 def build_deploy(version: str, current_user: User = None):
@@ -147,7 +147,7 @@ def get_datasets(project_id: int = None, db: Session = None, current_user: User 
         verify_project_access(project_id, current_user, db)
 
     if os.getenv("LIFECYCLE_URL"):
-        return [{"name": "15K + 100 labeled synthetic reviews", "source": DEMO_BATCH, "count": 15100}]
+        return [{"name": "50K + 100 labeled synthetic reviews", "source": DEMO_BATCH, "count": 50100}]
 
     # 1. Standard MongoDB logs
     datasets = [

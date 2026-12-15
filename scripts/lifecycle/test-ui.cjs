@@ -8,7 +8,7 @@ const assert=require("node:assert/strict");
    page.setDefaultTimeout(10000);
    const calls=[];
    let applied=false;
-   const data="validated_15k_plus_100";
+   const data="validated_50k_plus_100";
    await page.addInitScript(()=>{
      localStorage.setItem("token","fixture");
      localStorage.setItem("role","admin");
@@ -19,8 +19,8 @@ const assert=require("node:assert/strict");
      const entries=[["1",applied?"Rollback":"Production"],["2",applied?"Production":"Candidate"],["3","Blocked"]];
      const result={
        "/api/projects":[{id:1,name:"Demo",uuid:"demo"}],
-       "/api/datasets":[{source:data,name:"approved demo",count:15100}],
-       "/api/models":entries.map(([version,current_stage])=>({name:"Basic-Emotion-15k-Demo",version,current_stage,metrics:{accuracy:.75,f1:.34}})),
+       "/api/datasets":[{source:data,name:"approved demo",count:50100}],
+       "/api/models":entries.map(([version,current_stage])=>({name:"Emotion-50K-basic",version,current_stage,metrics:{accuracy:.75,f1:.34}})),
        "/api/train":{message:"demo_123",status:"queued"},
        "/api/deploy-model":{status:"queued"}
      }[url.pathname];

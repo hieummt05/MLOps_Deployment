@@ -1,4 +1,4 @@
-"""Run locally with the 15k runtime on PYTHONPATH; no live release."""
+"""Run locally with the 50k runtime on PYTHONPATH; no live release."""
 import hashlib
 import importlib.util
 from pathlib import Path
@@ -24,7 +24,7 @@ class CandidateTests(unittest.TestCase):
             import app
         with TemporaryDirectory() as raw:
             root=Path(raw)
-            (root/"release.txt").write_text("basic-demo-v2")
+            (root/"release.txt").write_text("single-50k-v2")
             x=[f"example number word{i}" for i in range(8)]
             vectorizer=HashingVectorizer(n_features=256,alternate_sign=False,norm=None)
             clf=make_pipeline(TfidfTransformer(sublinear_tf=True),LogisticRegression()).fit(vectorizer.transform(x),range(8))
@@ -42,7 +42,7 @@ class CandidateTests(unittest.TestCase):
             async def run():
                 async with mod.load_model(app.app):
                     result=app.predict("Great app","default")
-                    self.assertEqual(result["model_version"],"basic-demo-v2")
+                    self.assertEqual(result["model_version"],"single-50k-v2")
                     self.assertEqual(result["weights_sha256"],hashlib.sha256((root/"weights.npz").read_bytes()).hexdigest())
                     self.assertEqual(len(result["emotion_labels"]),1)
             asyncio.run(run())

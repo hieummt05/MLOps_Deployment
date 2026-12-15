@@ -57,7 +57,7 @@ export default function RegistryScreen() {
             Model <span className="text-brand">Registry</span>
           </h1>
           <p className="text-gray-500 mt-2 font-medium">
-            Shared Basic demo · Production reflects the live endpoint. A queued change still needs the release operator.
+            Shared Basic 50K · Production reflects the live endpoint. A queued change still needs the release operator.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
@@ -144,7 +144,7 @@ export default function RegistryScreen() {
           </div>
           {models.length > 0 && !models.some(m => m.current_stage === "Production") && (
             <p className="px-3 text-sm text-slate-600">
-              No 15K baseline is active. Switch to the 15K demo before promoting.
+              No active 50K version detected. Check the serving endpoint before promoting.
               Open MLflow UI for the 50K registry.
             </p>
           )}
@@ -168,7 +168,7 @@ export default function RegistryScreen() {
                       <td className="px-8 py-6">
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-xs font-bold text-brand shadow-lg">
-                            {model.name.includes("Basic") ? "LR" : model.name.includes("Pro") ? "FT" : "DBT"}
+                            {model.name.toLowerCase().includes("basic") ? "LR" : model.name.includes("Pro") ? "FT" : "DBT"}
                           </div>
                           <div>
                             <p className="text-base font-semibold text-slate-900 tracking-tight">
@@ -178,7 +178,7 @@ export default function RegistryScreen() {
                               Tier
                             </p>
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">
-                              {model.name.includes("Basic") ? "Logistic Regression" : model.name.includes("Pro") ? "FastText-style" : "DistilBERT"}
+                              {model.name.toLowerCase().includes("basic") ? "Logistic Regression" : model.name.includes("Pro") ? "FastText-style" : "DistilBERT"}
                             </p>
                           </div>
                         </div>

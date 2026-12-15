@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 HOST = "10.43.0.99"
 REPO = "mlops/model-service"
 BASE = "sha256:624744608db6c01989e19a8efc7052cf6d230822dc605f31d2f85cf7d47863cc"
+BASIC_BASE = "sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a"
 ROOT = "/v2/"+REPO+"/"
 OCI = "application/vnd.oci.image.manifest.v1+json"
 
@@ -26,7 +27,7 @@ def overlay(manifest,config,weights,version):
         raise ValueError("Base diff ids do not match layers")
     config["history"] = [dict(created_by="pinned V1 layer "+x["digest"]) for x in manifest["layers"]]
     files = {"candidate.py":Path(__file__).with_name("candidate.py").read_bytes(),
-             "release.txt":("basic-demo-v"+version).encode(),"weights.npz":weights}
+             "release.txt":("single-50k-v"+version).encode(),"weights.npz":weights}
     return append_files(manifest,config,files,"Basic "+version+" gated numeric overlay","candidate:app")
 
 
@@ -51,10 +52,10 @@ def append_files(manifest,config,files,description,entry):
 
 
 def publish(user,password,rid,version,weights):
-    return publish_layer(user,password,"basic-"+rid,lambda m,c:overlay(m,c,weights,version))
+    return publish_layer(user,password,"basic-"+rid,lambda m,c:overlay(m,c,weights,version),base=BASIC_BASE)
 
 
-def publish_layer(user,password,tag,build):
+def publish_layer(user,password,tag,build,base=BASE):
     context = ssl.create_default_context(cafile="/etc/containers/certs.d/"+HOST+"/ca.crt")
     auth = "Basic "+base64.b64encode((user+":"+password).encode()).decode()
 
@@ -72,10 +73,10 @@ def publish_layer(user,password,tag,build):
             conn.close()
 
     auth = "Bearer "+json.loads(fetch("GET","/service/token?service=harbor-registry&scope=repository:"+REPO+":pull,push")[0])["token"]
-    raw = fetch("GET",ROOT+"manifests/"+BASE)[0]
+    raw = fetch("GET",ROOT+"manifests/"+base)[0]
     manifest = json.loads(raw)
     cfg = fetch("GET",ROOT+"blobs/"+manifest["config"]["digest"])[0]
-    if digest(raw)!=BASE or digest(cfg)!=manifest["config"]["digest"]:
+    if digest(raw)!=base or digest(cfg)!=manifest["config"]["digest"]:
         raise ValueError("Unexpected V1 content")
     config,layer,updated = build(manifest,json.loads(cfg))
     for data in (config,layer):

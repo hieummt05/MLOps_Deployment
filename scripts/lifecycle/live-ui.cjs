@@ -24,7 +24,7 @@ async function check() {
       await workspace();
     };
     await visit("training");
-    await page.getByText("15K + 100 labeled synthetic reviews").waitFor();
+    await page.getByText("50K + 100 labeled synthetic reviews").waitFor();
     await page.getByText("Airflow (Training)",{exact:true}).first().waitFor();
     console.log("Live: batch + Airflow history visible");
     if(action==="train"){
@@ -43,7 +43,7 @@ async function check() {
     console.log("Live versions:",versions.map(x=>x.replace(/\s+/g," ").slice(0,160)));
     if(action==="inspect") return;
     assert(/^\d+$/.test(target));
-    const row=page.locator("tr").filter({hasText:"v"+target+" · Basic-Emotion-15k-Demo"});
+    const row=page.locator("tr").filter({hasText:"v"+target+" · Emotion-50K-basic"});
     const button=row.getByRole("button",{name:action==="rollback"?"Rollback":"Promote",exact:true});
     await button.waitFor();
     page.once("dialog",d=>d.message().includes("to v"+target+"?")?d.accept():d.dismiss());

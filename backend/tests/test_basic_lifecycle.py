@@ -14,7 +14,7 @@ def demo(monkeypatch):
 def test_promote_requires_gate(client,auth,monkeypatch,upstream,expected):
     call = Mock(return_value=Mock(status_code=upstream, json=lambda:{"status":"queued"}))
     monkeypatch.setattr(http,"post",call)
-    response = client.post("/api/deploy-model",params={"version":"2","model_name":"Basic-Emotion-15k-Demo"},headers=auth)
+    response = client.post("/api/deploy-model",params={"version":"2","model_name":"Emotion-50K-basic"},headers=auth)
     assert response.status_code==expected
     assert call.call_args.args[0]=="http://fake/control/release"
     if expected==200:
@@ -29,7 +29,7 @@ def test_wrong_target_and_legacy_build_blocked(client,auth):
 def test_only_fixed_batch(client,auth,monkeypatch):
     params = {"tier":"basic","project_id":1,"dataset_source":"mongodb_logs"}
     assert client.post("/api/train",params=params,headers=auth).status_code==400
-    params["dataset_source"]="validated_15k_plus_100"
+    params["dataset_source"]="validated_50k_plus_100"
     call = Mock(return_value=Mock(status_code=200,json=lambda:{"dag_run_id":"demo_123"}))
     monkeypatch.setattr(http,"post",call)
     response = client.post("/api/train",params=params,headers=auth)

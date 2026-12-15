@@ -71,7 +71,7 @@ export default function TrainingScreen() {
             Training <span className="text-brand">Management</span>
           </h1>
           <p className="text-gray-500 mt-2">
-            Basic demo · 15,000 training rows + 100 synthetic examples. Validation: 407 separate rows.
+            Basic demo · 50,000 training rows + 100 synthetic examples. Validation: 407 separate rows.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
@@ -214,7 +214,7 @@ export default function TrainingScreen() {
             </div>
             <button
               onClick={handleTrain}
-              disabled={triggering || selectedDataset !== "validated_15k_plus_100" || runs.some(r => ["queued","running"].includes(r.status))}
+              disabled={triggering || selectedDataset !== "validated_50k_plus_100" || runs.some(r => ["queued","running"].includes(r.status))}
               className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-md flex items-center justify-center gap-3"
             >
               {triggering ? (

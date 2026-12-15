@@ -2,6 +2,7 @@
 
 from services.prediction_fields import emotion_of
 from time import monotonic
+import re
 from requests.exceptions import RequestException
 from clients.model import predict_checked
 from sqlalchemy.orm import Session
@@ -71,7 +72,7 @@ BASIC_THRESHOLD = 0.95  # single-50k-v1 policy.json; selected on 407 validation 
 
 def basic_score(result):
     score = result.get("confidence")
-    if (result.get("model_version") == "single-50k-v1"
+    if (re.fullmatch(r"single-50k-v[1-9][0-9]*", str(result.get("model_version")))
             and result.get("tier") == "basic"
             and result.get("confidence_source") == "uncalibrated_single_label"
             and type(score) in (float, int) and 0 <= score <= 1):
@@ -140,7 +141,7 @@ def call_emotion_tier(tier, review, project_id, *, timeout=3):
     return result
 
 def should_accept_basic(result: dict) -> bool:
-    # Frozen validation policy for this bundle only; 15K keeps its old fallback.
+    # Frozen validation policy for this bundle only; unknown versions keep the old fallback.
     score = basic_score(result)
     return score is not None and score >= BASIC_THRESHOLD
 

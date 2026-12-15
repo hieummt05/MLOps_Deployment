@@ -12,7 +12,7 @@ REPO = "hieummt05/MLOps_Deployment"
 K = ["kubectl","-n","mlops-sentiment"]
 GH = ["gh","api","repos/"+REPO+"/"]
 FILE = "contents/k8s/overlays/gcp-harbor/kustomization.yaml"
-BASE = "10.43.0.99/mlops/model-service@sha256:624744608db6c01989e19a8efc7052cf6d230822dc605f31d2f85cf7d47863cc"
+BASE = "10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a"
 TAG = "# Basic demo release (managed by release.py)"
 BLOCK = """
 - target:
@@ -33,7 +33,7 @@ def github(path,body=None):
 
 def pod(code):
     return json.loads(sp.check_output(K+["exec","deploy/basic-training","--","python","-B","-c",
-        "import json,pathlib; root=pathlib.Path('/private'); p=root/'pending.json'\n"+code]))
+        "import json,pathlib; root=pathlib.Path('/private/50k-v1'); p=root/'pending.json'\n"+code]))
 
 
 def pending():
@@ -135,7 +135,7 @@ def verify(event,digest,head):
 r=requests.post("http://model-service:8000/predict",params={"review":"Great app","project_id":"default"},timeout=8)
 r.raise_for_status()
 print(json.dumps(r.json()))""")
-    expected = "single-15k-v1" if event["version"]=="1" else "basic-demo-v"+event["version"]
+    expected = "single-50k-v"+event["version"]
     if (result["tier"]!="basic" or result["model_version"]!=expected or len(result["emotion_labels"])!=1
         or (event["version"]!="1" and result["weights_sha256"]!=event["sha256"])):
         raise ValueError("Live prediction did not match the requested release")

@@ -26,7 +26,7 @@ def frame(values):
     names="joy sadness fear anger disgust surprise contempt no_emotion".split()
     return pd.DataFrame({"predicted_emotion":[label for label,n in zip(names,values) for _ in range(n)]})
 workspace=Workspace.create("/workspace/ui")
-name="Basic V1 | 407 validation vs 100 synthetic predictions"
+name="Basic 50K V1 | 407 validation vs 100 synthetic predictions"
 project=next((p for p in workspace.list_projects() if p.name==name),None)
 if project is None:
     project=workspace.create_project(name)

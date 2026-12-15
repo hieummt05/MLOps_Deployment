@@ -10,10 +10,10 @@ from inference import Classifier
 app = serving.app
 root = Path("/app")
 version = (root/"release.txt").read_text().strip()
-if serving.tier != "basic" or not version.startswith("basic-demo-v"):
+if serving.tier != "basic" or not version.startswith("single-50k-v"):
     raise RuntimeError("This release is Basic-only")
 serving.VERSION = version
-serving.identity.update(model_version=version, model_name="Basic-Emotion-15k-Demo")
+serving.identity.update(model_version=version, model_name="Emotion-50K-basic")
 
 
 @asynccontextmanager

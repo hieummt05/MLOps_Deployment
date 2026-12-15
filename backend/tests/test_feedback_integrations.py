@@ -77,7 +77,7 @@ def test_pipeline_dispatch_is_mocked(client, auth, monkeypatch):
     transport.assert_not_called()
     response = client.post(
         "/train",
-        params={**params,"dataset_source":"validated_15k_plus_100"},
+        params={**params,"dataset_source":"validated_50k_plus_100"},
         headers=auth,
     )
     assert response.status_code == 200
