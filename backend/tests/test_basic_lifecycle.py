@@ -29,6 +29,8 @@ def test_wrong_target_and_legacy_build_blocked(client,auth):
 def test_only_fixed_batch(client,auth,monkeypatch):
     params = {"tier":"basic","project_id":1,"dataset_source":"mongodb_logs"}
     assert client.post("/api/train",params=params,headers=auth).status_code==400
+    params["dataset_source"]="validated_15k_plus_100"
+    assert client.post("/api/train",params=params,headers=auth).status_code==400
     params["dataset_source"]="validated_50k_plus_100"
     call = Mock(return_value=Mock(status_code=200,json=lambda:{"dag_run_id":"demo_123"}))
     monkeypatch.setattr(http,"post",call)

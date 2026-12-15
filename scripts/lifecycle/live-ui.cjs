@@ -25,8 +25,8 @@ async function check() {
     };
     await visit("training");
     await page.getByText("50K + 100 labeled synthetic reviews").waitFor();
-    await page.getByText("Airflow (Training)",{exact:true}).first().waitFor();
-    console.log("Live: batch + Airflow history visible");
+    await page.getByText("Training History",{exact:true}).first().waitFor();
+    console.log("Live: 50K batch + training panel visible");
     if(action==="train"){
       const sent=page.waitForResponse(r=>r.url().includes("/api/train?"));
       await page.getByRole("button",{name:/Trigger Training/i}).click();

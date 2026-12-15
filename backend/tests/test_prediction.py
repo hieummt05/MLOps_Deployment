@@ -17,6 +17,8 @@ def test_basic_50k_early_exit(score, accepted):
     basic = dict(tier="basic", model_version="single-50k-v1", confidence=score,
                  confidence_source="uncalibrated_single_label")
     assert routing.should_accept_basic(basic) is accepted
+    assert routing.should_accept_basic({**basic, "model_version":"single-50k-v2"}) is accepted
+    assert not routing.should_accept_basic({**basic, "model_version":"single-50k-v2-debug"})
     assert not routing.should_accept_basic({**basic, "model_version":"single-15k-v1"})
 
 

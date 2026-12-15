@@ -24,10 +24,9 @@ kubectl -n argocd get app mlops-sentiment-gcp
 kubectl -n mlops-sentiment get pods
 gh api user --jq .login
 python3 scripts/lifecycle/release.py
-python3 scripts/lifecycle/switch_bundle.py 50k
 ```
 
-Phải có đúng hai node `mlops-k3s-demo-server` và `mlops-k3s-demo-agent` Ready, Argo Synced + Healthy, không có pending release. Không có `--execute` thì chỉ kiểm tra. Nếu đang ở 15K v1, chạy `python3 -u scripts/lifecycle/switch_bundle.py 50k --execute` và đợi Verified. Nếu là candidate đang Production, rollback v1 trước (mục 4). Đừng chuyển bản trong lúc CI hoặc Airflow đang chạy.
+Phải có đúng hai node `mlops-k3s-demo-server` và `mlops-k3s-demo-agent` Ready, Argo Synced + Healthy, không có pending release. Không có `--execute` thì chỉ kiểm tra. Nếu candidate đang Production, xác minh với người vận hành rồi rollback về v1 trước (mục 4). Đừng chuyển bản trong lúc CI hoặc Airflow đang chạy.
 
 ## 2. Kiểm tra 50K: Instant Analysis và Bulk Analysis
 
@@ -40,7 +39,7 @@ Phải có đúng hai node `mlops-k3s-demo-server` và `mlops-k3s-demo-agent` Re
 | App is so bad | 0,98465 | basic | basic, anger |
 | Too many ads. | 0,55677 | basic → vip | vip, no_emotion trong lần thử |
 
-Đọc `routing.basic_score`, `threshold`, `attempted_tiers`, `final_tier`, `model_version`, `status`. Điểm Basic là max xác suất lớp của **lần dự đoán đầu** chưa hiệu chỉnh, không phải accuracy. So sánh số gốc trước khi làm tròn: từ 0,95 trở lên dừng ở Basic, thấp hơn gọi VIP. Nếu VIP trả kết quả thì `confidence` ở ngoài là điểm VIP. Ngưỡng chỉ áp dụng cho Basic 50K; 15K vẫn thử VIP khi còn thời gian. Lỗi Basic → thử VIP; VIP lỗi + đã có Basic hợp lệ → HTTP 200 degraded; cả hai không dùng được → 503. Đừng tắt pod thật khi quay. Timeout mỗi tier tối đa 3s trong ngân sách 5s, không phải cam kết HTTP luôn dưới 5s.
+Đọc `routing.basic_score`, `threshold`, `attempted_tiers`, `final_tier`, `model_version`, `status`. Điểm Basic là max xác suất lớp của **lần dự đoán đầu** chưa hiệu chỉnh, không phải accuracy. So sánh số gốc trước khi làm tròn: từ 0,95 trở lên dừng ở Basic, thấp hơn gọi VIP. Nếu VIP trả kết quả thì `confidence` ở ngoài là điểm VIP. Ngưỡng áp dụng cho Basic thuộc họ single-50k-vN, gồm cả candidate sau promote. Lỗi Basic → thử VIP; VIP lỗi + đã có Basic hợp lệ → HTTP 200 degraded; cả hai không dùng được → 503. Đừng tắt pod thật khi quay. Timeout mỗi tier tối đa 3s trong ngân sách 5s, không phải cam kết HTTP luôn dưới 5s.
 
 4. Analysis → chọn demo50.csv → **Auto Routing** → Analyze Dataset. Chờ 6/6, phân bố Basic 2, Pro 2, VIP 2. Kiểm tra 8 nhóm cảm xúc; từng dòng chỉ có một nhãn, một tier, `routing.router_version=bulk-single-50k-v1`. Nhấn Download CSV nếu cần. Khác với Auto Apply: Router đọc text trước, chỉ gọi một model cho mỗi dòng, không leo tầng.
 5. History → kiểm tra thời điểm và câu vừa gửi; đối chiếu nhãn với Response. Test có tạo bản ghi thật. Không lấy Live Predictions Log làm nhãn đúng để retrain.
@@ -60,9 +59,9 @@ Kết quả đối chiếu từ lần chạy GCP (15/12/2026):
 
 ## 3. Chứng minh 50K đi từ code tới serving
 
-Mở [CI ứng dụng](https://github.com/hieummt05/MLOps_Deployment/actions/runs/49532319294) → xem build, publish, commit deploy. Mở [workflow model](https://github.com/hieummt05/MLOps_Deployment/actions/runs/49532338005) → xem các dòng Verified và digest Harbor. Đây là hai luồng riêng: push main build ứng dụng; model được train local và import MLflow, workflow model chạy có chủ đích, công cụ switch cập nhật GitOps. Không cần push thêm lúc quay.
+Mở [CI ứng dụng](https://github.com/hieummt05/MLOps_Deployment/actions/runs/49536215087) → xem build, publish, commit deploy. Mở [workflow model](https://github.com/hieummt05/MLOps_Deployment/actions/runs/49532338005) → xem các dòng Verified và digest Harbor. Đây là hai luồng riêng: push main build ứng dụng; model được train local và import MLflow, workflow model chạy có chủ đích, operator cập nhật GitOps khi duyệt phát hành. Không cần push thêm lúc quay.
 
-MLflow → experiment K3s-single-emotion-50k-v1 → bốn model và một run policy Auto Apply. Trong Model Registry tìm Emotion-50K-basic, pro, vip, router (cùng tiền tố Emotion-50K-). Phiên bản 1 của từng tên **khác** Basic-Emotion-15k-Demo v1. Trọng số là artifact native cho runtime của project, không phải endpoint pyfunc. Router được mount bằng Secret riêng. Harbor → mlops/model-service → đối chiếu digest với Argo → Deployment → Image và lệnh:
+MLflow → experiment K3s-single-emotion-50k-v1 → bốn model và một run policy Auto Apply. Trong Model Registry tìm Emotion-50K-basic, pro, vip, router (cùng tiền tố Emotion-50K-). Chỉ Basic tham gia vòng retrain này. Pro, VIP và Router giữ nguyên bản 50K v1.
 
 ```bash
 kubectl -n mlops-sentiment get deploy model-service model-pro model-vip -o 'custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image'
@@ -73,32 +72,23 @@ Không kết luận model đã deploy từ trạng thái READY của MLflow. Ph�
 
 ## 4. Test hai màn hình Training Management và Model Hub
 
-Đây là bài demo Basic **15K + 100 mẫu tổng hợp**, không phải retrain 50K. Hai luồng dùng chung dịch vụ nên chuyển phiên bản cho toàn cụm, báo người đang test trước khi chuyển. Giữ nguyên dữ liệu, không sửa Secret, không bật prune/force. Quay đoạn này sau khi đã ghi hình serving 50K.
+**Dùng cùng bản Basic 50K v1 đang phục vụ.** Thao tác phát hành có tác dụng toàn cụm demo, không chỉ workspace đang chọn. Báo người đang dùng trước khi thử. Không cần đổi bundle, không train lại Pro, VIP hoặc Router.
 
-Terminal B:
+1. **Mốc gốc:** Model Hub → chọn workspace ID 1. Kiểm tra Emotion-50K-basic v1 Production. Dashboard → Global View → Auto Apply → nhập “App is so bad”. Ghi lại `final_tier=basic`, `model_version=single-50k-v1`. Nếu đọc nhầm version của VIP, kiểm tra Manual → Basic với cùng câu, rồi trả về Auto Apply.
+2. **Train:** Training → cùng workspace → “50K + 100 labeled synthetic reviews” → Basic → Trigger Training **một lần**. Ghi ID demo_…; kiểm tra Training History và Airflow → retrain_basic → đúng ID → validate → train → gate → register. Mỗi lần fit lại từ 50.000 mẫu đã băm và 100 ví dụ tổng hợp cố định có nhãn, không cộng dồn. Không lấy nhãn dự đoán trong History, không gửi văn bản gốc. 407 mẫu validation tách riêng.
+3. **Gate:** MLflow → K3s-single-emotion-50k-v1 → run trùng ID, kiểm tra rows=50100, base_version, gate, accuracy, macro_f1. So với Basic v1 trên **cùng 407 mẫu**, không chỉ số nào được giảm quá 0,01 tuyệt đối. early_count và early_wrong ghi nhận số lần dừng sớm và số lần sai trong nhóm dừng sớm ở ngưỡng 0,95; không phải tiêu chí chặn. DAG thành công không đồng nghĩa được phép promote. Nếu Blocked, giữ v1; không đổi ngưỡng để quay.
+4. **Mở operator** tại terminal B, sau khi kiểm tra không có pending request cũ:
 
 ```bash
-python3 -u scripts/lifecycle/switch_bundle.py 15k --execute
 python3 -u scripts/lifecycle/release.py --execute --count 2
 ```
 
-Đợi Verified 15k rồi giữ operator mở cho 2 yêu cầu (Promote, Rollback). Nếu chỉ còn Rollback, dùng `--count 1`. Không chạy nhiều operator. Operator không phải dịch vụ chạy thường trực. Không có nó thì nút trên web chỉ tạo yêu cầu queued.
+Giữ mở chờ Promote rồi Rollback (tối đa 30 phút chờ mỗi yêu cầu). Nếu chỉ còn Rollback, dùng `--count 1`. Không chạy nhiều operator. Nút trên web tạo yêu cầu queued, không trực tiếp deploy.
 
-1. **Mốc gốc**: Model Hub → chọn workspace ID 1. Xác nhận Basic-Emotion-15k-Demo v1 Production. Dashboard Global View → Manual → Basic → Apply Globally, gửi “Great app”, xem model_version = single-15k-v1. Manual để tránh đọc nhầm version của VIP.
-2. **Training Management** → chọn cùng workspace → chọn “15K + 100 labeled synthetic reviews”, Basic → Trigger Training **một lần**. Không dùng log 627 dòng hay URL tự nhập. Ghi ID demo_… và đối chiếu Training History sau khoảng 15s. Airflow UI → retrain_basic → chọn đúng ID → validate → train → gate → register. Mỗi lần fit lại 15.100 mẫu, không cộng dồn; 407 mẫu validation đứng riêng. Không gửi raw review lên cloud.
-3. **Quality Gate**: MLflow → K3s-basic-lifecycle → xem accuracy, macro_f1 và gate. Cả hai metric không được giảm quá 0,01 tuyệt đối so với v1. DAG thành công chưa đồng nghĩa được promote. Nếu Blocked thì dừng; giữ v1 và xem lý do, không hạ ngưỡng.
-4. **Promote**: Model Hub → chọn lại workspace → chọn đúng vN mới tạo, Candidate → Promote → xác nhận. Ghi nhận ID. Theo dõi Actions “Build Basic candidate”, Harbor, commit deploy, Argo rồi terminal báo `Verified /predict basic-demo-vN` và `Release verified`. Refresh Model Hub, vN Production. Extract lại “Great app”, kiểm tra `model_version=basic-demo-vN`, MLflow alias champion trỏ vN. Nhãn có thể giống trước, version mới là bằng chứng.
-5. **Rollback**: chỉ sau khi đã verified, bấm Rollback ở v1 và xác nhận. Chờ terminal báo Verified /predict single-15k-v1, alias champion về 1, thử lại “Great app”. Rollback tái dùng digest gốc, không cần build mới.
-6. **Kết thúc**: sau khi operator chạy đủ 2 yêu cầu, trở về 50K, vào Dashboard → Auto Apply → Apply Globally. Lặp lại hai câu ở mục 2.
+5. **Promote:** Model Hub → cùng workspace → đúng vN mới tạo, Candidate → Promote → xác nhận. Theo dõi Actions “Build Basic candidate”, Harbor, commit deploy và Argo CD. Đợi terminal in `Verified /predict single-50k-vN` và `Release verified`. Làm mới Model Hub, kiểm tra vN Production, Deploy History, MLflow alias champion=vN. Extract lại câu ở bước 1. Nhãn có thể giống trước, **version** mới là bằng chứng.
+6. **Rollback:** chỉ sau khi đã verified, bấm Rollback ở v1 và xác nhận. Đợi terminal báo `Verified /predict single-50k-v1`, alias champion về 1, thử lại câu ở bước 1. Rollback dùng lại digest gốc, không cần train hay build lại. Kiểm tra Argo Synced + Healthy và `python3 scripts/lifecycle/release.py` báo No pending release.
 
-```bash
-python3 -u scripts/lifecycle/switch_bundle.py 50k --execute
-python3 scripts/lifecycle/release.py
-```
-
-Nếu lỗi: không bấm lại khi queued. Xem pending bằng lệnh không cờ, xác nhận đúng ID. Nếu operator đã thoát mà còn một yêu cầu chưa giải quyết, kiểm tra Actions/Argo trước khi chạy lại với --count 1. Nếu GitOps chưa Synced/Healthy, xử lý lỗi trước khi chuyển bản. Không thay alias thủ công. Nếu vừa đổi bundle mà các trang hiển thị bản cũ, chờ rollout xong rồi Ctrl+F5 và chọn lại đúng workspace.
-
-**Bằng chứng để đối chiếu nếu cần:** Airflow `demo_a57295f6a6ad4b9fb4da756cb5ef58aa` tạo v4. Lượt kiểm tra lại [build v4](https://github.com/hieummt05/MLOps_Deployment/actions/runs/49533918060), [promote 7986691](https://github.com/hieummt05/MLOps_Deployment/commit/79866911aefb9b37bb6222155472070d2a3c6243), [rollback 5218e38](https://github.com/hieummt05/MLOps_Deployment/commit/5218e388490f23194a5cfa7848e08914a41594d2). Dùng ID mới khi tự quay, không chọn theo số v4 cố định. Digest image 50K: `sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a`. Nếu chuyển bundle đúng lúc HPA đổi số pod, có thể phải đợi Argo trở về Healthy rồi chạy lại. Nếu Git đã cập nhật, chạy lệnh không --execute để kiểm tra trước.
+Nếu lỗi: kiểm tra ID và trạng thái Actions, rollout model-service, revision Argo và phiên bản thực tế. Không bấm lặp, không xoá pending. Nếu yêu cầu đúng vẫn đang chờ và không có operator nào chạy, sửa nguyên nhân (rerun đúng workflow nếu build lỗi) rồi chạy operator với `--count 1`. Nếu digest hoặc version sai, dừng và kiểm tra trước khi tiếp tục.
 
 ## 5. Kịch bản quay 5–6 phút
 
@@ -107,10 +97,10 @@ Nếu lỗi: không bấm lại khi queued. Xem pending bằng lệnh không c�
 | 00:00–00:40 | Mở commit main, Actions, Harbor, Argo và MLflow. “CI đóng gói ứng dụng. Với model, nhóm kiểm tra chất lượng, xác thực trọng số và ghim image bằng digest trong nhánh deploy. Argo CD đồng bộ xuống K3s.” |
 | 00:40–01:35 | Dashboard → hai câu ở mục 2. “Cùng một cấu hình Auto Apply, Basic đủ điểm thì dừng. Với câu thứ hai Basic chưa đạt 0,95 nên backend chuyển sang VIP.” Zoom vào Attempted, Served by và Basic score. |
 | 01:35–02:10 | Analysis → CSV → Auto Routing → History. “Router chọn trước một trong ba model cho từng dòng. Đây không phải chạy ba model rồi lấy điểm cao nhất.” |
-| 02:10–02:35 | Hiện chữ **Chuyển sang bài thử vòng đời Basic 15K** và cắt đoạn đợi chuyển bản. Quay v1 và dự đoán Manual Basic làm mốc. |
+| 02:10–02:35 | Mở Model Hub, đối chiếu v1 Production với version Basic trong Response. “Đây là bản gốc 50K dùng làm mốc so sánh.” |
 | 02:35–03:35 | Training → Trigger Training → Airflow → MLflow. “Dữ liệu bổ sung là 100 mẫu tổng hợp có nhãn. Chúng em so candidate trên 407 mẫu validation, không dùng dự đoán chưa duyệt làm nhãn.” |
 | 03:35–04:40 | Model Hub → Promote → Actions → GitOps → Argo → gọi lại cùng câu. “Người vận hành duyệt candidate; operator chỉ xác nhận sau khi service trả đúng phiên bản.” Hiện vN và digest, cắt thời gian đợi nhưng giữ ID run. |
-| 04:40–05:30 | Rollback → gọi lại v1. “Nếu có sự cố, hệ thống khôi phục phiên bản đã kiểm chứng, không phải train lại.” Đưa cụm về 50K và quay một lần Auto Apply kết thúc. |
+| 04:40–05:30 | Rollback → gọi lại v1. “Nếu có sự cố, hệ thống khôi phục phiên bản đã kiểm chứng, không phải train lại.” Xác nhận Basic 50K v1 và quay một lần Auto Apply kết thúc. |
 
 **Số liệu offline để trả lời hội đồng**, không gọi là benchmark tải GCP: trên 813 mẫu thường, Auto Apply đúng 665/813, VIP-only 662/813. Auto Apply dừng ở Basic 233 lần, gọi VIP 580 lần. Chưa chứng minh tiết kiệm 28,66% chi phí hay giảm latency tương ứng. Validation và test thường thiếu disgust. 50K là dữ liệu có AI hỗ trợ, không phải toàn bộ được người gán lại. Nếu mở Evidently, nói rõ snapshot demo, không phải cảnh báo drift trực tiếp.
 
