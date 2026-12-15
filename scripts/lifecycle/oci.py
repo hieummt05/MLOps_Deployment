@@ -27,6 +27,10 @@ def overlay(manifest,config,weights,version):
     config["history"] = [dict(created_by="pinned V1 layer "+x["digest"]) for x in manifest["layers"]]
     files = {"candidate.py":Path(__file__).with_name("candidate.py").read_bytes(),
              "release.txt":("basic-demo-v"+version).encode(),"weights.npz":weights}
+    return append_files(manifest,config,files,"Basic "+version+" gated numeric overlay","candidate:app")
+
+
+def append_files(manifest,config,files,description,entry):
     stream = io.BytesIO()
     with tarfile.open(mode="w",fileobj=stream) as archive:
         for name,content in files.items():
@@ -36,9 +40,9 @@ def overlay(manifest,config,weights,version):
             archive.addfile(item,io.BytesIO(content))
     layer = stream.getvalue()
     compressed = gzip.compress(layer,compresslevel=3,mtime=0)
-    config["history"].append(dict(created_by="Basic "+version+" gated numeric overlay"))
+    config.setdefault("history",[]).append(dict(created_by=description))
     config["rootfs"]["diff_ids"].append(digest(layer))
-    config["config"]["Cmd"] = ["uvicorn","candidate:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+    config["config"]["Cmd"] = ["uvicorn",entry,"--host","0.0.0.0","--port","8000","--no-access-log"]
     cfg = json.dumps(config,separators=(",",":")).encode()
     manifest["config"].update(digest=digest(cfg),size=len(cfg))
     manifest["layers"].append(dict(mediaType="application/vnd.oci.image.layer.v1.tar+gzip",
@@ -47,6 +51,10 @@ def overlay(manifest,config,weights,version):
 
 
 def publish(user,password,rid,version,weights):
+    return publish_layer(user,password,"basic-"+rid,lambda m,c:overlay(m,c,weights,version))
+
+
+def publish_layer(user,password,tag,build):
     context = ssl.create_default_context(cafile="/etc/containers/certs.d/"+HOST+"/ca.crt")
     auth = "Basic "+base64.b64encode((user+":"+password).encode()).decode()
 
@@ -69,14 +77,14 @@ def publish(user,password,rid,version,weights):
     cfg = fetch("GET",ROOT+"blobs/"+manifest["config"]["digest"])[0]
     if digest(raw)!=BASE or digest(cfg)!=manifest["config"]["digest"]:
         raise ValueError("Unexpected V1 content")
-    config,layer,updated = overlay(manifest,json.loads(cfg),weights,version)
+    config,layer,updated = build(manifest,json.loads(cfg))
     for data in (config,layer):
         loc = urlsplit(fetch("POST",ROOT+"blobs/uploads/",b"")[1]["Location"])
         if not loc.path.startswith(ROOT+"blobs/uploads/"):
             raise ValueError("Unexpected upload location")
         path = loc.path+"?"+(loc.query+"&" if loc.query else "")+"digest="+digest(data)
         fetch("PUT",path,data)
-    dest = ROOT+"manifests/basic-"+rid
+    dest = ROOT+"manifests/"+tag
     fetch("PUT",dest,updated,OCI)
     if fetch("GET",dest)[0]!=updated:
         raise ValueError("Harbor digest mismatch")

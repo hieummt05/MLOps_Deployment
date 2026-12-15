@@ -155,6 +155,8 @@ export interface PredictionResult {
   routing?: {
     attempted_tiers: string[];
     final_tier: string;
+    basic_score?: number;
+    threshold?: number;
   };
 }
 export interface CsvRow {

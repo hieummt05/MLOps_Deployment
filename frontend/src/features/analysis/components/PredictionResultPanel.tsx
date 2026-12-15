@@ -28,6 +28,9 @@ export function PredictionResultPanel({
             <div className="mt-3 text-xs text-slate-300">
               <p>Attempted: {prediction.routing.attempted_tiers.join(" → ")}</p>
               <p>Served by: {prediction.routing.final_tier}</p>
+              {prediction.routing.basic_score != null && prediction.routing.threshold != null && (
+                <p>Basic score: {prediction.routing.basic_score.toFixed(4)} · Threshold: {prediction.routing.threshold.toFixed(2)}</p>
+              )}
               {prediction.status === "degraded" && (
                 <p className="text-amber-400">Used fallback result</p>
               )}

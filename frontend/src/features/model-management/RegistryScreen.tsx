@@ -142,6 +142,12 @@ export default function RegistryScreen() {
               Version Control
             </h2>
           </div>
+          {models.length > 0 && !models.some(m => m.current_stage === "Production") && (
+            <p className="px-3 text-sm text-slate-600">
+              No 15K baseline is active. Switch to the 15K demo before promoting.
+              Open MLflow UI for the 50K registry.
+            </p>
+          )}
           <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden h-[650px] flex flex-col">
             <div className="overflow-y-auto flex-1">
               <table className="w-full text-left">
@@ -237,7 +243,7 @@ export default function RegistryScreen() {
                             onClick={() =>
                               handleDeploy(model.version, model.name)
                             }
-                            disabled={!!deploying || !["Candidate","Rollback"].includes(model.current_stage) || runs.some(r=>r.status==="queued") || (model.current_stage==="Candidate" && models.some(m=>m.current_stage==="Production" && m.version!=="1"))}
+                            disabled={!!deploying || !models.some(m=>m.current_stage==="Production") || !["Candidate","Rollback"].includes(model.current_stage) || runs.some(r=>r.status==="queued") || (model.current_stage==="Candidate" && models.some(m=>m.current_stage==="Production" && m.version!=="1"))}
                             className="bg-brand text-slate-900 p-3 rounded-xl hover:scale-110 transition-all disabled:bg-slate-100 disabled:text-slate-300 shadow-xl shadow-brand/20"
                           >
                             {deploying === model.version ? (

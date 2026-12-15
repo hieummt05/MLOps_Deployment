@@ -11,6 +11,26 @@ from services import predictions, routing
 from requests.exceptions import HTTPError
 
 
+@pytest.mark.parametrize("score,accepted", [(0.949, False), (0.95, True), (1, True),
+                                            (True, False), (None, False), (1.1, False)])
+def test_basic_50k_early_exit(score, accepted):
+    basic = dict(tier="basic", model_version="single-50k-v1", confidence=score,
+                 confidence_source="uncalibrated_single_label")
+    assert routing.should_accept_basic(basic) is accepted
+    assert not routing.should_accept_basic({**basic, "model_version":"single-15k-v1"})
+
+
+@pytest.mark.parametrize("score,path", [(0.95, ["basic"]), (0.949, ["basic","vip"])])
+def test_50k_real_policy_reports_first_score(score,path):
+    def model(tier):
+        return dict(tier=tier, model_version="single-50k-v1",
+                    confidence=score if tier=="basic" else 0.99,
+                    confidence_source="uncalibrated_single_label")
+    result = routing.predict_two_tier(model,routing.should_accept_basic)
+    assert result["routing"] == dict(attempted_tiers=path,final_tier=path[-1],
+                                     basic_score=score,threshold=0.95)
+
+
 def model_result(sentiment="positive", confidence=0.95):
     return {
         "emotion_labels": ["joy"],

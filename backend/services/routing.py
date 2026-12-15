@@ -66,16 +66,32 @@ def auto_route_predict(review_text: str, pid_param: str) -> dict:
     }
 
 
+BASIC_THRESHOLD = 0.95  # single-50k-v1 policy.json; selected on 407 validation rows
+
+
+def basic_score(result):
+    score = result.get("confidence")
+    if (result.get("model_version") == "single-50k-v1"
+            and result.get("tier") == "basic"
+            and result.get("confidence_source") == "uncalibrated_single_label"
+            and type(score) in (float, int) and 0 <= score <= 1):
+        return score
+    return None
+
+
 def predict_two_tier(call_model, accept_basic, *, time_left=lambda: True):
     attempted = []
 
     def finish(result, tier, status="ok"):
+        score = basic_score(basic or {})
         return {
             **result,
             "status": status,
             "routing": {
                 "attempted_tiers": attempted.copy(),
                 "final_tier": tier,
+                **({"basic_score": score, "threshold": BASIC_THRESHOLD}
+                   if score is not None and accept_basic is should_accept_basic else {}),
             },
         }
 
@@ -124,8 +140,9 @@ def call_emotion_tier(tier, review, project_id, *, timeout=3):
     return result
 
 def should_accept_basic(result: dict) -> bool:
-    # Until a validation-calibrated policy is released, try VIP.
-    return False
+    # Frozen validation policy for this bundle only; 15K keeps its old fallback.
+    score = basic_score(result)
+    return score is not None and score >= BASIC_THRESHOLD
 
 
 def predict_review_two_tier(review, project_id, *, accept_basic=None):

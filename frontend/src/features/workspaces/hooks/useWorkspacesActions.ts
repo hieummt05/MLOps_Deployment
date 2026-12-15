@@ -108,7 +108,7 @@ export function useWorkspacesActions({
       });
       alert(
         applyMode === "auto"
-          ? "Auto Apply enabled: Basic runs first, then VIP."
+          ? "Auto Apply enabled: Basic first, VIP when needed."
           : `Successfully routed all future predictions to ${globalModel.toUpperCase()} model.`,
       );
       fetchData();

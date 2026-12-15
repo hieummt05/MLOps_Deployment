@@ -45,6 +45,8 @@ it("shows Basic as the serving tier when VIP was tried but failed", () => {
         confidence: 0,
         status: "degraded",
         routing: {
+          basic_score: 0.7,
+          threshold: 0.95,
           attempted_tiers: ["basic", "vip"],
           final_tier: "basic",
         },
@@ -56,5 +58,6 @@ it("shows Basic as the serving tier when VIP was tried but failed", () => {
 
   expect(screen.getByText("Attempted: basic → vip")).toBeVisible();
   expect(screen.getByText("Served by: basic")).toBeVisible();
+  expect(screen.getByText("Basic score: 0.7000 · Threshold: 0.95")).toBeVisible();
   expect(screen.getByText("Used fallback result")).toBeVisible();
 });
