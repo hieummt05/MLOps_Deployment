@@ -68,15 +68,22 @@ def test_audit_log_endpoint_keeps_admin_permission(client, auth):
 
 
 def test_pipeline_dispatch_is_mocked(client, auth, monkeypatch):
-    transport = Mock(return_value=Mock(status_code=204))
+    monkeypatch.setenv("LIFECYCLE_URL", "http://trainer.test")
+    monkeypatch.setenv("LIFECYCLE_TOKEN", "test-only")
+    transport = Mock(return_value=Mock(status_code=200,json=lambda: {"dag_run_id":"demo_mock"}))
     monkeypatch.setattr(http, "post", transport)
+    params = {"dataset_source": "mongodb_logs", "project_id": 1, "tier": "basic"}
+    assert client.post("/train", params=params, headers=auth).status_code == 400
+    transport.assert_not_called()
     response = client.post(
         "/train",
-        params={"dataset_source": "mongodb_logs", "project_id": 1, "tier": "basic"},
+        params={**params,"dataset_source":"validated_15k_plus_100"},
         headers=auth,
     )
     assert response.status_code == 200
-    assert transport.call_args.kwargs["json"]["inputs"]["tier"] == "basic"
+    assert response.json() == {"status":"queued","message":"demo_mock"}
+    assert transport.call_args.args[0] == "http://trainer.test/control/train"
+    assert transport.call_args.kwargs["json"]["tier"] == "basic"
 
 
 def test_export_alias_returns_csv(client, auth, resources):

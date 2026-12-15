@@ -100,7 +100,8 @@ def patch(text,digest,previous):
 
 
 def publish(event,digest):
-    file = github(FILE+"?ref=deploy")
+    head = github("commits/deploy")["sha"]
+    file = github(FILE+"?ref="+head)
     text = base64.b64decode(file["content"]).decode()
     updated = patch(text,digest,event["previous"])
     if pending()!=event:
@@ -108,15 +109,19 @@ def publish(event,digest):
     if updated!=text:
         response = github(FILE,dict(message="deploy: Basic v"+event["version"]+" "+event["id"]+" [skip ci]",
                               branch="deploy",sha=file["sha"],content=base64.b64encode(updated.encode()).decode()))
-        print("GitOps",response["commit"]["sha"],flush=True)
+        head = response["commit"]["sha"]
+        print("GitOps",head,flush=True)
     sp.run(["kubectl","-n","argocd","annotate","application","mlops-sentiment-gcp",
             "argocd.argoproj.io/refresh=normal","--overwrite"],check=True)
+    return head
 
-def verify(event,digest):
+def verify(event,digest,head):
     def live():
         argo = json.loads(sp.check_output(["kubectl","-n","argocd","get","application",
                                             "mlops-sentiment-gcp","-o","json"]))["status"]
         if argo["sync"]["status"]!="Synced" or argo["health"]["status"]!="Healthy":
+            return False
+        if argo["sync"]["revision"]!=head:
             return False
         obj = json.loads(sp.check_output(K+["get","deployment","model-service","-o","json"]))
         if not obj["spec"]["template"]["spec"]["containers"][0]["image"].endswith("@"+digest):
@@ -157,8 +162,8 @@ def process(event):
         raise ValueError("Unknown request")
     print("Approved request",event["previous"],"->",event["version"],event["id"],flush=True)
     digest = BASE.split("@")[1] if event["version"]=="1" else build(event)
-    publish(event,digest)
-    revision = verify(event,digest)
+    head = publish(event,digest)
+    revision = verify(event,digest,head)
     finish(event,digest,revision)
     print("Release verified",digest,flush=True)
 
