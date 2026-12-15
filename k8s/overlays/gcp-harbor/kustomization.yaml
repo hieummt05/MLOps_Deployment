@@ -80,7 +80,7 @@ patches:
           volumeMounts: [{name: weights, mountPath: /router, readOnly: true}]
         volumes:
         - name: weights
-          secret: {secretName: bulk-router-single-50k-v1}
+          secret: {secretName: bulk-router-single-15k-v1}
 # The demo does not include the legacy Evidently reference dataset.
 - patch: |-
     $patch: delete
@@ -270,4 +270,4 @@ patches:
   patch: |-
     - op: replace
       path: /spec/template/spec/containers/0/image
-      value: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a
+      value: 10.43.0.99/mlops/model-service@sha256:624744608db6c01989e19a8efc7052cf6d230822dc605f31d2f85cf7d47863cc
