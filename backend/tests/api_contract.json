@@ -595,6 +595,11 @@
       },
       {"name": "source_epoch", "annotation": "str", "default": "None"},
       {
+        "name": "review_sha",
+        "annotation": "str",
+        "default": "None"
+      },
+      {
         "name": "db",
         "annotation": "Session",
         "default": "Depends(get_db)"
@@ -779,6 +784,60 @@
         "name": "current_user",
         "annotation": "User",
         "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/datasets/workspace",
+    "handler": "workspace_batches",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/datasets/workspace/preview",
+    "handler": "workspace_preview",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "dataset_name",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "tier",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
       }
     ]
   },

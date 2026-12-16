@@ -55,6 +55,18 @@ def get_datasets(
     return service.get_datasets(project_id=project_id, db=db, current_user=current_user)
 
 
+@api_router.get("/datasets/workspace")
+def workspace_batches(project_id: int, current_user: User = Depends(get_current_user),
+                      db: Session = Depends(get_db)):
+    return service.workspace_batches(project_id, current_user, db)
+
+
+@api_router.post("/datasets/workspace/preview")
+def workspace_preview(project_id: int, dataset_name: str, tier: str,
+                      current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return service.workspace_preview(project_id, dataset_name, tier, current_user, db)
+
+
 @api_router.post("/datasets/preview")
 def preview(file: UploadFile, project_id: int, tier: str,
             current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):

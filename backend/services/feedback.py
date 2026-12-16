@@ -1,11 +1,12 @@
 """Feedback workflows; HTTP handling is in api.routes."""
 
-from services.prediction_fields import EMOTIONS, legacy_polarity, emotion_of
+from services.prediction_fields import EMOTIONS, legacy_polarity
 
 from repositories import datasets as dataset_repository
 from repositories import predictions as prediction_repository
 
 from datetime import datetime
+from hashlib import sha256
 from fastapi import HTTPException
 from bson import ObjectId
 from sqlalchemy.orm import Session
@@ -35,13 +36,25 @@ def correction(
     db_hitl: Session = None,
     current_user: User = None,
     source_epoch=None,
+    review_sha=None,
 ):
     project = verify_project_access(project_id, current_user, db)
 
-    # 1. Update MongoDB
+    target = _target(project, prediction_id, source_epoch)
+    original = prediction_repository.find_one(target)
+    if not original:
+        raise HTTPException(404, "Review not found")
+    text = original.get("text") or ""
+    digest = sha256(text.encode()).hexdigest()
+    if review_sha and review_sha != digest:
+        raise HTTPException(409, "Review changed. Reload Monitoring and confirm it again.")
+    target["text"] = text
+    # Match the exact text so a concurrent sync cannot inherit approval.
     res = prediction_repository.find_one_and_update(
-        _target(project, prediction_id, source_epoch),
-        {"$set": ({"emotion_corrected": corrected_sentiment, "sentiment_corrected": legacy_polarity(corrected_sentiment)}
+        target,
+        {"$set": ({"emotion_corrected": corrected_sentiment,
+                    "corrected_by": current_user.id, "corrected_sha": digest, "is_audited": False,
+                    "sentiment_corrected": legacy_polarity(corrected_sentiment)}
                    if corrected_sentiment in EMOTIONS else {"sentiment_corrected": corrected_sentiment})},
         return_document=True,
     )
@@ -126,12 +139,28 @@ def submit_audit_batch(
     project = verify_project_access(project_id, current_user, db)
 
 
+    if not prediction_ids:
+        raise HTTPException(422, "Confirm at least one review.")
+    dataset_name = dataset_name.strip()
+    if not dataset_name or len(dataset_name) > 100:
+        raise HTTPException(422, "Use a batch name of 1–100 characters.")
     records = []
     for key in dict.fromkeys(prediction_ids):
         record = prediction_repository.find_one(_target(project, key, source_epoch))
         if not record:
             raise HTTPException(404, "Review not found")
+        if record.get("emotion_corrected") not in EMOTIONS or record.get("corrected_by") != current_user.id:
+            raise HTTPException(422, "Confirm or correct every emotion before committing.")
+        text = record.get("text") or ""
+        if record.get("corrected_sha") != sha256(text.encode()).hexdigest():
+            raise HTTPException(409, "Review changed. Confirm it again.")
+        if not text.strip() or len(text.strip()) > 512 or "\x00" in text:
+            raise HTTPException(422, "Use reviews with 1–512 characters without NUL.")
         records.append(record)
+    scope = {"project_id": project_id, "dataset_name": dataset_name, "source": "hitl_audit"}
+    texts = list({r["text"] for r in records})
+    if len(texts) + dataset_repository.count_documents({**scope, "text": {"$nin": texts}}) > 250:
+        raise HTTPException(422, "This batch would exceed 250 reviews. Choose a new batch name.")
     count = 0
     for record in records:
         # 2. Prepare for training_datasets (Use corrected sentiment if exists)
@@ -142,8 +171,9 @@ def submit_audit_batch(
         entry = {
             "text": record.get("text"),
             "sentiment": final_sentiment,
-            "emotion": record.get("emotion_corrected") or emotion_of(record),
-            "confidence": 1.0,  # Human verified
+            "emotion": record["emotion_corrected"],
+            "verified_by": current_user.id,
+            "prediction_id": str(record["_id"]),
             "project_id": project_id,
             "dataset_name": dataset_name,
             "timestamp": datetime.utcnow(),
@@ -152,16 +182,19 @@ def submit_audit_batch(
             "app_version": record.get("app_version"),
         }
 
-        # 3. Insert into global training collection (Upsert by text and dataset name)
+        # Keep reviewed rows distinct from unreviewed CSV predictions.
         dataset_repository.update_one(
-            {"project_id": project_id, "text": entry["text"], "dataset_name": dataset_name},
+            {"project_id": project_id, "text": entry["text"], "dataset_name": dataset_name,
+             "source": "hitl_audit"},
             {"$set": entry},
             upsert=True,
         )
 
         # 4. Mark original as audited
         prediction_repository.update_one(
-            _target(project, record["_id"], source_epoch), {"$set": {"is_audited": True}}
+            {**_target(project, record["_id"], source_epoch), "text": record["text"],
+             "emotion_corrected": record["emotion_corrected"], "corrected_by": current_user.id},
+            {"$set": {"is_audited": True, "audit_batch": dataset_name}}
         )
         count += 1
 

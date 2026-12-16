@@ -2,7 +2,6 @@
 
 import { serviceLinks } from "@/lib/serviceLinks";
 import { useAuth } from "@/context/AuthContext";
-import { useProject } from "@/context/ProjectContext";
 import * as modelManagementApi from "@/features/model-management/api";
 import * as workspacesApi from "@/features/workspaces/api";
 import { apiErrorMessage } from "@/lib/api/client";
@@ -13,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 export function useTraining() {
   const { user, loading: authLoading } = useAuth();
 
-  const { activeProject, setActiveProject } = useProject();
+  const [workspaceId, setWorkspaceId] = useState(0);
 
   const router = useRouter();
 
@@ -29,10 +28,15 @@ export function useTraining() {
 
   const [preview, setPreview] = useState<UploadPreview | null>(null);
   const uploading = selectedDataset === "upload";
+  const workspace = selectedDataset === "workspace";
+  const projectId = workspace ? workspaceId : 0;
+  const canTrain = workspace
+    ? !!projectId && preview?.workspace_id === projectId && preview.accepted >= 100 && preview.expires * 1000 > Date.now()
+    : uploading ? !!preview && !preview.workspace_id : selectedDataset === "validated_50k_plus_100";
   useEffect(() => {
     setPreview(null);
     setStatus(null);
-  }, [activeProject?.id, selectedTier, selectedDataset]);
+  }, [projectId, selectedTier, selectedDataset]);
 
   const [triggering, setTriggering] = useState(false);
 
@@ -53,11 +57,11 @@ export function useTraining() {
     try {
       const token = localStorage.getItem("token");
       const headers = { Authorization: `Bearer ${token}` };
-      const params = { project_id: activeProject?.id || null };
+
 
       const [datasetsRes, airflowRunsRes, githubRunsRes, projectsRes] =
         await Promise.all([
-          modelManagementApi.listDatasets({ headers, params }),
+          modelManagementApi.listDatasets({ headers }),
           modelManagementApi.listAirflowRuns({ headers }),
           modelManagementApi.listGithubRuns({ headers }),
           workspacesApi.listProjects({ headers }),
@@ -72,7 +76,7 @@ export function useTraining() {
         status: r.state,
         time: r.execution_date,
         details: r.conf?.data_source
-          ? `${r.conf.tier?.toUpperCase() || "Basic"} · 50K + ${r.conf.upload ? r.conf.upload.accepted + " CSV · " + r.conf.upload.file_sha.slice(0,12) : "100 synthetic"} · ${r.dag_run_id} ${r.conf.finished ? " · ended "+new Date(r.conf.finished).toLocaleString() : ""}`
+          ? `${r.conf.tier?.toUpperCase() || "Basic"} · 50K + ${r.conf.upload ? r.conf.upload.accepted + (r.conf.upload.batch ? " reviewed · Workspace #" + r.conf.upload.workspace_id + " / " + r.conf.upload.batch + " · " : " CSV · ") + r.conf.upload.file_sha.slice(0,12) : "100 synthetic"} · ${r.dag_run_id} ${r.conf.finished ? " · ended "+new Date(r.conf.finished).toLocaleString() : ""}`
           : "Spotify Sentiment Pipeline",
         raw: r,
       }));
@@ -94,7 +98,7 @@ export function useTraining() {
 
       setRuns(combinedRuns);
 
-      if (!selectedDataset && datasetsRes.data.length > 0) {
+      if (datasetsRes.data.length > 0) {
         setSelectedDataset(prev => prev || datasetsRes.data[0].source);
       }
     } catch (err) {
@@ -102,7 +106,7 @@ export function useTraining() {
     } finally {
       setLoading(false);
     }
-  }, [activeProject, selectedDataset]);
+  }, []);
 
   useEffect(() => {
     const allowedRoles = ["admin", "ai_engineer", "analyst"];
@@ -116,16 +120,14 @@ export function useTraining() {
   }, [user, authLoading, fetchData, router]);
 
   const handleTrain = async () => {
-    const projectId = activeProject?.id;
-    if (!projectId)
-      return alert("Please select a workspace first from the Dashboard.");
+    if (!canTrain || triggering) return;
 
     setTriggering(true);
     setStatus(null);
     try {
       const token = localStorage.getItem("token");
-      const source = uploading ? preview?.source : selectedDataset;
-      if (!source) throw new Error("Validate the CSV before training.");
+      const source = uploading || workspace ? preview?.source : selectedDataset;
+      if (!source) throw new Error("Preview your data before training.");
       const queued = await modelManagementApi.triggerTraining(null, {
         params: {
           dataset_source: source,
@@ -160,8 +162,10 @@ export function useTraining() {
   return {
     user,
     authLoading,
-    activeProject,
-    setActiveProject,
+    workspaceId,
+    setWorkspaceId,
+    workspace,
+    canTrain,
     router,
     datasets,
     setDatasets,

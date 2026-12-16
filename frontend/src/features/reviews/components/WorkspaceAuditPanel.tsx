@@ -1,18 +1,44 @@
 "use client";
-import { EMOTIONS, emotionName, emotionStyle } from "@/types/domain";
+import { useState } from "react";
+import { type Emotion, EMOTIONS, emotionName, emotionStyle } from "@/types/domain";
 
 import type { HubController } from "@/features/hub/hooks/useHubController";
 import { clsx } from "clsx";
 import {
-  Activity,
   CheckCircle2,
   Loader2,
-  TrendingUp,
   Users,
   Zap,
 } from "lucide-react";
 import { useLogPage } from "../hooks/useLogPage";
 import { Pagination } from "./Pagination";
+function ReviewDecision({initial, pending, confirm}: {
+  initial?: Emotion | null;
+  pending?: string;
+  confirm: (label: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const label = EMOTIONS.find(value => value === (draft || pending || initial));
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      <select aria-label="Correct emotion" value={label || ""}
+        className="p-3 rounded-xl border border-slate-200 text-xs"
+        onChange={e => {
+          setDraft(e.target.value);
+          if (pending) confirm("");
+        }}>
+        <option disabled value="">Choose emotion</option>
+        {EMOTIONS.map(value => <option key={value} value={value}>{emotionName(value)}</option>)}
+      </select>
+      <button type="button" disabled={!label}
+        onClick={() => confirm(pending ? "" : label!)}
+        className="rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 disabled:opacity-50">
+        {pending ? "Undo" : label ? "Confirm " + emotionName(label) : "Confirm"}
+      </button>
+    </div>
+  );
+}
+
 export function WorkspaceAuditPanel({
   pendingCorrections,
   submitChanges,
@@ -50,11 +76,15 @@ export function WorkspaceAuditPanel({
             ) : (
               <Zap className="w-4 h-4 fill-slate-900" />
             )}
-            Submit {Object.keys(pendingCorrections).length} Corrections
+            Submit {Object.keys(pendingCorrections).length} Reviews
           </button>
         )}
       </div>
 
+      <p className="mb-4 text-sm text-slate-600">
+        Read each review, correct its emotion if needed, then click Confirm. Submit confirmed reviews
+        under the same batch name across sessions. Workspace Training requires 100 eligible reviews.
+      </p>
       <Pagination {...pagination} />
       <div className="max-h-[500px] overflow-y-auto pr-2 custom-scrollbar border border-slate-50 rounded-4xl">
         <table className="min-w-[640px] w-full min-w-[700px] text-left">
@@ -86,7 +116,7 @@ export function WorkspaceAuditPanel({
                 )}
               >
                 <td className="py-8 pr-10 pl-6">
-                  <p className="text-sm font-bold text-slate-700 leading-relaxed mb-1 italic">
+                  <p className="text-sm font-bold text-slate-700 leading-relaxed mb-1 italic break-words whitespace-pre-wrap">
                     &quot;{item.text}&quot;
                   </p>
                   <p className="text-[11px] text-slate-400 font-black uppercase tracking-widest">
@@ -106,7 +136,7 @@ export function WorkspaceAuditPanel({
                     </span>
                     {item.emotion_corrected && (
                       <div className="flex items-center gap-1.5 text-[11px] font-black text-brand uppercase">
-                        <CheckCircle2 className="w-3 h-3" /> Audit:{" "}
+                        <CheckCircle2 className="w-3 h-3" /> {item.audit_batch ? "Verified · " + item.audit_batch + ": " : "Correction: "}
                         {item.emotion_corrected}
                       </div>
                     )}
@@ -124,17 +154,8 @@ export function WorkspaceAuditPanel({
                     : "N/A"}
                 </td>
                 <td className="py-8">
-                  <div className="flex justify-center gap-2">
-                    <select
-                      aria-label="Correct emotion"
-                      className="p-3 rounded-xl border border-slate-200 text-xs"
-                      value={pendingCorrections[item.id] ?? item.emotion_corrected ?? item.emotion ?? ""}
-                      onChange={e => handleCorrection(item.id, e.target.value)}
-                    >
-                      <option disabled value="">Choose emotion</option>
-                      {EMOTIONS.map(label => <option key={label} value={label}>{emotionName(label)}</option>)}
-                    </select>
-                  </div>
+                  <ReviewDecision key={item.text} initial={item.emotion_corrected ?? item.emotion}
+                    pending={pendingCorrections[item.id]} confirm={label => handleCorrection(item.id, label, item.review_sha)} />
                 </td>
               </tr>
             ))}

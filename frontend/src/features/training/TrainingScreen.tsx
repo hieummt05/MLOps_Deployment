@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Database,
   Github,
-  LayoutGrid,
   List,
   Loader2,
   Play,
@@ -23,8 +22,10 @@ export default function TrainingScreen() {
   const {
     user,
     authLoading,
-    activeProject,
-    setActiveProject,
+    workspaceId,
+    setWorkspaceId,
+    workspace,
+    canTrain,
     router,
     datasets,
     setDatasets,
@@ -77,26 +78,6 @@ export default function TrainingScreen() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
-          <div className="flex items-center gap-3 bg-white border border-slate-200 px-4 py-2 rounded-xl shadow-sm">
-            <LayoutGrid className="w-4 h-4 text-brand" />
-            <select
-              value={activeProject?.id || ""}
-              onChange={(e) => {
-                const p = projects.find(
-                  (p) => p.id === parseInt(e.target.value),
-                );
-                setActiveProject(p || null);
-              }}
-              className="text-xs font-bold bg-transparent outline-none cursor-pointer min-w-[150px]"
-            >
-              <option value="">Select Workspace...</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
           <a
             href={serviceLinks.airflow}
             target="_blank"
@@ -150,20 +131,20 @@ export default function TrainingScreen() {
             </h2>
           </div>
           <div className="bg-white p-5 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-            <div className="mb-8">
+            <fieldset disabled={triggering} className="mb-8 min-w-0">
               <label className="block text-xs font-bold text-slate-500 uppercase mb-3">
                 Additional training data
               </label>
               <div className="space-y-2">
                 {datasets.map((ds) => (
-                  <div
+                  <button type="button" aria-pressed={selectedDataset === ds.source}
                     key={ds.source}
                     onClick={() => {
                       setSelectedDataset(ds.source);
                       setPreview(null);
                     }}
                     className={clsx(
-                      "p-4 rounded-xl border-2 cursor-pointer flex items-center justify-between",
+                      "w-full text-left p-4 rounded-xl border-2 cursor-pointer flex items-center justify-between",
                       selectedDataset === ds.source
                         ? "border-brand bg-brand/5"
                         : "border-slate-50 hover:border-slate-200 bg-slate-50/50",
@@ -187,7 +168,7 @@ export default function TrainingScreen() {
                         </p>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))}
                 {["admin","ai_engineer"].includes(user?.role || "") && (
                   <button type="button" disabled={triggering}
@@ -198,11 +179,43 @@ export default function TrainingScreen() {
                     <span className="block mt-1 font-normal">Use your rows instead of the 100 synthetic examples.</span>
                   </button>
                 )}
-                {uploading && <TrainingUpload key={activeProject?.id + ":" + selectedTier}
-                  project={activeProject?.id} tier={selectedTier} preview={preview}
+                {["admin","ai_engineer"].includes(user?.role || "") && (
+                  <button type="button" disabled={triggering}
+                    onClick={() => setSelectedDataset("workspace")} aria-pressed={workspace}
+                    aria-expanded={workspace} aria-controls="workspace-data"
+                    className={clsx("w-full rounded-xl border-2 p-4 text-left text-xs font-bold",
+                      workspace ? "border-brand bg-brand/5" : "border-slate-100")}>
+                    Workspace Dataset
+                    <span className="block mt-1 font-normal">Train with reviews confirmed in Monitoring.</span>
+                  </button>
+                )}
+                {workspace && (
+                  <div id="workspace-data" className="space-y-3 rounded-xl bg-slate-50 p-3">
+                    <div className="space-y-2 text-xs leading-relaxed text-slate-700">
+                      <strong>At least 100 eligible, human-reviewed comments</strong>
+                      <p>In Monitoring → Human-in-the-Loop Audit, check each emotion, correct it if needed and click Confirm.
+                        Select Submit Reviews → Commit to Training. Reuse the same batch name to add more reviews.</p>
+                      <p>Choose the workspace and batch below, then preview. At least 100 must remain after removing
+                        duplicates and matches with the 50K, validation and test sets. Only submit data approved for the shared model.</p>
+                    </div>
+                    <label className="block text-xs font-bold text-slate-700">Select Workspace
+                      <select value={workspaceId || ""} disabled={triggering}
+                        onChange={e => { setPreview(null); setWorkspaceId(Number(e.target.value)); }}
+                        className="mt-2 block w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3">
+                        <option value="">Select Workspace…</option>
+                        {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                    </label>
+                    {workspaceId > 0 && <TrainingUpload key={workspaceId + ":" + selectedTier}
+                      project={workspaceId} tier={selectedTier} preview={preview}
+                      onChange={setPreview} disabled={triggering} />}
+                  </div>
+                )}
+                {uploading && <TrainingUpload key={selectedTier}
+                  tier={selectedTier} preview={preview}
                   onChange={setPreview} disabled={triggering} />}
               </div>
-            </div>
+            </fieldset>
             <div className="mb-8">
               <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
                 Select Model Architecture (Tier)
@@ -211,7 +224,7 @@ export default function TrainingScreen() {
                 {[
                   { id: "basic", name: "Basic" }, {id:"pro",name:"Pro"}, {id:"vip",name:"VIP"},
                 ].map((tier) => (
-                  <div
+                  <button type="button" disabled={triggering} aria-pressed={selectedTier === tier.id}
                     key={tier.id}
                     onClick={() => setSelectedTier(tier.id)}
                     className={clsx(
@@ -222,13 +235,13 @@ export default function TrainingScreen() {
                     )}
                   >
                     <p className="text-xs font-bold uppercase">{tier.name}</p>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
             <button
               onClick={handleTrain}
-              disabled={triggering || !activeProject?.id || !["admin","ai_engineer"].includes(user?.role || "") || (uploading ? !preview : selectedDataset !== "validated_50k_plus_100") || runs.some(r => ["queued","running"].includes(r.status))}
+              disabled={triggering || !canTrain || !["admin","ai_engineer"].includes(user?.role || "") || runs.some(r => ["queued","running"].includes(r.status))}
               className="disabled:cursor-not-allowed disabled:opacity-50 w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-md flex items-center justify-center gap-3"
             >
               {triggering ? (

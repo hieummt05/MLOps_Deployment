@@ -33,6 +33,18 @@ export function listAirflowRuns(config?: AxiosRequestConfig) {
   return client.get<AirflowRun[]>("/api/airflow/runs", config);
 }
 
+export function listWorkspaceBatches(projectId: number, signal: AbortSignal) {
+  return client.get<Pick<Dataset, "name" | "count">[]>("/api/datasets/workspace", {
+    params: { project_id: projectId }, signal,
+  });
+}
+
+export function previewWorkspace(projectId: number, name: string, tier: string, signal: AbortSignal) {
+  return client.post<UploadPreview>("/api/datasets/workspace/preview", null, {
+    params: { project_id: projectId, dataset_name: name, tier }, signal,
+  });
+}
+
 export function previewTraining(data: FormData, config: AxiosRequestConfig) {
   return client.post<UploadPreview>("/api/datasets/preview", data, config);
 }

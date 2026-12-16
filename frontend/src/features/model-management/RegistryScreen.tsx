@@ -164,8 +164,8 @@ export default function RegistryScreen() {
                               {model.name.toLowerCase().includes("basic") ? "Logistic Regression" : tier==="pro" ? "FastText-style" : "DistilBERT"}
                             </p>
                             {model.upload && (
-                              <div className="mt-2 text-xs text-slate-600">
-                                <p>50K + {model.upload.accepted} CSV · SHA-256 <code title={model.upload.file_sha}>{model.upload.file_sha.slice(0,12)}</code></p>
+                              <div className="mt-2 text-xs text-slate-600 break-words max-w-xs">
+                                <p>50K + {model.upload.accepted} {model.upload.batch ? "reviewed · Workspace #" + model.upload.workspace_id + " / " + model.upload.batch : "CSV"} · SHA-256 <code title={model.upload.file_sha}>{model.upload.file_sha.slice(0,12)}</code></p>
                                 <p>Gate vs v{model.compared_to}: {model.gate_failures?.length ? "Failed · "+model.gate_failures.join(", ") : "Passed"}</p>
                                 <a className="text-emerald-700" target="_blank" rel="noreferrer" href={serviceLinks.mlflow+"#/experiments/3/runs/"+model.run_id}>View MLflow run ↗</a>
                               </div>

@@ -459,7 +459,15 @@ test("HITL retains pending edits across pages in the active source",async ({page
     ]}});
   });
   await page.goto("/");
+  await page.getByRole("button",{name:/Confirm joy/i}).click();
+  await expect(page.getByText(/Pending: joy/i)).toBeVisible();
   await page.getByLabel("Correct emotion").selectOption("fear");
+  await expect(page.getByRole("button",{name:/Submit 1 Reviews/i})).toHaveCount(0);
+  await page.getByRole("button",{name:/Confirm fear/i}).click();
+  await expect(page.getByText(/Pending: fear/i)).toBeVisible();
+  await page.getByRole("button",{name:"Undo",exact:true}).click();
+  await expect(page.getByText(/Pending: fear/i)).toHaveCount(0);
+  await page.getByRole("button",{name:/Confirm fear/i}).click();
   await page.getByRole("button",{name:"Next",exact:true}).click();
   await expect(page.getByText("audit-row-2")).toBeVisible();
   await expect(page.getByLabel("Correct emotion")).toHaveValue("joy");
@@ -519,6 +527,7 @@ test("upload preview gates training, resets on tier change and sends only an ID"
   const source = "upload_" + "a".repeat(32);
   let calls = 0;
   await page.route("**/api/datasets/preview?*", route => {
+    expect(new URL(route.request().url()).searchParams.get("project_id")).toBe("0");
     if (!calls++) return route.fulfill({status:422,json:{detail:"Row 2: invalid emotion"}});
     return route.fulfill({json:{source, expires: Date.now()/1000+3600,
       total:2, accepted:1, duplicates:1, excluded:0, counts:{joy:1}, file_sha:"b".repeat(64)}});
@@ -526,12 +535,13 @@ test("upload preview gates training, resets on tier change and sends only an ID"
   await page.route("**/api/train?*", route => {
     const url = new URL(route.request().url());
     expect(url.searchParams.get("dataset_source")).toBe(source);
+    expect(url.searchParams.get("project_id")).toBe("0");
     expect(url.searchParams.get("tier")).toBe("pro");
     expect(route.request().postData()).toBeFalsy();
     return route.fulfill({json:{message:"demo_pro_qa"}});
   });
   await page.goto("/admin/training");
-  await page.locator("select").filter({hasText:"Select Workspace"}).selectOption("1");
+  await expect(page.getByLabel("Select Workspace")).toHaveCount(0);
   await page.getByRole("button",{name:/Upload labeled CSV/}).click();
   const trigger = page.getByRole("button",{name:/trigger training/i});
   const upload = () => page.getByLabel("Upload training CSV").setInputFiles({
@@ -547,4 +557,68 @@ test("upload preview gates training, resets on tier change and sends only an ID"
   await trigger.click();
   await expect(page.getByText(/Airflow queued: demo_pro_qa/)).toBeVisible();
   await expect(trigger).toBeDisabled();
+});
+
+test("training workspace is scoped to reviewed batches and never changes navigation", async ({page}) => {
+  await page.addInitScript(() => Object.assign(localStorage, {
+    token:"browser-test-token", role:"admin", username:"admin", activeProjectId:"1"
+  }));
+  const source = "upload_" + "c".repeat(32);
+  const projects = [{id:1,name:"Test workspace"}, {id:2,name:"Review workspace"}];
+  const fixed = "validated_50k_plus_100";
+  await page.route("**/api/projects", route=>route.fulfill({json:projects}));
+  await page.route("**/api/datasets", route=>route.fulfill({json:[{source:fixed,name:"Default dataset",count:50100}]}));
+  await page.route("**/api/datasets/workspace?*", route=>{
+    const id = new URL(route.request().url()).searchParams.get("project_id");
+    return route.fulfill({json:id==="2"?[{name:"Short",count:99},{name:"Reviewed batch",count:101}]:[]});
+  });
+  await page.route("**/api/datasets/workspace/preview?*", route=>{
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get("project_id")).toBe("2");
+    expect(params.get("dataset_name")).toBe("Reviewed batch");
+    return route.fulfill({json:{source,expires:Date.now()/1000+3600,workspace_id:2,batch:"Reviewed batch",
+      total:101,accepted:100,duplicates:0,excluded:1,counts:{joy:60,fear:40},file_sha:"f".repeat(64)}});
+  });
+  const dispatched: string[] = [];
+  await page.route("**/api/train?*", route=>{
+    const params = new URL(route.request().url()).searchParams;
+    dispatched.push(params.get("project_id")+":"+params.get("dataset_source"));
+    return route.fulfill({json:{message:"demo_"+dispatched.length}});
+  });
+  await page.goto("/admin/training");
+  const select=page.getByRole("combobox",{name:"Select Workspace"});
+  const train=page.getByRole("button",{name:/Trigger Training/i});
+  await expect(select).toHaveCount(0);
+  await train.click();
+  await expect(page.getByText("Airflow queued: demo_1")).toBeVisible();
+  await page.getByRole("button",{name:/Workspace Dataset/}).click();
+  await expect(train).toBeDisabled();
+  await select.selectOption("2");
+  await expect(page.getByText(/At least 100 eligible/)).toBeVisible();
+  await page.getByLabel("Audited dataset").selectOption("Short");
+  await expect(page.getByText(/1 more needed before preview/)).toBeVisible();
+  await expect(page.getByRole("button",{name:"Preview batch"})).toBeDisabled();
+  await expect(train).toBeDisabled();
+  const choose=async()=>{
+    await page.getByLabel("Audited dataset").selectOption("Reviewed batch");
+    await page.getByRole("button",{name:"Preview batch"}).click();
+    await expect(page.getByText(/100 of 101 accepted/)).toBeVisible();
+    await expect(train).toBeEnabled();
+  };
+  await choose();
+  await select.selectOption("1");
+  await expect(page.getByText(/No reviewed datasets yet/)).toBeVisible();
+  await expect(page.getByText(/100 of 101 accepted/)).toHaveCount(0);
+  await expect(train).toBeDisabled();
+  await select.selectOption("2");
+  await choose();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await train.click();
+  await expect(page.getByText("Airflow queued: demo_2")).toBeVisible();
+  await expect(train).toBeDisabled();
+  expect(dispatched).toEqual(["0:"+fixed,"2:"+source]);
+  expect(await page.evaluate(()=>localStorage.activeProjectId)).toBe("1");
+  await page.getByRole("button",{name:/Upload labeled CSV/}).click();
+  await expect(select).toHaveCount(0);
+  await expect(train).toBeDisabled();
 });

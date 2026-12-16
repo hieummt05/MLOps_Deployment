@@ -16,6 +16,10 @@ def parse_training_csv(file):
     if not (file.filename or "").lower().endswith(".csv"):
         raise HTTPException(422, "Choose a .csv file.")
     raw = file.file.read(MAX_BYTES + 1)
+    return parse_bytes(raw)
+
+
+def parse_bytes(raw):
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "Maximum CSV size: 1 MiB.")
     try:

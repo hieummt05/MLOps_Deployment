@@ -37,6 +37,15 @@ def ensure_admin(db):
     return admin
 
 
+def ensure_training_index(collection):
+    # Install the replacement before retiring only our legacy cross-project constraint.
+    keys = [("project_id", 1), ("source", 1), ("dataset_name", 1), ("text", 1)]
+    collection.create_index(keys, name="training_per_workspace", unique=True)
+    old = collection.index_information().get("text_1_dataset_name_1", {})
+    if old.get("unique") and old.get("key") == [("text", 1), ("dataset_name", 1)]:
+        collection.drop_index("text_1_dataset_name_1")
+
+
 def migrate_db():
     db = SessionLocal()
     try:
@@ -44,13 +53,7 @@ def migrate_db():
         db.commit()
         preds_log_col.create_index([(k,1) for k in ("project_id","source_epoch","platform","app_id","store_review_id")],
             unique=True,partialFilterExpression={"store_review_id":{"$exists":True}},name="per_source_review")
-        # Old crawler records are kept, never merged across projects.
-        try:
-            mongo_db["training_datasets"].create_index(
-                [("text", 1), ("dataset_name", 1)], unique=True
-            )
-        except:
-            pass
+        ensure_training_index(mongo_db["training_datasets"])
 
         # Add columns if missing
         for col in [

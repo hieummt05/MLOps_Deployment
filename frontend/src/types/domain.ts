@@ -82,6 +82,8 @@ export interface Review {
   sentiment: Sentiment;
   emotion?: Emotion | null;
   emotion_corrected?: Emotion | null;
+  review_sha?: string | null;
+  audit_batch?: string | null;
   sentiment_corrected?: Sentiment | null;
   confidence: number | null;
   timestamp: string;
@@ -119,6 +121,8 @@ export interface ModelMetrics {
   latency: number | null;
 }
 export interface UploadSummary {
+  workspace_id?: number;
+  batch?: string;
   total: number;
   accepted: number;
   duplicates: number;

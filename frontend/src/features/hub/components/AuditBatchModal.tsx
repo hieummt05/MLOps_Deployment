@@ -28,8 +28,8 @@ export function AuditBatchModal({
           Consolidate Audit
         </h2>
         <p className="text-xs font-medium text-slate-500 mb-8">
-          Save {Object.keys(pendingCorrections).length} corrections as a new
-          training batch.
+          Save {Object.keys(pendingCorrections).length} confirmed reviews. Reuse a batch name to add more.
+          This saves your reviews without starting training.
         </p>
 
         <div className="space-y-6 relative z-10">
@@ -38,7 +38,7 @@ export function AuditBatchModal({
               Dataset Name (Tag)
             </label>
             <input
-              type="text"
+              type="text" maxLength={100}
               value={auditBatchName}
               onChange={(e) => setAuditBatchName(e.target.value)}
               placeholder="e.g. Q2_Feedback_Audited"

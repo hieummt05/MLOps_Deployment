@@ -6,6 +6,7 @@ from services.prediction_fields import EMOTIONS, emotion_of
 from repositories import predictions as prediction_repository
 
 from datetime import datetime
+from hashlib import sha256
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from db.models import User
@@ -353,6 +354,8 @@ def get_history(project_id=None, db=None, current_user=None, page=None, page_siz
                 "text": d.get("text", "No Content"),
                 "emotion": emotion_of(d),
                 "emotion_corrected": d.get("emotion_corrected"),
+                "review_sha": sha256((d.get("text") or "").encode()).hexdigest() if scope == "monitoring" else None,
+                "audit_batch": d.get("audit_batch") if d.get("is_audited") else None,
                 "routed_tier": d.get("routed_tier"),
                 "sentiment": d.get("sentiment", "neutral"),
                 "sentiment_corrected": d.get("sentiment_corrected"),

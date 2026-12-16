@@ -1,6 +1,7 @@
 "use client";
 import {useEffect, useRef} from "react";
 import type { HubActionContext } from "@/features/hub/types";
+import { apiErrorMessage } from "@/lib/api/client";
 import * as reviewsApi from "@/features/reviews/api";
 export function useReviewsActions({
   setPendingCorrections,
@@ -22,13 +23,21 @@ export function useReviewsActions({
   | "setAuditBatchName"
   | "fetchData"
 >, epoch?: string) {
+  const hashes = useRef<Record<string, string | undefined>>({});
   const submitting = useRef<AbortController | null>(null);
   useEffect(() => {
+    hashes.current = {};
     setSubmittingChanges(false);
     return () => submitting.current?.abort();
   }, [activeProject?.id, epoch, setSubmittingChanges]);
-  const handleCorrection = (id: string, corrected: string) => {
-    setPendingCorrections((prev) => ({ ...prev, [id]: corrected }));
+  const handleCorrection = (id: string, corrected: string, hash?: string | null) => {
+    hashes.current[id] = hash ?? undefined;
+    setPendingCorrections(prev => {
+      const next = {...prev};
+      if (corrected) next[id] = corrected;
+      else delete next[id];
+      return next;
+    });
   };
 
   const submitChanges = async () => {
@@ -47,7 +56,7 @@ export function useReviewsActions({
       const token = localStorage.getItem("token");
       for (const id of ids) {
         await reviewsApi.correctEmotion({
-          signal, params: {source_epoch: epoch, prediction_id: id, project_id: activeProject.id, corrected_sentiment: pendingCorrections[id]},
+          signal, params: {review_sha: hashes.current[id], source_epoch: epoch, prediction_id: id, project_id: activeProject.id, corrected_sentiment: pendingCorrections[id]},
           headers: { Authorization: `Bearer ${token}` },
         });
       }
@@ -65,7 +74,7 @@ export function useReviewsActions({
         `Successfully consolidated ${ids.length} records into dataset: ${auditBatchName}`,
       );
     } catch (err) {
-      if (!signal.aborted) alert("Failed to submit audit batch.");
+      if (!signal.aborted) alert(apiErrorMessage(err, "Failed to submit audit batch."));
     } finally {
       if (!signal.aborted) setSubmittingChanges(false);
     }

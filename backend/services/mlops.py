@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from db.models import User
 from core.config import AIRFLOW_AUTH, AIRFLOW_URL, MLFLOW_URL
 from clients import http as requests
+from services import workspace_training
 from services.training_csv import parse_training_csv
 from services.access import verify_project_access
 
@@ -101,6 +102,7 @@ def get_models(current_user: User = None):
                 raise HTTPException(502, "Invalid lifecycle metrics")
             metrics = normalized_metrics(raw)
             normalized.append({**row, "metrics": {**raw, **metrics}})
+        workspace_training.annotate(row.get("upload") for row in normalized)
         return normalized
     tier_names = [
         "Sentiment_Basic_Model",
@@ -222,18 +224,37 @@ def get_datasets(project_id: int = None, db: Session = None, current_user: User 
     return datasets
 
 
+def workspace_batches(project_id, current_user, db):
+    check_training(project_id, None, current_user, db, workspace=True)
+    return workspace_training.batches(project_id)
+
+
+def workspace_preview(project_id, dataset_name, tier, current_user, db):
+    check_training(project_id, tier, current_user, db, workspace=True)
+    batch = workspace_training.snapshot(project_id, dataset_name)
+    result = lifecycle("preview", project_id=project_id, user=current_user.username,
+                       user_id=current_user.id, tier=tier, **batch)
+    if result.get("file_sha") != batch["file_sha"]:
+        raise HTTPException(502, "Workspace preview checksum mismatch")
+    workspace_training.remember_preview(result, project_id, tier, current_user.id, dataset_name, batch)
+    return {**result, "workspace_id": project_id, "batch": dataset_name}
+
+
 def preview(file, project_id, tier, current_user, db):
     check_training(project_id, tier, current_user, db)
-    return lifecycle("preview", project_id=project_id, user=current_user.username,
+    result = lifecycle("preview", project_id=project_id, user=current_user.username,
                      user_id=current_user.id, tier=tier, **parse_training_csv(file))
+    if project_id:
+        workspace_training.remember_preview(result, project_id, tier, current_user.id)
+    return result
 
 
-def check_training(project_id, tier, current_user, db):
+def check_training(project_id, tier, current_user, db, *, workspace=False):
     if current_user.role not in ("admin", "ai_engineer"):
         raise HTTPException(403)
     if not os.getenv("LIFECYCLE_URL"):
         raise HTTPException(503, "Training controller is not configured")
-    if project_id <= 0 or tier not in TIERS:
+    if project_id < 0 or (workspace and not project_id) or (tier is not None and tier not in TIERS):
         raise HTTPException(422, "Select a workspace and Basic, Pro or VIP.")
     verify_project_access(project_id, current_user, db)
 
@@ -248,6 +269,8 @@ def train(
     check_training(project_id, tier, current_user, db)
     if dataset_source != DEMO_BATCH and not re.fullmatch(r"upload_[0-9a-f]{32}", dataset_source):
         raise HTTPException(400, "Choose the demo batch or validate a CSV first.")
+    if project_id and dataset_source != DEMO_BATCH:
+        workspace_training.check_preview(dataset_source, project_id, tier, current_user.id)
     run = lifecycle("train", data_source=dataset_source, project_id=project_id,
                     tier=tier, user=current_user.username, user_id=current_user.id)
     return {"status": "queued", "message": run["dag_run_id"]}
@@ -257,11 +280,13 @@ def airflow_runs(current_user: User = None):
     if current_user.role not in ["admin", "ai_engineer", "analyst"]:
         raise HTTPException(status_code=403)
     if os.getenv("LIFECYCLE_URL"):
+        runs = lifecycle("runs")
+        workspace_training.annotate(r["conf"].get("upload") for r in runs)
         return [{"dag_run_id": r["dag_run_id"], "state": r["state"],
                  "execution_date": r.get("start_date") or r.get("run_after"),
                  "conf": {"data_source": r["conf"].get("data_source", DEMO_BATCH),
                           "upload": r["conf"].get("upload"), "tier": r["conf"].get("tier", "basic"),
-                 "run_id": r.get("mlflow_id"), "finished": r.get("end_date")}} for r in lifecycle("runs")]
+                 "run_id": r.get("mlflow_id"), "finished": r.get("end_date")}} for r in runs]
     try:
         return pipelines.airflow_runs()
     except:
