@@ -45,7 +45,7 @@ spec:
   selector: {matchLabels: {app: basic-training}}
   template:
     metadata:
-      annotations: {lifecycle-checksum: "96ff81bdbda97db27d53e23c3e25f55ac5dea995139c0e0c26779636dad21417-0afbb48eb5c3b95570173af0c1d3be6300e7dc4898bbf90f89c24595186fa4e1"}
+      annotations: {lifecycle-checksum: "4a1ef4674354851056e56d15f85c29a0cac75ff7c51a16320f62ba5dec6a5645-0afbb48eb5c3b95570173af0c1d3be6300e7dc4898bbf90f89c24595186fa4e1-470e0c563a9f38ddb2c393dca76521baa0afffa304ad5ab23099d38291066ddb"}
       labels: {app: basic-training}
     spec:
       automountServiceAccountToken: false

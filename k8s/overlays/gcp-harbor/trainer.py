@@ -4,6 +4,8 @@ from pathlib import Path
 from threading import Lock
 from time import time
 from uuid import uuid4
+import asyncio
+from contextlib import asynccontextmanager, suppress
 import hashlib
 import json
 import os
@@ -11,6 +13,7 @@ import re
 import secrets
 
 from fastapi import FastAPI, Header, HTTPException
+import upload_batch
 import joblib
 import numpy as np
 import requests
@@ -20,7 +23,28 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.feature_extraction.text import TfidfTransformer
 from sklearn.pipeline import make_pipeline
 
-api = FastAPI(docs_url=None, redoc_url=None)
+async def cleanup_previews():
+    while True:
+        if upload_batch.LOCK.acquire(blocking=False):
+            try:
+                upload_batch.purge(ROOT / "previews")
+            finally:
+                upload_batch.LOCK.release()
+        await asyncio.sleep(300)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    job = asyncio.create_task(cleanup_previews())
+    try:
+        yield
+    finally:
+        job.cancel()
+        with suppress(asyncio.CancelledError):
+            await job
+
+
+api = FastAPI(docs_url=None, redoc_url=None, lifespan=lifespan)
 ROOT = Path("/private/50k-v1")
 BUNDLE = ROOT / "features.npz"
 PIN = "c1c24705498ba98cd36de7b2587bb455b8ff6454824f0652c2ed3d655c7f3ed4"
@@ -151,9 +175,13 @@ def passes(metrics, base):
 
 def fit(folder):
     x, y = matrix("train", 50000)
-    features = model()[0]
-    texts, labels = examples()
-    x = sparse.vstack([x, features.transform(list(texts))], format="csr")
+    extra = upload_batch.extra("basic", folder)
+    if extra is None:
+        texts, labels = examples()
+        features = model()[0].transform(list(texts))
+    else:
+        features, labels = extra
+    x = sparse.vstack([x, features], format="csr")
     y = np.concatenate([y, labels])
     counts = np.bincount(y)
     weights = (counts.max() / counts) ** 0.35
@@ -272,8 +300,13 @@ def vectors(t):
 def fit_head(t, folder):
     x, y, w, b = vectors(t)
     # Deterministic full-batch cross-entropy; no validation vectors in the gradient.
-    x = x[:50100]
-    truth = np.eye(8, dtype=x.dtype)[y[:50100]]
+    extra = upload_batch.extra(t, folder)
+    if extra is None:
+        x, y = x[:50100], y[:50100]
+    else:
+        x = np.concatenate([x[:50000], extra[0]])
+        y = np.concatenate([y[:50000], extra[1]])
+    truth = np.eye(8, dtype=x.dtype)[y]
     for _ in range(5):
         logits = x @ w.T + b
         p = np.exp(logits - logits.max(1, keepdims=True))
@@ -357,6 +390,7 @@ def register(t, folder, gate):
     call("PUT", url, data=data, headers={"Content-Type": "application/octet-stream"})
     if requests.get(url, timeout=20).content != data:
         raise ValueError("MLflow artifact mismatch")
+    upload = read(folder / "request.json").get("upload")
     params = dict(
         dataset_sha=DATA_SHA,
         feature_sha=SPECS[t][1],
@@ -372,6 +406,12 @@ def register(t, folder, gate):
         weights=gate["sha256"],
         margin=MARGIN,
     )
+    if upload:
+        params.update(pipeline="head-upload-v1", synthetic_rows=0, rows=50000+upload["accepted"],
+                      base_dataset_sha=DATA_SHA, upload_sha=upload["file_sha"],
+                      upload_feature_sha=upload["feature_sha"], uploaded_rows=upload["accepted"],
+                      distribution=json.dumps(upload["counts"], sort_keys=True),
+                      dataset_sha=hashlib.sha256((DATA_SHA + upload["feature_sha"]).encode()).hexdigest())
     ml(
         "runs/log-batch",
         run_id=rid,
@@ -409,6 +449,9 @@ def register(t, folder, gate):
         metrics=gate["metrics"],
         compared_to=gate["reference_version"],
         gate=gate["passed"],
+        upload=upload,
+        gate_failures=[k for k in ("accuracy", "macro_f1")
+                       if gate["metrics"][k] < gate["reference"][k] - MARGIN],
         sha256=gate["sha256"],
         run=folder.name,
         label="single-50k-v" + num,
@@ -551,7 +594,8 @@ def task(step: str, body: dict, x_dag: str = Header()):
         else:
             vectors(t)
         matrix("val", 407)
-        return dict(training=50000, validation=407, extra=100)
+        extra = upload_batch.extra(t, folder)
+        return dict(training=50000, validation=407, extra=len(extra[1]) if extra else 100)
     if step == "train":
         return fit(folder) if t == "basic" else fit_head(t, folder)
     if step == "gate":
@@ -566,6 +610,8 @@ def task(step: str, body: dict, x_dag: str = Header()):
 @api.post("/control/{action}")
 def control(action: str, body: dict, x_key: str = Header()):
     require(x_key, "LIFECYCLE_TOKEN")
+    if action == "preview":
+        return upload_batch.preview(ROOT, DATA_SHA, SPECS, body)
     if action == "models":
         with LOCK:
             return [v for t in SPECS for v in registry(t)]
@@ -584,7 +630,7 @@ def control(action: str, body: dict, x_key: str = Header()):
         runs = [
             r
             for r in airflow("GET")["dag_runs"]
-            if (r.get("conf") or {}).get("data_source") == "validated_50k_plus_100"
+            if (r.get("conf") or {}).get("data_source") in ("validated_50k_plus_100", "uploaded_50k")
         ]
         for r in runs:
             run = r["dag_run_id"]
@@ -597,6 +643,7 @@ def control(action: str, body: dict, x_key: str = Header()):
         if action == "train":
             if (
                 body.get("data_source") != "validated_50k_plus_100"
+                and not upload_batch.valid_id(body.get("data_source"))
                 or body.get("tier") not in SPECS
             ):
                 raise HTTPException(409, "Only the approved 50K batch is supported")
@@ -609,8 +656,15 @@ def control(action: str, body: dict, x_key: str = Header()):
             ):
                 raise HTTPException(409, "Another DAG is running")
             run = "demo_" + t + "_" + uuid4().hex
-            (directory(t) / run).mkdir()
-            save(directory(t) / run / "request.json", body)
+            folder = directory(t) / run
+            request = {k: body[k] for k in ("tier", "user", "project_id", "data_source")}
+            if upload_batch.valid_id(body["data_source"]):
+                request["upload"] = upload_batch.claim(ROOT, body, folder)
+                request["data_source"] = "uploaded_50k"
+            else:
+                folder.mkdir()
+            body = request
+            save(folder / "request.json", body)
             return airflow("POST", dict(dag_run_id=run, logical_date=None, conf=body))
         if action == "release":
             t = body.get("model_name", "").removeprefix(FAMILY)

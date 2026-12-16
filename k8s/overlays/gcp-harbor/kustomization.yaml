@@ -11,7 +11,7 @@ configMapGenerator:
 - name: lifecycle-code
   namespace: mlops-sentiment
   options: {disableNameSuffixHash: true}
-  files: [trainer.py, release_operator.py]
+  files: [trainer.py, release_operator.py, upload_batch.py]
 # Park retired tiers without deleting their definitions, images or history.
 replicas:
 - name: crawler
