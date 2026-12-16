@@ -1,4 +1,4 @@
-"""Operator for Basic demo. Keep the GitHub session and kubeconfig outside pods."""
+"""Legacy Basic helper. Read-only CLI; releases now run through drain.py."""
 import argparse
 import base64
 import json
@@ -173,10 +173,8 @@ if __name__=="__main__":
     parser.add_argument("--execute",action="store_true")
     parser.add_argument("--count",type=int,choices=[1,2],default=1)
     args = parser.parse_args()
+    if args.execute:
+        parser.error("Legacy execution disabled. Use Model Hub and Reconcile model releases.")
     check_cluster()
-    if not args.execute:
-        print(pending() or "No pending release. --execute waits for UI approval.")
-    else:
-        for _ in range(args.count):
-            print("Waiting for the next approved Basic release...",flush=True)
-            process(wait_for(pending,1800,6))
+    event=pending()
+    print({k:event.get(k) for k in ("id","tier","version","status")} if event else "No pending release.")

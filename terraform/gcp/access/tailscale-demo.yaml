@@ -1,0 +1,127 @@
+# A single user-space Tailscale device. No NodePort, host networking or cluster credentials.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-access
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: demo-access
+  name: tailscale-state
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 128Mi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  namespace: demo-access
+  name: demo-upstreams
+data:
+  haproxy.cfg: |
+    global
+      maxconn 256
+    defaults
+      mode tcp
+      timeout connect 5s
+      timeout client 10m
+      timeout server 10m
+    resolvers kube
+      parse-resolv-conf
+      hold valid 10s
+    listen frontend_ui
+      bind 127.0.0.1:11000
+      server ui frontend.mlops-sentiment.svc.cluster.local:8501 resolvers kube init-addr libc,none
+    listen backend_api
+      bind 127.0.0.1:11001
+      server api backend.mlops-sentiment.svc.cluster.local:8000 resolvers kube init-addr libc,none
+    listen mlflow
+      mode http
+      bind 127.0.0.1:11002
+      http-request set-header Host 127.0.0.1:5000
+      server mlflow mlflow.mlops-sentiment.svc.cluster.local:5000 resolvers kube init-addr libc,none
+    listen argocd
+      bind 127.0.0.1:11003
+      server argocd argocd-server.argocd.svc.cluster.local:443 resolvers kube init-addr libc,none
+    listen airflow_ui
+      mode http
+      bind 127.0.0.1:11006
+      http-request set-header X-Forwarded-Proto https
+      http-request set-header X-Forwarded-Host mlops-demo.tail054908.ts.net:31006
+      http-request set-header Host mlops-demo.tail054908.ts.net:31006
+      server airflow airflow-demo.mlops-sentiment.svc.cluster.local:8080 resolvers kube init-addr libc,none
+    listen evidently_ui
+      bind 127.0.0.1:11005
+      server evidently evidently-ui.mlops-sentiment.svc.cluster.local:8085 resolvers kube init-addr libc,none
+    listen harbor
+      bind 127.0.0.1:11004
+      server harbor harbor.harbor.svc.cluster.local:443 resolvers kube init-addr libc,none
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: demo-access
+  name: mlops-demo
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mlops-demo}
+  template:
+    metadata:
+      labels: {app: mlops-demo}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: tailscale
+        image: docker.io/tailscale/tailscale@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+        command: ["/usr/local/bin/tailscaled"]
+        args:
+        - --tun=userspace-networking
+        # The PVC root belongs to root. Tailscaled must own its state directory to chmod it.
+        - --statedir=/var/lib/tailscale/device
+        - --state=/var/lib/tailscale/device/tailscaled.state
+        - --socket=/var/run/tailscale/tailscaled.sock
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        readinessProbe:
+          exec:
+            command: ["sh", "-c", "test -S /var/run/tailscale/tailscaled.sock && test -s /var/lib/tailscale/device/tailscaled.state"]
+          periodSeconds: 10
+        volumeMounts:
+        - {name: state, mountPath: /var/lib/tailscale}
+        - {name: socket, mountPath: /var/run/tailscale}
+        resources:
+          requests: {cpu: 25m, memory: 48Mi}
+          limits: {cpu: 500m, memory: 256Mi}
+      - name: upstreams
+        image: docker.io/library/haproxy@sha256:eafff59d618230cbbfac285637a1d4e8320b44f36d5fafde41926e86b2bb126e
+        command: ["haproxy", "-W", "-db", "-f", "/etc/demo/haproxy.cfg"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: ["ALL"]}
+        volumeMounts:
+        - {name: config, mountPath: /etc/demo, readOnly: true}
+        resources:
+          requests: {cpu: 10m, memory: 16Mi}
+          limits: {cpu: 250m, memory: 96Mi}
+      volumes:
+      - name: state
+        persistentVolumeClaim: {claimName: tailscale-state}
+      - name: socket
+        emptyDir: {}
+      - name: config
+        configMap: {name: demo-upstreams}

@@ -18,8 +18,13 @@ if sys.argv[1]=="init":
     ensure("backend-env","DEMO_ADMIN_INVITE")
     key=ensure("demo-lifecycle","release")
     sp.run(["gh","secret","set","GCP_RELEASE_KEY","-R",repo],input=key,check=True)
+elif sys.argv[1]=="gateway":
+    # Never reuse the invite or platform JWT for the isolated predictions app.
+    if not sp.check_output(k+["get","secret","prediction-demo","--ignore-not-found","-o","name"]):
+        sp.run(k+["create","secret","generic","prediction-demo","--from-file=password=/dev/stdin"],
+            input=secrets.token_urlsafe(36).encode(),check=True,stderr=sp.DEVNULL)
 elif sys.argv[1]=="address":
     ip=sp.check_output(k+["get","service","release-operator","-o","jsonpath={.spec.clusterIP}"],text=True)
     if not ip.startswith("10.43."): raise SystemExit("Unexpected ClusterIP")
     sp.run(["gh","variable","set","GCP_OPERATOR_IP","-R",repo,"--body",ip],check=True)
-else: raise SystemExit("Specify init or address")
+else: raise SystemExit("Specify init, gateway or address")

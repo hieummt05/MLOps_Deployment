@@ -35,12 +35,17 @@ expected=sp.check_output(ns+["exec","deploy/basic-training","--","sha256sum","/p
 if hashlib.sha256(local.read_bytes()).hexdigest()!=expected:
     raise RuntimeError("Cannot substitute feature backup")
 shutil.copyfile(local,root/"features.npz")
+for tier in ("pro","vip"):
+    features=Path("data/private-heads-50k-v1")/(tier+".npz")
+    remote=sp.check_output(ns+["exec","deploy/basic-training","--","sha256sum","/private/50k-v1/"+tier+".npz"],text=True).split()[0]
+    if hashlib.sha256(features.read_bytes()).hexdigest()!=remote: raise ValueError("Feature mismatch")
+    shutil.copyfile(features,root/features.name)
 save("release.tar.gz",ns+["exec","deploy/basic-training","--","tar","--exclude=*.npz","-czf","-","-C","/private","50k-v1"])
 with tarfile.open(root/"release.tar.gz") as archive:
     assert archive.getnames()
 for file in sp.check_output(ns+["exec","deploy/basic-training","--","find","/private/50k-v1","-name","weights.npz"],text=True).splitlines():
     directory=Path(file).parent.name
-    if not __import__("re").fullmatch("demo_[0-9a-f]{32}",directory):
+    if not __import__("re").fullmatch("demo_((basic|pro|vip)_)?[0-9a-f]{32}",directory):
         raise RuntimeError("Unexpected candidate path")
     path=root/(directory+".npz")
     cmd=ns+["exec","deploy/basic-training","--"]

@@ -7,6 +7,38 @@ from services.routing import TierUnavailable
 from core.security import create_access_token
 import pytest
 
+def test_compare_keeps_siblings_when_one_model_fails(client, auth, monkeypatch):
+    from services import connectors
+    from threading import Barrier
+    ready=Barrier(3,timeout=3)
+    def call(tier,text,pid,timeout):
+        ready.wait()
+        if tier=="pro":
+            raise TierUnavailable()
+        return dict(emotion="joy",confidence=.77,model_version="single-50k-v1",model_info={"inference_time_ms":5})
+    monkeypatch.setattr(connectors,"call_emotion_tier",call)
+    r=client.get("/api/compare-tiers",params={"review_text":"Great!"},headers=auth)
+    assert r.status_code==200
+    items=r.json()
+    assert items["pro"]["status"]=="failed" and "emotion" not in items["pro"]
+    for tier in ("basic","vip"):
+        assert items[tier]["emotion"]=="joy"
+        assert items[tier]["http_ms"]>=0 and items[tier]["inference_time_ms"]==5
+
+def test_store_retries_and_empty_page(monkeypatch):
+    monkeypatch.setattr(stores.time,"sleep",lambda _:None)
+    exhausted=Mock(side_effect=TimeoutError())
+    with pytest.raises(HTTPException) as err:
+        stores.retry(exhausted)
+    assert exhausted.call_count==3 and err.value.status_code==502
+    assert stores.retry(Mock(side_effect=[TimeoutError(),True]))
+    monkeypatch.setattr(stores,"apple",Mock(return_value={"feed":{}}))
+    assert stores.collect(stores.APPLE,"324684580")==[]
+    monkeypatch.setattr(stores,"apple",Mock(return_value={"results":[]}))
+    with pytest.raises(HTTPException) as err:
+        stores.validate(stores.APPLE,"324684580")
+    assert err.value.status_code==404
+
 def test_store_ids_and_pages(monkeypatch):
     assert stores.normalize(stores.PLAY,"https://play.google.com/store/apps/details?id=com.spotify.music&hl=en")=="com.spotify.music"
     assert stores.normalize(stores.APPLE,"https://apps.apple.com/us/app/spotify/id324684580")=="324684580"

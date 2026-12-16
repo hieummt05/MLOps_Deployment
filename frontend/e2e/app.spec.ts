@@ -332,6 +332,35 @@ test("Model Hub links and dual classification history", async ({ page }) => {
   await expect(rows).toContainText("joy");
 });
 
+test("registry follows a global Pro release without refresh", async ({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("token","browser-test-token");
+    localStorage.setItem("role","admin");
+    localStorage.setItem("username","admin");
+  });
+  let stage="idle";
+  await page.route("**/api/models",route=>route.fulfill({json:[
+    {name:"Emotion-50K-pro",version:"2",current_stage:stage==="done"?"Production":"Candidate"},
+    {name:"Emotion-50K-pro",version:"1",current_stage:stage==="done"?"Rollback":"Production"}
+  ]}));
+  await page.route("**/api/github/runs",route=>route.fulfill({json:stage==="idle"?[]:[
+    {id:"only",name:"PRO v1 → v2",status:stage==="done"?"success":"building",path:"basic_release.yml"}
+  ]}));
+  await page.route("**/api/deploy-model?*",route=>{
+    expect(new URL(route.request().url()).searchParams.get("model_name")).toBe("Emotion-50K-pro");
+    stage="started";
+    return route.fulfill({json:{status:"queued"}});
+  });
+  await page.goto("/admin/registry");
+  await page.getByRole("button",{name:"pro",exact:true}).click();
+  page.on("dialog",dialog=>dialog.accept());
+  await page.getByRole("button",{name:"Promote"}).click();
+  await expect(page.getByText("building",{exact:true})).toBeVisible();
+  stage="done";
+  await expect(page.getByRole("button",{name:"Rollback"})).toBeEnabled({timeout:6500});
+  await expect(page.locator("tr").filter({hasText:"v2 ·"})).toContainText("Production");
+});
+
 test("Training Management links to the private Airflow UI", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("token", "browser-test-token");
