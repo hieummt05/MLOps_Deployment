@@ -23,13 +23,13 @@ replicas:
 images:
 - name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/frontend
   newName: 10.43.0.99/mlops/frontend
-  digest: sha256:f0210cac251071acf589fa5f5651728a86296dd2e7b3568cba0ff63ac3f27823
+  digest: sha256:7c48491fe207ec4f3a4492bf415fda1245836a0ab728d6bbec91116c12d98ece
 - name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/model-service
   newName: 10.43.0.99/mlops/model-service
   digest: sha256:6324e4a3d8595ec84e7a72127e24ee3446750a20e661a621937b7cea64ea714b
 - name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/backend
   newName: 10.43.0.99/mlops/backend
-  digest: sha256:55b55724678e9830e2a2426e10b039cc6911f29e0f923c0613f0c36682dc077d
+  digest: sha256:84a776584112b27f147fa3e967e47695690d9c1088c81d69e8c7b3f8e76d2e55
 - name: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/collector
   newName: 10.43.0.99/mlops/collector
   digest: sha256:adf5160e42712c93d0038d5f13fd629da4edeaa304735def8bb48982705d9a15
