@@ -62,17 +62,6 @@ export function WorkspaceHubView(
       <MonitoringToolbar {...props} />
       <PrintReportHeader {...props} />
       {props.loadedProject!==props.activeProject?.id ? <p>Loading current source…</p> : <>
-      <details className="rounded-3xl border p-6 bg-white text-slate-600">
-        <summary className="font-bold cursor-pointer text-slate-900">Data Source &amp; Processing · {props.source?.platform || props.source?.strategy || "Not configured"}</summary>
-        <dl className="grid gap-4 mt-5 md:grid-cols-3 text-sm">
-          <div><dt>Application ID</dt><dd>{props.source?.app_id || "—"}</dd></div>
-          <div><dt>Last sync</dt><dd>{props.source?.last_sync ? new Date(props.source.last_sync).toLocaleString() : "—"}</dd></div>
-          <div><dt>Current reviews</dt><dd>{props.stats?.total_predictions ?? 0}</dd></div>
-        </dl>
-        <p className="mt-4">{props.source?.strategy==="crawler" ? "US storefront · "+(props.source.platform==="Google Play"?"Newest & most relevant reviews":"Recent public App Store reviews")+" · Up to 500 per sync, deduplicated within this source." : "Reviews are submitted by your application via webhook."}</p>
-        <p>Source → Workspace model → One of eight emotions → MongoDB (predictions_log) → Analytics</p>
-        <p className="mt-3">Trends count emotions by review month, not sync time. Split shows their proportions. Ratings show averages and 1–5 star counts. Versions refer to the reviewed app.</p>
-      </details>
       {!props.sentimentData.length ? <div className="bg-white rounded-3xl text-center p-12"><h2 className="text-xl font-bold">No monitoring data yet</h2><p>{props.source?.strategy==="crawler"?"Open Automation Hub and sync your application.":"Send a review through the workspace webhook."}</p></div> : <>
       <TrendSummary {...props} />
       <RatingCharts {...props} />
