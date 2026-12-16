@@ -291,4 +291,4 @@ patches:
   patch: |-
     - op: replace
       path: /spec/template/spec/containers/0/image
-      value: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a # pin:vip
+      value: 10.43.0.99/mlops/model-service@sha256:65c78496ec9f670089f686659cff5077f6d76d8a77c1310aa4c6e69aed1b475a # pin:vip
