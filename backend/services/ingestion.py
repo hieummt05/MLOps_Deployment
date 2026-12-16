@@ -9,6 +9,7 @@ import io
 import json
 import csv
 from fastapi import HTTPException, UploadFile, File
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from db.models import User
 from core.config import QUEUE_NAME, TIER_LADDER, TIER_URLS
@@ -16,7 +17,7 @@ from services.access import verify_project_access
 from repositories import ingestion as repository
 from repositories.system_config import find_system_config
 from services.routing import (
-    TierUnavailable, active_tier, auto_route_predict, call_emotion_tier,
+    TierUnavailable, active_tier, auto_route_predict, batch_tier, call_emotion_tier,
 )
 from db.runtime import redis_client
 
@@ -116,9 +117,11 @@ async def analyze_csv(
         txt = row[col]
         try:
             if apply_mode == "router":
-                res = auto_route_predict(txt, pid_param)
+                res = await run_in_threadpool(auto_route_predict, txt, pid_param)
             else:
-                res = call_emotion_tier(manual_tier, txt, pid_param, timeout=5)
+                res = await run_in_threadpool(
+                    batch_tier, call_emotion_tier, manual_tier, txt, pid_param, timeout=5
+                )
                 res = {**res, "status": "ok", "routing": {
                     "attempted_tiers": [manual_tier], "final_tier": manual_tier,
                 }}

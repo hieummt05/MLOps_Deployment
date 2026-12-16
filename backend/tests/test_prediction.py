@@ -373,3 +373,37 @@ def test_rejects_old_or_inconsistent_models(monkeypatch, payload):
     monkeypatch.setattr(routing, "predict_checked", Mock(return_value=payload))
     with pytest.raises(routing.TierUnavailable):
         routing.call_emotion_tier("basic", "test", "default")
+
+
+@pytest.mark.parametrize("status,attempts", [(429, 5), (500, 1)])
+def test_batch_retries_only_rejected_requests(monkeypatch, status, attempts):
+    response = Mock(status_code=status, headers={})
+    busy = HTTPError(response=response)
+    transport = Mock(side_effect=busy)
+    monkeypatch.setattr(routing, "sleep", lambda _: None)
+    monkeypatch.setattr(routing, "predict_checked", transport)
+    with pytest.raises(routing.TierUnavailable):
+        routing.batch_tier(routing.call_emotion_tier, "basic", "test", "42")
+    assert transport.call_count == attempts
+
+
+def test_batch_busy_keeps_one_router_choice(monkeypatch):
+    busy = HTTPError(response=Mock(status_code=429, headers={}))
+    transport = Mock(side_effect=[{"tier": "basic"}, busy,
+                                 {"tier": "basic", "emotion_labels": ["joy"]}])
+    monkeypatch.setattr(routing, "predict_checked", transport)
+    monkeypatch.setattr(routing, "sleep", lambda _: None)
+    result = routing.auto_route_predict("sample", "42")
+    assert result["routing"]["attempted_tiers"] == ["basic"]
+    assert [c.args[0] for c in transport.call_args_list] == [
+        routing.ROUTER_URL, routing.TIER_URLS["basic"], routing.TIER_URLS["basic"]]
+    assert 0 < transport.call_args.kwargs["timeout"] <= 3
+
+
+def test_batch_respects_long_retry_after(monkeypatch):
+    busy = HTTPError(response=Mock(status_code=429, headers={"Retry-After": "30"}))
+    transport = Mock(side_effect=busy)
+    monkeypatch.setattr(routing, "predict_checked", transport)
+    with pytest.raises(routing.TierUnavailable):
+        routing.batch_tier(routing.call_emotion_tier, "basic", "test", "42")
+    transport.assert_called_once()

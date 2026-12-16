@@ -59,21 +59,21 @@ export default function Navbar() {
     <>
       <nav className="bg-white shadow-sm border-b sticky top-0 z-[50]">
         <div className="container mx-auto px-4">
-          <div className="flex justify-between h-16 md:h-20 items-center">
+          <div className="flex justify-between gap-3 h-16 md:h-20 items-center">
             {/* Logo + Project Status */}
-            <div className="flex items-center gap-4 md:gap-8">
+            <div className="flex min-w-0 items-center gap-3 2xl:gap-6">
               <div className="flex items-center gap-2 cursor-pointer" onClick={handleSwitchProject}>
                 <Activity className="text-brand w-7 h-7 md:w-8 md:h-8" />
                 <span className="font-bold text-lg md:text-xl tracking-tight text-gray-900">SentimentAI</span>
               </div>
               
-              <div className="hidden md:flex items-center gap-3 px-4 py-2 bg-slate-50 border border-slate-100 rounded-2xl">
-                <div className={clsx("w-2 h-2 rounded-full", activeProject ? "bg-brand animate-pulse" : "bg-slate-300")}></div>
-                <span className="text-sm font-bold text-slate-700">{activeProject ? activeProject.name : 'Global View'}</span>
+              <div className="hidden md:flex min-w-0 items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-100 rounded-2xl">
+                <div className={clsx("w-2 h-2 shrink-0 rounded-full", activeProject ? "bg-brand animate-pulse" : "bg-slate-300")}></div>
+                <span title={activeProject?.name} className="min-w-0 max-w-48 truncate text-sm font-bold text-slate-700">{activeProject ? activeProject.name : 'Global View'}</span>
                 {activeProject && (
                   <button 
                     onClick={handleSwitchProject}
-                    className="ml-2 text-xs font-bold text-brand uppercase hover:underline border-l pl-3 border-slate-200"
+                    className="shrink-0 text-xs font-bold text-brand uppercase hover:underline border-l pl-3 border-slate-200"
                   >
                     Back to Hub
                   </button>
@@ -82,7 +82,7 @@ export default function Navbar() {
             </div>
 
             {/* Desktop Navigation */}
-            <div className="hidden lg:flex gap-4 items-center">
+            <div className="hidden xl:flex shrink-0 gap-2 items-center">
               <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-2xl border border-slate-100">
                 {navLinks.map((link) => (
                   <Link 
@@ -90,7 +90,7 @@ export default function Navbar() {
                     href={link.href}
                     onClick={link.onClick}
                     className={clsx(
-                      "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl transition-all",
+                      "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-2 2xl:px-3 py-2 rounded-xl transition-all",
                       link.isActive ? "bg-white text-slate-900 shadow-sm shadow-slate-200" : "text-slate-500 hover:text-slate-800"
                     )}
                   >
@@ -106,7 +106,7 @@ export default function Navbar() {
                         key={link.href}
                         href={link.href}
                         className={clsx(
-                          "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl transition-all",
+                          "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-2 2xl:px-3 py-2 rounded-xl transition-all",
                           link.isActive ? link.activeClass : "text-slate-500 hover:text-brand"
                         )}
                       >
@@ -118,11 +118,11 @@ export default function Navbar() {
               </div>
 
               {/* User section */}
-              <div className="flex items-center gap-4 ml-4 pl-4 border-l">
+              <div className="flex items-center gap-4 ml-1 pl-3 border-l">
                 {user ? (
                   <div className="flex items-center gap-4">
                     <div className="flex flex-col items-end">
-                      <p className="text-xs font-bold text-gray-900 uppercase tracking-tight">{user.username}</p>
+                      <p title={user.username} className="max-w-24 2xl:max-w-40 truncate text-xs font-bold text-gray-900 uppercase tracking-tight">{user.username}</p>
                       <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{user.role}</p>
                     </div>
                     <button 
@@ -143,7 +143,7 @@ export default function Navbar() {
             {/* Mobile hamburger button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 hover:bg-slate-100 transition-colors"
+              className="xl:hidden p-2 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 hover:bg-slate-100 transition-colors"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -154,12 +154,12 @@ export default function Navbar() {
 
       {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[49] bg-black/20 backdrop-blur-sm lg:hidden" onClick={() => setMobileMenuOpen(false)} />
+        <div className="fixed inset-0 z-[49] bg-black/20 backdrop-blur-sm xl:hidden" onClick={() => setMobileMenuOpen(false)} />
       )}
 
       {/* Mobile Slide-out Drawer */}
       <div className={clsx(
-        "fixed top-0 right-0 h-full w-[300px] bg-white shadow-2xl z-[51] transform transition-transform duration-300 ease-out lg:hidden overflow-y-auto",
+        "fixed top-0 right-0 h-full w-[300px] bg-white shadow-2xl z-[51] transform transition-transform duration-300 ease-out xl:hidden overflow-y-auto",
         mobileMenuOpen ? "translate-x-0" : "translate-x-full"
       )}>
         {/* Drawer Header */}
@@ -177,7 +177,7 @@ export default function Navbar() {
         <div className="px-5 py-4 border-b border-slate-50">
           <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl">
             <div className={clsx("w-2 h-2 rounded-full", activeProject ? "bg-brand animate-pulse" : "bg-slate-300")}></div>
-            <span className="text-sm font-bold text-slate-700">{activeProject ? activeProject.name : 'Global View'}</span>
+            <span className="min-w-0 break-all text-sm font-bold text-slate-700">{activeProject ? activeProject.name : 'Global View'}</span>
           </div>
           {activeProject && (
             <button 
@@ -236,7 +236,7 @@ export default function Navbar() {
           {user ? (
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-bold text-gray-900">{user.username}</p>
+                <p className="break-all text-sm font-bold text-gray-900">{user.username}</p>
                 <p className="text-xs font-medium text-slate-400 uppercase">{user.role}</p>
               </div>
               <button 

@@ -126,7 +126,7 @@ def execute(jid, stop=None):
                     skipped += 1
                 else:
                     out = (predict_review_two_tier(txt,pid) if mode=="auto"
-                           else call_emotion_tier(tier,txt,pid))
+                           else routing.batch_tier(call_emotion_tier, tier, txt, pid))
                     sentiment,confidence,version = prediction_fields(out,missing_version="Unknown")
                     fields = dict(**source, source="crawler", emotion=out["emotion"],
                         emotion_labels=out["emotion_labels"],sentiment=sentiment,

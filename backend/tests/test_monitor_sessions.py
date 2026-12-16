@@ -71,7 +71,8 @@ def test_rename_and_source_isolation(client,resources,auth,monkeypatch):
     auto.assert_called_once()
     assert resources.mongo_database.predictions_log.count_documents({})==2
     job=start(1)
-    def change(*args):
+    def change(*args, timeout):
+        assert timeout == 3
         client.post(url+"/reset-strategy",headers=auth)
         return out
     monkeypatch.setattr(crawl,"call_emotion_tier",change)

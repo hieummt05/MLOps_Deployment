@@ -393,7 +393,11 @@ test("URL workspace takes precedence; legacy storage never keeps credentials", a
 
 test("responsive pages fit the viewport",async ({page,isMobile})=>{
   test.setTimeout(120000);
-  await page.addInitScript(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin"}));
+  await page.addInitScript(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"qa12_1234567890abcdef"}));
+  await page.route("**/api/projects/1", route=>route.fulfill({json:{
+    id:1,name:"qa12_1234567890abcdef_0_renamed",monitor_strategy:"crawler",
+    apply_mode:"manual",model_key:"basic"
+  }}));
   const sizes=isMobile?[[360,800],[390,844],[768,1024]]:[[1366,768],[1440,900],[1920,1080]];
   const overflow:string[]=[];
   for (const path of ["/","/analyze","/compare","/history","/admin/training","/admin/registry","/admin/connectors?id=1","/"]) {

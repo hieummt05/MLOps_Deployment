@@ -1,7 +1,8 @@
 """Routing workflows; HTTP handling is in api.routes."""
 
 from services.prediction_fields import emotion_of
-from time import monotonic
+from time import monotonic, sleep
+from random import uniform
 import re
 import os
 import json
@@ -52,6 +53,31 @@ class TierUnavailable(Exception):
     pass
 
 
+def batch_tier(predict, tier, review, project_id, *, timeout=3):
+    """Retry rejected requests only. Never re-route or replay an ambiguous timeout."""
+    deadline = monotonic() + timeout
+    remaining = timeout
+    for attempt in range(5):
+        try:
+            return predict(tier, review, project_id, timeout=remaining)
+        except TierUnavailable as exc:
+            response = getattr(exc.__cause__, "response", None)
+            if getattr(response, "status_code", None) != 429 or attempt == 4:
+                raise
+            delay = uniform(0.05, 0.10) * (2 ** attempt)
+            retry_after = response.headers.get("Retry-After")
+            if retry_after:
+                if not retry_after.isdecimal():
+                    raise
+                delay = max(delay, float(retry_after))
+            if monotonic() + delay >= deadline:
+                raise
+            sleep(delay)
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise
+
+
 def auto_route_predict(review_text: str, pid_param: str) -> dict:
     """Bulk only: select once and run exactly one emotion model."""
     try:
@@ -61,7 +87,7 @@ def auto_route_predict(review_text: str, pid_param: str) -> dict:
     tier = choice.get("tier") if isinstance(choice, dict) else None
     if not isinstance(tier, str) or tier not in TIER_URLS:
         raise TierUnavailable("Bulk router returned an invalid tier")
-    result = call_emotion_tier(tier, review_text, pid_param)
+    result = batch_tier(call_emotion_tier, tier, review_text, pid_param)
     return {
         **result, "status": "ok",
         "routing": {"attempted_tiers": [tier], "final_tier": tier,
