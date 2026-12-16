@@ -972,6 +972,16 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/correction/datasets",
+    "handler": "audit_datasets",
+    "parameters": [
+      {"name": "project_id", "annotation": "int", "default": null},
+      {"name": "db", "annotation": "Session", "default": "Depends(get_db)"},
+      {"name": "current_user", "annotation": "User", "default": "Depends(get_current_user)"}
+    ]
+  },
+  {
     "method": "POST",
     "path": "/correction/submit-audit",
     "handler": "submit_audit_batch",
@@ -991,6 +1001,7 @@
         "annotation": "list[str]",
         "default": null
       },
+      {"name": "mode", "annotation": "str", "default": "None"},
       {"name": "source_epoch", "annotation": "str", "default": "None"},
       {
         "name": "db",

@@ -10,11 +10,16 @@ export function getAuditLogs(config?: AxiosRequestConfig) {
   return client.get<AuditLog[]>("/api/audit-logs", config);
 }
 
+export type AuditDataset = {name: string; count: number};
+export function auditDatasets(project_id: number, signal: AbortSignal) {
+  return client.get<AuditDataset[]>("/api/correction/datasets", { params: { project_id }, signal });
+}
+
 export function postApiCorrectionSubmitAudit(
   data?: unknown,
   config?: AxiosRequestConfig,
 ) {
-  return client.post<ActionResponse>(
+  return client.post<ActionResponse & { total: number; skipped: number }>(
     "/api/correction/submit-audit",
     data,
     config,

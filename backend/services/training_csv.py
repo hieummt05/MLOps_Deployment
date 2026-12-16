@@ -12,6 +12,10 @@ MAX_BYTES = 1024 * 1024
 MAX_ROWS = 250
 
 
+def review_key(text):
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
 def parse_training_csv(file):
     if not (file.filename or "").lower().endswith(".csv"):
         raise HTTPException(422, "Choose a .csv file.")
@@ -50,7 +54,7 @@ def parse_bytes(raw):
             if label not in LABELS:
                 errors.append(f"Row {line}: expected one of {', '.join(LABELS)}.")
                 continue
-            key = " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+            key = review_key(text)
             if key in seen:
                 if seen[key][1] != label:
                     errors.append(f"Row {line}: conflicting label with row {seen[key][0]}.")

@@ -120,3 +120,51 @@ def test_history_and_exports_preserve_sentiment_and_emotion(client, auth, resour
             "corrected": ("negative", "anger"),
             "single": ("neutral", "no_emotion"),
         }
+
+
+def test_multiple_reviewed_datasets_per_workspace(client, resources, auth):
+    from core.security import create_access_token
+    from db.bootstrap import ensure_training_index
+    mongo = resources.mongo_database
+    ensure_training_index(mongo.training_datasets)
+
+    def confirm(pid, text, label="joy"):
+        key = str(mongo.predictions_log.insert_one(dict(project_id=pid, text=text)).inserted_id)
+        assert client.post("/api/correction", headers=auth, params=dict(
+            prediction_id=key, project_id=pid, corrected_sentiment=label)).status_code == 200
+        return key
+
+    def save(pid, mode, name, *keys):
+        return client.post("/api/correction/submit-audit", headers=auth, json=list(keys),
+                           params=dict(dataset_name=name, project_id=pid, mode=mode))
+
+    def listing(pid, headers=auth):
+        return client.get("/api/correction/datasets", headers=headers, params={"project_id": pid})
+
+    a = confirm(1, "A review")
+    b = confirm(1, "Another review")
+    c = confirm(2, "A review")
+    assert listing(1).json() == []
+    assert save(1, "append", "first", a).status_code == 404
+    assert save(1, "create", "first", a).json()["total"] == 1
+    assert client.post("/api/correction", headers=auth, params=dict(
+        project_id=1, prediction_id=a, corrected_sentiment="joy")).status_code == 200
+    assert save(1, "append", "first", a).json()["skipped"] == 1
+    assert mongo.predictions_log.find_one({"project_id":1,"text":"A review"})["is_audited"]
+    assert save(1, "create", " first ", b).status_code == 409
+    assert save(1, "create", "second", a).status_code == 200
+    assert save(2, "append", "second", c).status_code == 404
+    assert save(2, "create", "first", c).status_code == 200
+    assert save(1, "append", "first", b, a).json() == {
+        "status":"success", "count":1, "skipped":1, "total":2}
+    assert save(1, "append", "first", confirm(1," A  REVIEW ")).json()["skipped"] == 1
+    assert save(1, "append", "first", confirm(1,"A REVIEW","fear")).status_code == 409
+    assert save(1, "append", "first", c).status_code == 404
+    assert listing(1).json() == [{"name":"first","count":2},{"name":"second","count":1}]
+    alice = {"Authorization":"Bearer " + create_access_token({"sub":"alice"})}
+    assert listing(1, alice).status_code == 403
+    assert listing(2, alice).json() == [{"name":"first","count":1}]
+    mongo.training_datasets.insert_many([dict(project_id=1, dataset_name="first", text=str(i),
+        emotion="joy", source="hitl_audit", verified_by=1) for i in range(248)])
+    assert save(1, "append", "first", confirm(1,"extra")).status_code == 422
+    assert listing(1).json()[0]["count"] == 250

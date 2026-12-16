@@ -11,6 +11,8 @@ from fastapi import HTTPException
 from bson import ObjectId
 from sqlalchemy.orm import Session
 from db.models import HitlComment, User
+from services.training_csv import MAX_ROWS, review_key
+from services.workspace_training import batches, verified_rows
 from services.log_scope import monitor_scope
 from services.access import verify_project_access, log_audit
 from repositories import feedback as repository
@@ -49,11 +51,14 @@ def correction(
     if review_sha and review_sha != digest:
         raise HTTPException(409, "Review changed. Reload Monitoring and confirm it again.")
     target["text"] = text
+    unchanged = (original.get("corrected_sha") == digest and
+                 original.get("emotion_corrected") == corrected_sentiment)
     # Match the exact text so a concurrent sync cannot inherit approval.
     res = prediction_repository.find_one_and_update(
         target,
         {"$set": ({"emotion_corrected": corrected_sentiment,
-                    "corrected_by": current_user.id, "corrected_sha": digest, "is_audited": False,
+                    "corrected_by": current_user.id, "corrected_sha": digest,
+                    "is_audited": unchanged and bool(original.get("is_audited")),
                     "sentiment_corrected": legacy_polarity(corrected_sentiment)}
                    if corrected_sentiment in EMOTIONS else {"sentiment_corrected": corrected_sentiment})},
         return_document=True,
@@ -128,6 +133,12 @@ def add_hitl_audit(
     return comment
 
 
+def audit_datasets(project_id, current_user, db):
+    if not verify_project_access(project_id, current_user, db):
+        raise HTTPException(422, "Select a workspace.")
+    return batches(project_id)
+
+
 def submit_audit_batch(
     dataset_name: str,
     project_id: int,
@@ -135,16 +146,28 @@ def submit_audit_batch(
     db: Session = None,
     current_user: User = None,
     source_epoch=None,
+    mode=None,
 ):
     project = verify_project_access(project_id, current_user, db)
-
+    if not project or mode not in (None, "create", "append"):
+        raise HTTPException(422, "Choose a workspace and a valid save mode.")
 
     if not prediction_ids:
         raise HTTPException(422, "Confirm at least one review.")
     dataset_name = dataset_name.strip()
     if not dataset_name or len(dataset_name) > 100:
         raise HTTPException(422, "Use a batch name of 1–100 characters.")
+    # Serialize saves per workspace, including the existence and capacity checks.
+    db.refresh(project, with_for_update=True)
+    scope = {"project_id": project_id, "dataset_name": dataset_name, "source": "hitl_audit"}
+    existing = dataset_repository.count_documents(scope)
+    if mode == "create" and existing:
+        raise HTTPException(409, "Dataset already exists. Choose Add to existing or another name.")
+    known = {review_key(r["text"]): r["emotion"] for r in verified_rows(project_id, dataset_name)}
+    if mode == "append" and not known:
+        raise HTTPException(404, "Dataset not found in this workspace. Reopen the list.")
     records = []
+    skipped = 0
     for key in dict.fromkeys(prediction_ids):
         record = prediction_repository.find_one(_target(project, key, source_epoch))
         if not record:
@@ -156,10 +179,18 @@ def submit_audit_batch(
             raise HTTPException(409, "Review changed. Confirm it again.")
         if not text.strip() or len(text.strip()) > 512 or "\x00" in text:
             raise HTTPException(422, "Use reviews with 1–512 characters without NUL.")
+        # Old clients without a mode keep their original exact-text upsert semantics.
+        if mode:
+            normalized = review_key(text)
+            if normalized in known:
+                if known[normalized] != record["emotion_corrected"]:
+                    raise HTTPException(409, "Conflicting labels for the same review. Check the labels or use a different dataset.")
+                skipped += 1
+                continue
+            known[normalized] = record["emotion_corrected"]
         records.append(record)
-    scope = {"project_id": project_id, "dataset_name": dataset_name, "source": "hitl_audit"}
     texts = list({r["text"] for r in records})
-    if len(texts) + dataset_repository.count_documents({**scope, "text": {"$nin": texts}}) > 250:
+    if len(texts) + dataset_repository.count_documents({**scope, "text": {"$nin": texts}}) > MAX_ROWS:
         raise HTTPException(422, "This batch would exceed 250 reviews. Choose a new batch name.")
     count = 0
     for record in records:
@@ -205,4 +236,5 @@ def submit_audit_batch(
         f"Submitted {count} records to dataset {dataset_name}",
         project_id,
     )
-    return {"status": "success", "count": count}
+    total = sum(1 for _ in verified_rows(project_id, dataset_name))
+    return {"status": "success", "count": count, "skipped": skipped, "total": total}

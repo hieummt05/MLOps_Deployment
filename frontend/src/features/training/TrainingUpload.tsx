@@ -70,7 +70,7 @@ export function TrainingUpload({ project, tier, preview, onChange, disabled }: P
         <>
           {batches === null && !error && <p role="status">Looking for reviewed datasets…</p>}
           {batches?.length === 0 && (
-            <p>No reviewed datasets yet. In Monitoring, confirm or correct emotions and choose Commit to Training.</p>
+            <p>No reviewed datasets yet. In Monitoring, confirm each emotion, then choose Submit Reviews → New dataset.</p>
           )}
           {batches && batches.length > 0 && (
             <>

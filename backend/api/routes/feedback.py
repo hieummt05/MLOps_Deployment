@@ -69,11 +69,21 @@ def add_hitl_audit(
     )
 
 
+@api_router.get("/correction/datasets")
+def audit_datasets(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return service.audit_datasets(project_id, current_user, db)
+
+
 @api_router.post("/correction/submit-audit")
 def submit_audit_batch(
     dataset_name: str,
     project_id: int,
     prediction_ids: list[str],
+    mode: str = None,
     source_epoch: str = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -84,6 +94,7 @@ def submit_audit_batch(
         project_id=project_id,
         source_epoch=source_epoch,
         prediction_ids=prediction_ids,
+        mode=mode,
         db=db,
         current_user=current_user,
     )

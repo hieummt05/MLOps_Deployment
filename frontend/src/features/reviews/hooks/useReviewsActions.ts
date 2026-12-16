@@ -8,7 +8,6 @@ export function useReviewsActions({
   setShowAuditModal,
   pendingCorrections,
   activeProject,
-  auditBatchName,
   setSubmittingChanges,
   setAuditBatchName,
   fetchData,
@@ -18,7 +17,6 @@ export function useReviewsActions({
   | "setShowAuditModal"
   | "pendingCorrections"
   | "activeProject"
-  | "auditBatchName"
   | "setSubmittingChanges"
   | "setAuditBatchName"
   | "fetchData"
@@ -44,9 +42,9 @@ export function useReviewsActions({
     setShowAuditModal(true);
   };
 
-  const submitAuditBatch = async () => {
+  const submitAuditBatch = async (mode: "create" | "append", dataset: string) => {
     const ids = Object.keys(pendingCorrections);
-    if (ids.length === 0 || !activeProject || !epoch || !auditBatchName) return;
+    if (ids.length === 0 || !activeProject || !epoch || !dataset || submitting.current?.signal.aborted === false) return;
 
     const controller = new AbortController();
     submitting.current = controller;
@@ -60,8 +58,8 @@ export function useReviewsActions({
           headers: { Authorization: `Bearer ${token}` },
         });
       }
-      await reviewsApi.postApiCorrectionSubmitAudit(ids, {
-        signal, params: { source_epoch: epoch, dataset_name: auditBatchName, project_id: activeProject.id },
+      const {data} = await reviewsApi.postApiCorrectionSubmitAudit(ids, {
+        signal, params: { source_epoch: epoch, mode, dataset_name: dataset, project_id: activeProject.id },
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -71,11 +69,12 @@ export function useReviewsActions({
       setShowAuditModal(false);
       fetchData();
       alert(
-        `Successfully consolidated ${ids.length} records into dataset: ${auditBatchName}`,
+        `${dataset}: ${data.count} added, ${data.skipped} duplicates skipped. ${data.total} reviews saved.`,
       );
     } catch (err) {
       if (!signal.aborted) alert(apiErrorMessage(err, "Failed to submit audit batch."));
     } finally {
+      if (submitting.current === controller) submitting.current = null;
       if (!signal.aborted) setSubmittingChanges(false);
     }
   };

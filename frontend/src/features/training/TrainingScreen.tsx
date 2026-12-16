@@ -194,7 +194,7 @@ export default function TrainingScreen() {
                     <div className="space-y-2 text-xs leading-relaxed text-slate-700">
                       <strong>At least 100 eligible, human-reviewed comments</strong>
                       <p>In Monitoring → Human-in-the-Loop Audit, check each emotion, correct it if needed and click Confirm.
-                        Select Submit Reviews → Commit to Training. Reuse the same batch name to add more reviews.</p>
+                        Select Submit Reviews → New dataset or Add to existing. Save each round to the same dataset to reach 100.</p>
                       <p>Choose the workspace and batch below, then preview. At least 100 must remain after removing
                         duplicates and matches with the 50K, validation and test sets. Only submit data approved for the shared model.</p>
                     </div>

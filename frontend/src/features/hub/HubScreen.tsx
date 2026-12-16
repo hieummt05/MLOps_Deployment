@@ -71,7 +71,7 @@ export default function HubScreen() {
       {showHarvestModal && <HarvestModal {...hub} />}
 
       {/* NEW: Audit Batch Modal */}
-      {showAuditModal && <AuditBatchModal {...hub} />}
+      {showAuditModal && <AuditBatchModal key={activeProject?.id} {...hub} />}
     </div>
   );
 }

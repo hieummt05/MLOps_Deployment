@@ -82,8 +82,7 @@ export function WorkspaceAuditPanel({
       </div>
 
       <p className="mb-4 text-sm text-slate-600">
-        Read each review, correct its emotion if needed, then click Confirm. Submit confirmed reviews
-        under the same batch name across sessions. Workspace Training requires 100 eligible reviews.
+        Read each review, correct its emotion if needed, then click Confirm. Use Submit Reviews to create a dataset or add to an existing one. Workspace Training requires 100 eligible reviews.
       </p>
       <Pagination {...pagination} />
       <div className="max-h-[500px] overflow-y-auto pr-2 custom-scrollbar border border-slate-50 rounded-4xl">

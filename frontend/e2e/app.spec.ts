@@ -622,3 +622,49 @@ test("training workspace is scoped to reviewed batches and never changes navigat
   await expect(select).toHaveCount(0);
   await expect(train).toBeDisabled();
 });
+
+test("audit creates a named dataset and appends only to the selected workspace dataset", async ({page})=>{
+  await page.addInitScript(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin",activeProjectId:"1"}));
+  await page.route("**/api/user-history?*",r=>r.fulfill({json:{page:1,page_size:50,total_pages:1,total:1,
+    items:[{id:"abc",text:"Example",source_epoch:"a",emotion:"joy",timestamp:"2026-11-01"}]}}));
+  const datasets=[{name:"December",count:96}];
+  await page.route("**/api/correction/datasets?*",r=>{
+    expect(new URL(r.request().url()).searchParams.get("project_id")).toBe("1");
+    return r.fulfill({json:datasets});
+  });
+  const saved:string[]=[];
+  await page.route("**/api/correction/submit-audit?*",r=>{
+    const query=new URL(r.request().url()).searchParams;
+    expect(r.request().postDataJSON()).toEqual(["abc"]);
+    saved.push([query.get("project_id"),query.get("mode"),query.get("dataset_name")].join(":"));
+    if (query.get("mode")==="create") datasets.push({name:"Second",count:1});
+    return r.fulfill({json:{count:1,total:1,skipped:0}});
+  });
+  await page.goto("/");
+  const open=async()=>{
+    await page.getByRole("button",{name:/Confirm Joy/i}).click();
+    await page.getByRole("button",{name:/Submit 1 Reviews/i}).click();
+  };
+  await open();
+  const dialog=page.getByRole("dialog",{name:"Save confirmed reviews"});
+  const input=dialog.getByLabel("Dataset name");
+  const create=dialog.getByRole("button",{name:"Create dataset"});
+  await input.fill(" December ");
+  await expect(create).toBeDisabled();
+  await expect(dialog.getByRole("alert")).toContainText("already exists");
+  await input.fill("Second");
+  await create.click();
+  await expect(dialog).toBeHidden();
+  await open();
+  await dialog.getByRole("button",{name:"Add to existing"}).click();
+  const append=dialog.getByRole("button",{name:"Add reviews"});
+  await expect(append).toBeDisabled();
+  const select=dialog.getByRole("combobox");
+  await expect(select.locator("option")).toHaveCount(3);
+  await select.selectOption("December");
+  await expect(dialog.getByText(/96 saved/)).toBeVisible();
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await append.click();
+  await expect(dialog).toBeHidden();
+  expect(saved).toEqual(["1:create:Second","1:append:December"]);
+});
