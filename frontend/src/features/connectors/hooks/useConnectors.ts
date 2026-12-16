@@ -6,8 +6,13 @@ import * as connectorsApi from "@/features/connectors/api";
 import * as workspacesApi from "@/features/workspaces/api";
 import type { Connector, Project } from "@/types/domain";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+export function jobSummary(j:connectorsApi.Job){
+  const counts = j.inserted == null ? j.saved+" saved (legacy)" :
+    "Inserted "+j.inserted+" · Updated "+j.updated+" · Skipped "+j.skipped+" · Failed "+j.errors;
+  return [j.status,"Collected "+j.total,"Processed "+j.processed,counts,j.message].filter(Boolean).join(" · ");
+}
 export function useConnectors() {
   const { user, loading: authLoading } = useAuth();
 
@@ -16,6 +21,12 @@ export function useConnectors() {
   const router = useRouter();
 
   const searchParams = useSearchParams();
+  const queryId = searchParams.get("id");
+  const pid = queryId === null ? activeProject?.id : /^\d+$/.test(queryId) ? Number(queryId) : 0;
+  const [loadError,setLoadError] = useState("");
+  const request = useRef<AbortController | null>(null);
+  const mounted = useRef(true);
+  useEffect(()=>{mounted.current=true; return ()=>{mounted.current=false; request.current?.abort()}},[]);
 
   const [activeTab, setActiveTab] = useState<
     "crawlers" | "webhooks"
@@ -52,7 +63,7 @@ export function useConnectors() {
 
   const webhookExample = JSON.stringify(
     {
-      api_key: fullProject?.api_key || "YOUR_API_KEY",
+      api_key: showApiKey && fullProject?.api_key || "YOUR_API_KEY",
       text: "Sản phẩm tuyệt vời, giao hàng nhanh!",
       user_id: "customer_123",
       timestamp: new Date().toISOString(),
@@ -71,49 +82,49 @@ export function useConnectors() {
   };
 
   const fetchData = useCallback(async () => {
+    if(!mounted.current) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current=controller;
+    const signal=controller.signal;
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
-      const headers = { Authorization: `Bearer ${token}` };
-
-      const queryId = searchParams.get("id");
-      const pid = activeProject?.id || (queryId ? parseInt(queryId) : null);
-
-      if (!pid) {
-        setLoading(false);
+      if (!pid || !Number.isSafeInteger(pid) || pid < 1) {
+        setLoadError("Select a valid workspace first.");
         return;
       }
-
+      const headers = { Authorization: "Bearer " + localStorage.getItem("token") };
       const params = { project_id: pid };
 
       const [sourcesRes, info, projectRes] = await Promise.all([
-        connectorsApi.getApiConnectors({ headers, params }),
-        connectorsApi.sourceInfo({ headers, params }),
-        workspacesApi.getApiProjectsById(pid, { headers }),
+        connectorsApi.getApiConnectors({ headers, params, signal }),
+        connectorsApi.sourceInfo({ headers, params, signal }),
+        workspacesApi.getApiProjectsById(pid, { headers, signal }),
       ]);
 
+      if(signal.aborted) return;
+      if(projectRes.data.id !== pid) throw Error("Workspace mismatch");
+      setLoadError("");
       setSources(sourcesRes.data || []);
       const job=info.data.job;
+      if(job) setStats({type:["Failed","Partial"].includes(job.status)?"error":"success", msg:jobSummary(job)});
       if(job && ["Running","Pending"].includes(job.status)) {
         setJobId(job._id); setSyncing(job.connector_id);
       }
       if (projectRes.data) {
         setFullProject(projectRes.data);
-        // Sync context
-        if (!activeProject || activeProject!.id !== projectRes.data.id) {
-          setActiveProject(projectRes.data);
-        }
+        setActiveProject(projectRes.data);
         // Set initial tab based on strategy
         if (projectRes.data.monitor_strategy === "webhook")
           setActiveTab("webhooks");
         else setActiveTab("crawlers");
       }
     } catch (err) {
-      console.error("Failed to fetch settings", err);
+      if(!signal.aborted) setLoadError(apiErrorMessage(err,"Workspace unavailable"));
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [activeProject, searchParams, setActiveProject]);
+  }, [pid, setActiveProject]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -134,7 +145,7 @@ export function useConnectors() {
         params: {
           platform: newPlatform,
           app_id: newAppId,
-          project_id: activeProject!.id,
+          project_id: fullProject!.id,
         },
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -156,6 +167,7 @@ export function useConnectors() {
     )
       return;
 
+    setJobId(null); setSyncing(null);
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
@@ -163,7 +175,7 @@ export function useConnectors() {
 
       // Backend call to reset strategy and delete connectors
       await workspacesApi.postApiProjectsByIdResetStrategy(
-        activeProject!.id,
+        fullProject!.id,
         null,
         { headers },
       );
@@ -196,17 +208,18 @@ export function useConnectors() {
   };
   useEffect(()=>{
     setJobId(null); setSyncing(null); setStats(null);
-  },[activeProject?.id]);
+  },[pid]);
   useEffect(()=>{
     if(!jobId) return;
+    const pollRequest = new AbortController();
     let closed=false;
     let timer:ReturnType<typeof setTimeout>;
     const poll=async()=>{
       try {
-        const {data:j}=await connectorsApi.getJob(jobId,{headers:{Authorization:"Bearer "+localStorage.getItem("token")},timeout:10000});
+        const {data:j}=await connectorsApi.getJob(jobId,{signal:pollRequest.signal,headers:{Authorization:"Bearer "+localStorage.getItem("token")},timeout:10000});
         if(closed)return;
         setStats({type:["Partial","Failed"].includes(j.status)?"error":"success",
-          msg:[j.status,j.processed+"/"+j.total+" processed",j.saved+" saved",j.message].filter(Boolean).join(" · ")});
+          msg:jobSummary(j)});
         if(["Pending","Running"].includes(j.status)){
           timer=setTimeout(poll,2000);return;
         }
@@ -217,13 +230,13 @@ export function useConnectors() {
       setJobId(null);setSyncing(null);
     };
     void poll();
-    return ()=>{closed=true;clearTimeout(timer)};
+    return ()=>{closed=true;pollRequest.abort();clearTimeout(timer)};
   },[jobId]);
 
   const setStrategy = async (strategy: "crawler" | "webhook") => {
     try {
       const token = localStorage.getItem("token");
-      await workspacesApi.putApiProjectsByIdConfig(activeProject!.id, null, {
+      await workspacesApi.putApiProjectsByIdConfig(fullProject!.id, null, {
         params: { monitor_strategy: strategy },
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -280,6 +293,7 @@ export function useConnectors() {
     router,
     searchParams,
     activeTab,
+    loadError,
     setActiveTab,
     loading,
     setLoading,

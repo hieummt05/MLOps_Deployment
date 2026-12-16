@@ -55,8 +55,6 @@ export function useHubState() {
     setSavingWsModel,
   } = useWorkspacesState();
   const {
-    fullHistory,
-    setFullHistory,
     auditLogs,
     setAuditLogs,
     pendingCorrections,
@@ -103,10 +101,6 @@ export function useHubState() {
     setPrediction,
     predicting,
     setPredicting,
-    selectedVersion,
-    setSelectedVersion,
-    modelOptions,
-    setModelOptions,
   } = useAnalysisState();
   const {
     exportLimit,
@@ -165,8 +159,6 @@ export function useHubState() {
     setSavingGlobalModel,
     savingWsModel,
     setSavingWsModel,
-    fullHistory,
-    setFullHistory,
     auditLogs,
     setAuditLogs,
     pendingCorrections,
@@ -207,10 +199,6 @@ export function useHubState() {
     setPrediction,
     predicting,
     setPredicting,
-    selectedVersion,
-    setSelectedVersion,
-    modelOptions,
-    setModelOptions,
     exportLimit,
     setExportLimit,
     exportSentiment,

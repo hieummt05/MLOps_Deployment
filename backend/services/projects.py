@@ -30,7 +30,6 @@ def get_projects(db: Session = None, current_user: User = None):
             "uuid": p.uuid,
             "name": p.name,
             "description": p.description,
-            "api_key": p.api_key,
             "monitor_strategy": p.monitor_strategy,
             "apply_mode": getattr(p, "apply_mode", "manual") or "manual",
             "model_key": active_tier(p.model_key),

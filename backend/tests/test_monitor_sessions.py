@@ -49,6 +49,7 @@ def test_store_ids_and_pages(monkeypatch):
     assert len(stores.collect(stores.APPLE,"324684580"))==1
 
 def test_rename_and_source_isolation(client,resources,auth,monkeypatch):
+    monkeypatch.setattr(crawl,"serving_config",lambda *_:None)
     other={"Authorization":"Bearer "+create_access_token({"sub":"alice","role":"user"})}
     url="/api/projects/1"
     before=client.get(url,headers=auth).json()

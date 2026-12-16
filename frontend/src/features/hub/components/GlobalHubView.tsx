@@ -11,18 +11,15 @@ export function GlobalHubView(
     | "setShowHarvestModal"
     | "harvestPlatform"
     | "setHarvestPlatform"
-    | "harvestId"
+    | "harvestId" | "harvestNotice"
     | "setHarvestId"
     | "harvesting"
-    | "selectedVersion"
-    | "setSelectedVersion"
-    | "modelOptions"
     | "handlePredict"
     | "review"
     | "setReview"
     | "predicting"
+    | "predictionError"
     | "prediction"
-    | "selectedModelMetrics"
     | "applyMode"
     | "handleSaveGlobalModel"
     | "savingGlobalModel"
@@ -45,6 +42,7 @@ export function GlobalHubView(
         <InstantAnalysisCard {...props} />
       </div>
 
+      {props.harvestNotice && <p role="status">{props.harvestNotice}</p>}
       <GlobalRoutingPanel {...props} />
 
       <WorkspaceGrid {...props} />

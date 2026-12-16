@@ -8,6 +8,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 
+import { Pagination } from "./components/Pagination";
 import { useHistory } from "./hooks/useHistory";
 import type { Review } from "@/types/domain";
 
@@ -20,7 +21,7 @@ function classification(item: Review) {
 
 export default function HistoryScreen() {
   const {
-    history,
+    rows, pagination, source, setSource,
     loading,
     exportLimit,
     setExportLimit,
@@ -28,10 +29,6 @@ export default function HistoryScreen() {
     setExportSentiment,
     handleDownloadLogs,
   } = useHistory();
-  const rows = history.filter(item => {
-    const { sentiment, emotion } = classification(item);
-    return exportSentiment === "all" || sentiment === exportSentiment || emotion === exportSentiment;
-  });
   if (loading)
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
@@ -69,6 +66,15 @@ export default function HistoryScreen() {
               {EMOTIONS.map(label => <option key={label} value={label}>{emotionName(label)}</option>)}
             </optgroup>
           </select>
+          <select aria-label="Source" value={source} onChange={e => setSource(e.target.value)}
+            className="bg-slate-50 text-xs font-bold px-3 py-2 rounded-xl">
+            <option value="all">All sources</option>
+            <option value="instant_analysis">Instant</option>
+            <option value="csv_upload">Bulk</option>
+            <option value="Bulk Analysis">Bulk (legacy)</option>
+            <option value="crawler">Crawler</option>
+            <option value="webhook_async">Webhook</option>
+          </select>
           <select
             value={exportLimit}
             onChange={(e) => setExportLimit(parseInt(e.target.value))}
@@ -88,6 +94,7 @@ export default function HistoryScreen() {
         </div>
       </div>
 
+      <Pagination {...pagination} />
       <div className="bg-white rounded-[2.5rem] shadow-xl shadow-slate-200/40 border border-slate-100 overflow-hidden">
         <div className="max-h-[70vh] overflow-auto custom-scrollbar">
           <table className="w-full min-w-[920px] text-left">
@@ -96,6 +103,7 @@ export default function HistoryScreen() {
                 <th className="px-5 py-5">Intelligence Snippet</th>
                 <th className="px-5 py-5">AI Classification</th>
                 <th className="px-5 py-5">Emotion</th>
+                <th className="px-5 py-5">Version</th>
                 <th className="px-5 py-5">Timestamp</th>
                 <th className="px-5 py-5 text-right">Confidence</th>
               </tr>
@@ -133,6 +141,7 @@ export default function HistoryScreen() {
                         </span>
                       ) : <span title="No single emotion recorded" className="text-slate-400">—</span>}
                     </td>
+                    <td className="px-5 py-5 text-xs">{item.model_version ?? "—"}</td>
                     <td className="px-5 py-5">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
                         <Calendar className="w-4 h-4" />

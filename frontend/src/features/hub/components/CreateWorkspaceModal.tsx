@@ -30,14 +30,14 @@ export function CreateWorkspaceModal({
   const [store,setStore]=useState("Google Play");
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xl z-[100] flex items-center justify-center p-6">
-      <div className="bg-white w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl p-12 shadow-2xl relative">
+      <div className="bg-white w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-12 shadow-2xl relative">
         <button
           onClick={() => setShowCreate(false)}
           className="absolute top-8 right-8 text-slate-300 hover:text-slate-900"
         >
           <X />
         </button>
-        <h2 className="text-4xl font-black text-slate-900 mb-8 tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-black text-slate-900 mb-8 tracking-tight">
           New Workspace
         </h2>
         <form onSubmit={handleCreate} className="space-y-8">
@@ -58,7 +58,7 @@ export function CreateWorkspaceModal({
             <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-3 pl-1">
               Monitoring Strategy
             </label>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div
                 onClick={() => setMonitorType("crawler")}
                 className={clsx(

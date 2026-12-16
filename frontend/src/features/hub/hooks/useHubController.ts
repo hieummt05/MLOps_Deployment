@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { useAlertsActions } from "@/features/alerts/hooks/useAlertsActions";
 import { useAnalysisActions } from "@/features/analysis/hooks/useAnalysisActions";
 import { useHubMetrics } from "@/features/analytics/hooks/useHubMetrics";
@@ -13,12 +14,18 @@ import { useHubState } from "./useHubState";
 export function useHubController() {
   const state = useHubState();
   const data = useHubData(state);
+  const {setPendingCorrections, setShowAuditModal, setAuditBatchName} = state;
+  useEffect(() => {
+    setPendingCorrections({});
+    setShowAuditModal(false);
+    setAuditBatchName("");
+  }, [state.activeProject?.id, data.source?.epoch, setPendingCorrections, setShowAuditModal, setAuditBatchName]);
   const context = { ...state, ...data };
   const metrics = useHubMetrics(state);
   const analysis = useAnalysisActions(context);
   const workspaces = useWorkspacesActions(context);
   const alerts = useAlertsActions(context);
-  const reviews = useReviewsActions(context);
+  const reviews = useReviewsActions(context, data.source?.epoch);
   const reports = useReportsActions(context);
   const connectors = useConnectorsActions(context);
   return {

@@ -14,6 +14,7 @@ def correction(
     prediction_id: str,
     corrected_sentiment: str,
     project_id: int,
+    source_epoch: str = None,
     db: Session = Depends(get_db),
     db_hitl: Session = Depends(get_db_hitl),
     current_user: User = Depends(get_current_user),
@@ -23,6 +24,7 @@ def correction(
         prediction_id=prediction_id,
         corrected_sentiment=corrected_sentiment,
         project_id=project_id,
+        source_epoch=source_epoch,
         db=db,
         db_hitl=db_hitl,
         current_user=current_user,
@@ -33,11 +35,12 @@ def correction(
 def get_hitl_audit(
     project_id: int = None,
     db: Session = Depends(get_db_hitl),
+    access_db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """HTTP adapter; workflow lives in services.feedback."""
     return service.get_hitl_audit(
-        project_id=project_id, db=db, current_user=current_user
+        project_id=project_id, db=db, access_db=access_db, current_user=current_user
     )
 
 
@@ -49,6 +52,7 @@ def add_hitl_audit(
     notes: str = "",
     timestamp: str = None,
     db: Session = Depends(get_db_hitl),
+    access_db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """HTTP adapter; workflow lives in services.feedback."""
@@ -59,7 +63,7 @@ def add_hitl_audit(
         notes=notes,
         timestamp=timestamp,
         db=db,
-        current_user=current_user,
+        access_db=access_db, current_user=current_user,
     )
 
 
@@ -68,6 +72,7 @@ def submit_audit_batch(
     dataset_name: str,
     project_id: int,
     prediction_ids: list[str],
+    source_epoch: str = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -75,6 +80,7 @@ def submit_audit_batch(
     return service.submit_audit_batch(
         dataset_name=dataset_name,
         project_id=project_id,
+        source_epoch=source_epoch,
         prediction_ids=prediction_ids,
         db=db,
         current_user=current_user,

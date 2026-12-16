@@ -28,6 +28,8 @@ async def predict(
     Return the model response unchanged. Workspace settings override globals;
     routing and channel-specific fallback values remain in dedicated modules.
     """
+    if model_version != "Production":
+        raise HTTPException(422, "Instant Analysis serves Production only.")
     verify_project_access(project_id, current_user, db)
     apply_mode, manual_url, manual_tier = resolve_project_routing(project_id, db)
     pid_param = str(project_id) if project_id != 0 else "default"
@@ -42,7 +44,9 @@ async def predict(
     except TierUnavailable as exc:
         raise HTTPException(status_code=503, detail="No valid emotion prediction available.") from exc
 
-    sent, conf, actual_v = prediction_fields(res, missing_confidence=0.0, missing_version=model_version)
+    actual_v = res.get("model_version") or (res.get("model_info") or {}).get("version")
+    res = {"status": "ok", "tier": routed_tier, **res, "model_version": actual_v}
+    sent, conf, _ = prediction_fields(res, missing_confidence=0.0)
     prediction_repository.insert_one(
         {
             "text": review_text,

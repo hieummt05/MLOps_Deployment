@@ -21,8 +21,16 @@ export function postApiCorrectionSubmitAudit(
   );
 }
 
+export interface HistoryPage {
+  items: Review[];
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+}
+
 export function getUserHistory(config?: AxiosRequestConfig) {
-  return client.get<Review[]>("/api/user-history", config);
+  return client.get<HistoryPage | Review[]>("/api/user-history", config);
 }
 
 export function correctEmotion(config: AxiosRequestConfig) {

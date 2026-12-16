@@ -1,10 +1,11 @@
 "use client";
+import { StoreHelp } from "@/features/connectors/components/StoreHelp";
 import { clsx } from "clsx";
 import { Database, Loader2, Zap } from "lucide-react";
 
 import type { HubController } from "../hooks/useHubController";
 export function HarvestModal({
-  harvestId,
+  harvestId, harvestPlatform,
   setHarvestId,
   setHarvestLimit,
   harvestLimit,
@@ -13,7 +14,7 @@ export function HarvestModal({
   harvesting,
 }: Pick<
   HubController,
-  | "harvestId"
+  | "harvestId" | "harvestPlatform"
   | "setHarvestId"
   | "setHarvestLimit"
   | "harvestLimit"
@@ -23,7 +24,7 @@ export function HarvestModal({
 >) {
   return (
     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[110] flex items-center justify-center p-6 animate-in fade-in duration-300">
-      <div className="bg-white w-full max-w-md rounded-5xl p-10 shadow-2xl relative overflow-hidden">
+      <div className="bg-white w-full max-w-md rounded-5xl p-5 sm:p-10 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         <div className="absolute top-0 right-0 p-4 opacity-5 bg-emerald-500 rounded-bl-[3rem]">
           <Database className="w-20 h-20" />
         </div>
@@ -31,7 +32,7 @@ export function HarvestModal({
           Harvest Options
         </h2>
         <p className="text-xs font-medium text-slate-500 mb-8 italic">
-          Choose how deep the scraper should dive.
+          US · Actual volume depends on available public reviews.
         </p>
 
         <div className="space-y-6 relative z-10">
@@ -43,13 +44,10 @@ export function HarvestModal({
               type="text"
               value={harvestId}
               onChange={(e) => setHarvestId(e.target.value)}
-              placeholder="e.g. com.spotify.music"
+              placeholder={harvestPlatform==="App Store"?"324684580":"com.spotify.music"}
               className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold text-sm mb-2"
             />
-            <p className="text-[11px] text-slate-400 font-bold px-2 italic">
-              Tip: Use &quot;com.spotify.music&quot; for Spotify or similar IDs
-              from Google Play.
-            </p>
+            <StoreHelp platform={harvestPlatform}/>
           </div>
 
           <div>
@@ -57,7 +55,7 @@ export function HarvestModal({
               Target Volume
             </label>
             <div className="grid grid-cols-2 gap-3">
-              {[100, 500, 1000, 5000].map((val) => (
+              {[50, 100, 250, 500].map((val) => (
                 <button
                   key={val}
                   onClick={() => setHarvestLimit(val)}

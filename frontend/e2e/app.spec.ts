@@ -49,6 +49,7 @@ test.beforeEach(async ({ page }) => {
         apply_mode: "manual",
         model_key: "basic",
       };
+    if (endpoint === "/api/connectors/source") data = {strategy:"crawler",epoch:"a",platform:"Google Play",app_id:"test.app"};
     if (endpoint === "/api/stats")
       data = { total_predictions: 1, accuracy: null, drift_score: null };
     if (endpoint === "/api/system/config")
@@ -78,7 +79,8 @@ test("login and predict", async ({ page }, testInfo) => {
     .fill("I love this app");
   const prediction = page.waitForResponse("**/api/predict?*");
   await page.getByRole("button", { name: "Extract", exact: true }).click();
-  await prediction;
+  const predictResponse = await prediction;
+  expect(new URL(predictResponse.url()).searchParams.has("model_version")).toBe(false);
   await expect(page.getByText("joy", {exact: true}).first()).toBeVisible();
   await expect(page.getByText("Chưa có dữ liệu").first()).toBeVisible();
   await page.screenshot({
@@ -91,10 +93,6 @@ test("workspace creation modal and navigation", async ({
   page,
   isMobile,
 }, testInfo) => {
-  test.fixme(
-    isMobile,
-    "Existing mobile model grid overlaps New Workspace; reproduced before refactor",
-  );
   await page.addInitScript(() => {
     localStorage.setItem("token", "browser-test-token");
     localStorage.setItem("role", "admin");
@@ -128,10 +126,6 @@ test("workspace creation modal and navigation", async ({
 });
 
 test("workspace CSV and HTML report downloads", async ({ page, isMobile }) => {
-  test.fixme(
-    isMobile,
-    "Existing mobile workspace toolbar overlaps export controls; see backlog",
-  );
   await page.addInitScript(() => {
     localStorage.setItem("token", "browser-test-token");
     localStorage.setItem("role", "admin");
@@ -157,7 +151,9 @@ test("workspace CSV and HTML report downloads", async ({ page, isMobile }) => {
     "350px",
   );
   const csv = page.waitForEvent("download");
+  const exportRequest = page.waitForRequest("**/api/export/excel/1?*");
   await page.getByRole("button", { name: "CSV", exact: true }).click();
+  expect(new URL((await exportRequest).url()).searchParams.get("scope")).toBe("monitoring");
   expect((await csv).suggestedFilename()).toBe(
     "Project_Test workspace_Logs.csv",
   );
@@ -262,11 +258,9 @@ test("CSV loading and error state stay local to the feature", async ({
   await submit.click();
   await request;
   await expect(submit).toBeDisabled();
-  const dialog = page.waitForEvent("dialog");
+  expect(new URL((await request).url()).searchParams.get("project_id")).toBe("0");
   finish();
-  const error = await dialog;
-  expect(error.message()).toBe("Fixture invalid CSV");
-  await error.accept();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Fixture invalid CSV");
   await expect(submit).toBeEnabled();
 });
 
@@ -276,6 +270,7 @@ test("bulk displays eight emotion counters and one label per row", async ({ page
     localStorage.setItem("role", "admin");
     localStorage.setItem("username", "admin");
   });
+  await page.addInitScript(()=>localStorage.setItem("activeProjectId","1"));
   const summary = { joy: 0, fear: 0, disgust: 0, surprise: 0, contempt: 0,
     anger: 1, sadness: 0, no_emotion: 0 };
   await page.route("**/api/analyze-csv?*", route => route.fulfill({json: {
@@ -286,9 +281,12 @@ test("bulk displays eight emotion counters and one label per row", async ({ page
   }}));
   await page.goto("/analyze");
   await page.locator('input[type="file"]').setInputFiles({
-    name: "fixture.csv", mimeType: "text/csv", buffer: Buffer.from("text\\nApp is so bad"),
+    name: "fixture.csv", mimeType: "text/csv", buffer: Buffer.from("text\nApp is so bad"),
   });
+  const batch = page.waitForRequest("**/api/analyze-csv?*");
+  await expect(page.getByText(/Save to: Test workspace/)).toBeVisible();
   await page.getByRole("button", {name: "Analyze Dataset", exact: true}).click();
+  expect(new URL((await batch).url()).searchParams.get("project_id")).toBe("1");
   await expect(page.locator("tbody")).toContainText("anger");
   for (const emotion of Object.keys(summary)) {
     await expect(page.getByText(emotion.replace("_", " "), {exact: true}).first()).toBeVisible();
@@ -372,4 +370,140 @@ test("Training Management links to the private Airflow UI", async ({ page }) => 
   await expect(link).toHaveAttribute("href", "https://mlops-demo.tail054908.ts.net:31006/");
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(page.getByRole("button", {name: /trigger training/i})).toBeVisible();
+});
+
+test("URL workspace takes precedence; legacy storage never keeps credentials", async ({page})=>{
+  await page.goto("/login");
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+  await page.evaluate(() => Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin",
+    activeProject:JSON.stringify({id:1,api_key:"old-key"})}));
+  await page.route("**/api/projects/5", route=>route.fulfill({json:{
+    id:5,name:"Verified five",api_key:"fixture-five",monitor_strategy:"crawler"}}));
+  const read = page.waitForRequest(r=>r.url().includes("/api/connectors?project_id=5"));
+  await page.goto("/admin/connectors?id=5");
+  await read;
+  await expect(page.getByText("Automation Hub",{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>[localStorage.activeProjectId,localStorage.getItem("activeProject"),
+    JSON.stringify(localStorage).includes("fixture-five")])).toEqual(["5",null,false]);
+  await page.route("**/api/projects/6",route=>route.fulfill({status:403,json:{detail:"Access denied"}}));
+  await page.goto("/admin/connectors?id=6");
+  await expect(page.getByText(/Access denied/)).toBeVisible();
+  await expect(page.getByText("Register App")).toHaveCount(0);
+});
+
+test("responsive pages fit the viewport",async ({page,isMobile})=>{
+  test.setTimeout(120000);
+  await page.addInitScript(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin"}));
+  const sizes=isMobile?[[360,800],[390,844],[768,1024]]:[[1366,768],[1440,900],[1920,1080]];
+  const overflow:string[]=[];
+  for (const path of ["/","/analyze","/compare","/history","/admin/training","/admin/registry","/admin/connectors?id=1","/"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1,main h2").first()).toBeVisible();
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      const problem=await page.evaluate(async ()=>{
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        if(document.documentElement.scrollWidth<=innerWidth+1)return "";
+        return Array.from(document.querySelectorAll("body *")).filter(el=>el.getBoundingClientRect().right>innerWidth+1)
+          .slice(0,3).map(el=>el.tagName+"."+el.className).join(",")||"overflow";
+      });
+      if(problem)overflow.push(path+" "+width+" "+problem);
+    }
+  }
+  expect(overflow).toEqual([]);
+});
+
+test("logout clears both tabs and account B cannot inherit A's project",async ({page,context,isMobile})=>{
+  await page.goto("/login");
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+  await page.evaluate(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin",
+    activeProject:JSON.stringify({id:1,api_key:"secret"})}));
+  await page.goto("/");
+  await expect(page.getByText("Human-in-the-Loop Audit")).toBeVisible();
+  const other=await context.newPage();
+  await other.route("**/api/**",r=>r.fulfill({json:[]}));
+  await other.route("**/api/projects/1",r=>r.fulfill({json:{id:1,name:"Test workspace"}}));
+  await other.goto("/history");
+  await expect(other.getByRole("heading",{name:"Intelligence Logs"})).toBeVisible();
+  if(isMobile) await page.getByRole("button",{name:"Toggle menu"}).click();
+  await page.getByRole("button",{name:"Log out"}).click();
+  await expect(page).toHaveURL(/login/);
+  await expect(other).toHaveURL(/login/);
+  await other.close();
+  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>
+    ["token","role","username","activeProjectId","activeProject"].includes(k)))).toEqual([]);
+  await page.route("**/api/login",r=>r.fulfill({json:{access_token:"b",role:"user",username:"alice"}}));
+  await page.route("**/api/projects",r=>r.fulfill({json:[]}));
+  await page.locator('input[type="text"]').fill("alice");
+  await page.locator('input[type="password"]').fill("fixture");
+  await page.locator('button[type="submit"]').click();
+  await expect(page.getByRole("heading",{name:"Universal Hub"})).toBeVisible();
+  await expect(page.getByText("Test workspace")).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem("activeProjectId"))).toBeNull();
+});
+
+test("HITL retains pending edits across pages in the active source",async ({page})=>{
+  await page.addInitScript(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin",activeProjectId:"1"}));
+  await page.route("**/api/user-history?*",r=>{
+    const params = new URL(r.request().url()).searchParams;
+    const n=Number(params.get("page"));
+    expect(params.get("scope")).toBe("monitoring");
+    expect(params.get("project_id")).toBe("1");
+    return r.fulfill({json:{page:n,page_size:50,total_pages:10,total:499,items:[
+      {id:String(n),source_epoch:"a",text:"audit-row-"+n,emotion:"joy",timestamp:"2026-11-01"}
+    ]}});
+  });
+  await page.goto("/");
+  await page.getByLabel("Correct emotion").selectOption("fear");
+  await page.getByRole("button",{name:"Next",exact:true}).click();
+  await expect(page.getByText("audit-row-2")).toBeVisible();
+  await expect(page.getByLabel("Correct emotion")).toHaveValue("joy");
+  await page.getByRole("button",{name:"Previous"}).click();
+  await expect(page.getByLabel("Correct emotion")).toHaveValue("fear");
+});
+
+test("Harvester offers the US limits and displays the actual count",async ({page})=>{
+  await page.addInitScript(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin"}));
+  await page.goto("/");
+  await page.route("**/api/connectors/harvest?*",r=>r.fulfill({body:"text\none",contentType:"text/csv",headers:{"X-Review-Count":"1"}}));
+  await page.getByPlaceholder("Application ID or store URL").first().fill("https://play.google.com/store/apps/details?id=test.app");
+  await page.getByRole("button",{name:"Scrape Data"}).click();
+  for(const n of [50,100,250,500])await expect(page.getByRole("button",{name:n+" Reviews",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"250 Reviews"}).click();
+  await page.getByRole("button",{name:"Start Extraction"}).click();
+  await expect(page.getByText(/Downloaded 1 of up to 250 reviews/)).toBeVisible();
+});
+
+test("History applies filters before paging; CSV uses all matching pages",async ({page})=>{
+  await page.addInitScript(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin",activeProjectId:"1"}));
+  await page.route("**/api/user-history?*",r=>{
+    const q = new URL(r.request().url()).searchParams;
+    const n = Number(q.get("page"));
+    const name=[q.get("scope"),q.get("emotion"),q.get("source"),n].join("/");
+    return r.fulfill({json:{page:n,page_size:50,total_pages:10,total:499,items:[
+      {id:String(n),text:name,emotion:"fear",timestamp:"2026-11-01",model_version:"v7"}
+    ]}});
+  });
+  await page.goto("/history");
+  await page.getByRole("button",{name:"Next",exact:true}).click();
+  await expect(page.getByText("Showing 51–100 of 499 reviews")).toBeVisible();
+  await page.getByLabel("Filter logs and CSV").selectOption("fear");
+  await page.getByLabel("Source",{exact:true}).selectOption("csv_upload");
+  await expect(page.getByText("history/fear/csv_upload/1")).toBeVisible();
+  const req = page.waitForRequest("**/api/export/excel/1?*");
+  await page.getByRole("button",{name:"Download Logs CSV"}).click();
+  const params=new URL((await req).url()).searchParams;
+  expect([params.get("scope"),params.get("emotion"),params.get("source"),params.get("limit"),params.has("page")])
+    .toEqual(["history","fear","csv_upload","0",false]);
+});
+
+test("expired session discards the workspace",async ({page})=>{
+  await page.goto("/login");
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+  await page.evaluate(()=>Object.assign(localStorage,{token:"fixture",role:"admin",username:"admin",activeProjectId:"1"}));
+  await page.route("**/api/projects/1",r=>r.fulfill({status:401,json:{detail:"Expired"}}));
+  await page.goto("/history");
+  await expect(page).toHaveURL(/login/);
+  expect(await page.evaluate(()=>[localStorage.getItem("token"),localStorage.getItem("activeProjectId")])).toEqual([null,null]);
 });

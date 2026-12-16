@@ -24,9 +24,9 @@ export function GlobalRoutingPanel({
   | "globalModel"
 >) {
   return (
-    <div className="bg-white p-10 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-50 mb-10">
-      <div className="flex justify-between items-center mb-8">
-        <div className="flex items-center gap-4">
+    <div className="bg-white p-5 sm:p-10 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-50 mb-10">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="bg-slate-900 p-3 rounded-2xl text-brand shadow-lg shadow-brand/10">
             <Settings className="w-6 h-6" />
           </div>
@@ -56,7 +56,7 @@ export function GlobalRoutingPanel({
       </div>
 
       {/* Mode toggle: Manual (pin one tier) vs Auto (Basic → VIP) */}
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex flex-wrap items-center gap-3 mb-6">
         <button
           onClick={() => setApplyMode("manual")}
           className={clsx(

@@ -29,6 +29,7 @@ def test_google_play_sync_is_mocked_and_deduplicated(
     client, auth, resources, monkeypatch
 ):
     from workers import crawl
+    monkeypatch.setattr(http, "get", Mock(return_value=Mock(json=lambda: {"tier":"basic","model_version":"v1"})))
     monkeypatch.setattr(connectors.stores, "validate", lambda platform,key:key)
     response = client.post(
         "/connectors",

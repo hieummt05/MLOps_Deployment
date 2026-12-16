@@ -126,7 +126,7 @@ export default function Navbar() {
                       <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{user.role}</p>
                     </div>
                     <button 
-                      onClick={logout}
+                      aria-label="Log out" onClick={logout}
                       className="p-2.5 bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-xl transition-all border border-slate-100"
                     >
                       <LogOut className="w-5 h-5" />

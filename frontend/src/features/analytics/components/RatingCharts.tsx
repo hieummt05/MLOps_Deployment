@@ -18,8 +18,8 @@ export function RatingCharts({
 }: Pick<HubController, "monthlyData" | "ratingDist">) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 print:grid-cols-2 print:gap-4">
-      <div className="bg-white p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 relative overflow-hidden group print:shadow-none print:border-slate-100">
-        <div className="flex justify-between items-center mb-8">
+      <div className="bg-white p-5 sm:p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 relative overflow-hidden group print:shadow-none print:border-slate-100">
+        <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
           <h2 className="text-xl font-black text-slate-800 tracking-tight">
             Rating Trend
           </h2>
@@ -74,7 +74,7 @@ export function RatingCharts({
           </ChartViewport>
         </div>
       </div>
-      <div className="bg-white p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 print:shadow-none print:border-slate-100">
+      <div className="bg-white p-5 sm:p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 print:shadow-none print:border-slate-100">
         <h2 className="text-xl font-black text-slate-800 tracking-tight mb-2">
           Rating Distribution
         </h2>

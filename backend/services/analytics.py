@@ -1,5 +1,6 @@
 """Analytics workflows; HTTP handling is in api.routes."""
 
+from services.log_scope import log_query, LOG_ORDER
 from services.prediction_fields import EMOTIONS, emotion_of
 
 from repositories import predictions as prediction_repository
@@ -8,7 +9,6 @@ from datetime import datetime
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from db.models import User
-from services.access import verify_project_access
 from repositories import analytics as repository
 
 
@@ -18,24 +18,8 @@ def get_audit_logs(db: Session = None, current_user: User = None):
     return repository.recent_audit_logs(db)
 
 
-def monitor_scope(project):
-    query={"project_id":{"$in":[project.id,str(project.id)]}}
-    if project.monitor_strategy or project.source_epoch!="initial":
-        query["source_epoch"]=project.source_epoch
-        query["source"]={"crawler":"crawler","webhook":"webhook_async"}.get(project.monitor_strategy,"unconfigured")
-    return query
-
-
 def get_stats(project_id: int = None, db: Session = None, current_user: User = None):
-    query = {}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
-    elif current_user.role not in ["admin", "ai_engineer", "analyst"]:
-        query["project_id"] = {
-            "$in": [
-                p.id for p in repository.list_project_ids_by_owner(current_user, db)
-            ]
-        }
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
 
     cursor = prediction_repository.find(query)
     counts = {"positive": 0, "negative": 0, "neutral": 0, "total": 0}
@@ -52,15 +36,7 @@ def get_stats(project_id: int = None, db: Session = None, current_user: User = N
 def get_monthly_analytics(
     project_id: int = None, db: Session = None, current_user: User = None
 ):
-    query = {}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
-    elif current_user.role not in ["admin", "ai_engineer", "analyst"]:
-        query["project_id"] = {
-            "$in": [
-                p.id for p in repository.list_project_ids_by_owner(current_user, db)
-            ]
-        }
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
 
     cursor = prediction_repository.find(query)
     results = {}
@@ -97,7 +73,10 @@ def get_monthly_analytics(
             if sent in ("positive", "negative", "neutral"):
                 results[k][sent] += 1
             if rating is not None:
-                results[k]["ratings"].append(float(rating))
+                try:
+                    results[k]["ratings"].append(float(rating))
+                except (TypeError, ValueError):
+                    pass
             results[k]["count"] += 1
         except:
             continue
@@ -122,9 +101,8 @@ def get_monthly_analytics(
 def get_top_issues(
     project_id: int = None, db: Session = None, current_user: User = None
 ):
-    query = {"sentiment": "negative"}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
+    query.update({"sentiment": "negative"})
 
     cursor = prediction_repository.find(query).sort("timestamp", -1).limit(1000)
     words = {}
@@ -164,9 +142,8 @@ def get_top_issues(
 def get_top_positive_issues(
     project_id: int = None, db: Session = None, current_user: User = None
 ):
-    query = {"sentiment": "positive"}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
+    query.update({"sentiment": "positive"})
 
     cursor = prediction_repository.find(query).sort("timestamp", -1).limit(1000)
     words = {}
@@ -212,9 +189,7 @@ def get_top_positive_issues(
 def get_version_negative_sentiment(
     project_id: int = None, db: Session = None, current_user: User = None
 ):
-    query = {}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
 
     cursor = prediction_repository.find(query)
     versions = {}
@@ -243,9 +218,7 @@ def get_version_negative_sentiment(
 def get_version_sentiment(
     project_id: int = None, db: Session = None, current_user: User = None
 ):
-    query = {}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
 
     cursor = prediction_repository.find(query)
     versions = {}
@@ -277,9 +250,7 @@ def get_version_sentiment(
 
 
 def get_heatmap(project_id: int = None, db: Session = None, current_user: User = None):
-    query = {}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
 
     cursor = prediction_repository.find(query)
     heatmap = {}  # (day, hour) -> count
@@ -310,9 +281,7 @@ def get_heatmap(project_id: int = None, db: Session = None, current_user: User =
 def get_rating_distribution(
     project_id: int = None, db: Session = None, current_user: User = None
 ):
-    query = {}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
 
     cursor = prediction_repository.find(query)
     dist = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
@@ -326,17 +295,9 @@ def get_rating_distribution(
 def get_daily_analytics(
     project_id: int = None, db: Session = None, current_user: User = None
 ):
-    query = {}
-    if project_id:
-        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
-    elif current_user.role not in ["admin", "ai_engineer", "analyst"]:
-        query["project_id"] = {
-            "$in": [
-                p.id for p in repository.list_project_ids_by_owner(current_user, db)
-            ]
-        }
+    query = log_query(project_id, db, current_user, "monitoring" if project_id else "history")
 
-    cursor = prediction_repository.find(query).sort("timestamp", -1).limit(5000)
+    cursor = prediction_repository.find(query).sort("timestamp", -1)
     results = {}
     for d in cursor:
         ts = d.get("timestamp")
@@ -367,32 +328,20 @@ def get_daily_analytics(
     )
 
 
-def get_history(project_id: int = None, db: Session = None, current_user: User = None):
-    query = {}
-    pid_val = 0 if project_id is None or project_id == 0 else project_id
-    print(f"[DEBUG] get_history for pid={pid_val}, user={current_user.username}")
-
-    if pid_val != 0:
-        verify_project_access(pid_val, current_user, db)
-        query["project_id"] = {"$in": [pid_val, str(pid_val)]}
+def get_history(project_id=None, db=None, current_user=None, page=None, page_size=None,
+                emotion=None, source=None, sentiment=None, scope="history"):
+    query = log_query(project_id, db, current_user, scope, emotion, source, sentiment)
+    paged = page is not None or page_size is not None
+    page = 1 if page is None else page
+    page_size = 50 if page_size is None else page_size
+    if page < 1 or page_size not in (25, 50, 100):
+        raise HTTPException(422, "Invalid page or page_size")
+    cursor = prediction_repository.find(query).sort(LOG_ORDER)
+    if paged:
+        total = prediction_repository.count_documents(query)
+        cursor = cursor.skip((page - 1) * page_size).limit(page_size)
     else:
-        # Global HUB View: Focus on manual/ad-hoc analysis
-        ad_hoc_sources = ["instant_analysis", "Bulk Analysis", "csv_upload"]
-        if current_user.role not in ["admin", "ai_engineer", "analyst"]:
-            # Regular users see their OWN projects + all Global ad-hoc (id 0/None)
-            my_pids = [
-                r[0] for r in repository.list_project_ids_by_owner(current_user, db)
-            ]
-            query["$or"] = [
-                {"project_id": {"$in": my_pids + [str(pid) for pid in my_pids]}},
-                {"project_id": {"$in": [0, "0", None]}},
-                {"source": {"$in": ad_hoc_sources}},
-            ]
-        else:
-            # Admins see ad-hoc sources first at HUB
-            query["source"] = {"$in": ad_hoc_sources + ["webhook_async", "crawler"]}
-
-    cursor = prediction_repository.find(query).sort("timestamp", -1).limit(200)
+        cursor = cursor.limit(200)
     history = []
     for d in cursor:
         ts = d.get("timestamp")
@@ -407,10 +356,12 @@ def get_history(project_id: int = None, db: Session = None, current_user: User =
                 "routed_tier": d.get("routed_tier"),
                 "sentiment": d.get("sentiment", "neutral"),
                 "sentiment_corrected": d.get("sentiment_corrected"),
-                "confidence": d.get("confidence", 1.0),
+                "confidence": d.get("confidence"),
                 "timestamp": ts_str,
-                "model_version": d.get("model_version", "Production"),
+                "model_version": d.get("model_version"),
             }
         )
-    print(f"[DEBUG] Found {len(history)} records for this HUB query")
+    if paged:
+        return dict(items=history, page=page, page_size=page_size, total=total,
+                    total_pages=(total + page_size - 1) // page_size)
     return history

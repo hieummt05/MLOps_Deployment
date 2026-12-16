@@ -11,7 +11,6 @@ function context() {
   return {
     review: "I love the app",
     activeProject: null,
-    selectedVersion: "Production",
     setPredicting: vi.fn(),
     setPrediction: vi.fn(),
     fetchData: vi.fn(async () => {}),
@@ -37,7 +36,6 @@ it("preserves the single-comment query contract, result and refresh sequence", a
   expect(vi.mocked(api.predictReview).mock.calls[0][1]?.params).toEqual({
     review_text: "I love the app",
     project_id: 0,
-    model_version: "Production",
   });
   expect(ctx.setPrediction).toHaveBeenLastCalledWith(data);
   expect(ctx.fetchData).toHaveBeenCalledOnce();
@@ -65,6 +63,7 @@ it("clears loading after a service error without reporting fabricated success", 
       preventDefault: vi.fn(),
     } as unknown as React.FormEvent);
   });
+  expect(result.current.predictionError).toBe("offline");
   expect(ctx.setPrediction).toHaveBeenCalledWith(null);
   expect(ctx.fetchData).not.toHaveBeenCalled();
   expect(ctx.setPredicting).toHaveBeenLastCalledWith(false);

@@ -14,8 +14,8 @@ export function WorkspaceGrid({
 >) {
   return (
     <div>
-      <div className="flex justify-between items-center mb-10">
-        <h2 className="text-4xl font-black text-slate-900 tracking-tight flex items-center gap-4">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-10">
+        <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-4">
           <LayoutGrid className="text-brand w-10 h-10" /> Workspaces
         </h2>
         <button
@@ -26,7 +26,7 @@ export function WorkspaceGrid({
         </button>
       </div>
       {/* Ultra-Compact Workspace Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {projects.map((p) => (
           <div
             key={p.id}

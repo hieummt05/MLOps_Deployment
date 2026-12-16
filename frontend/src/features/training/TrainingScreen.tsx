@@ -64,9 +64,9 @@ export default function TrainingScreen() {
     );
   return (
     <div className="max-w-6xl mx-auto animate-in fade-in duration-500 pb-20">
-      <div className="flex justify-between items-end mb-10">
+      <div className="flex flex-wrap gap-3 justify-between items-end mb-10">
         <div>
-          <h1 className="text-4xl font-black text-gray-900 flex items-center gap-3">
+          <h1 className="text-2xl sm:text-4xl font-black text-gray-900 flex items-center gap-3">
             <RefreshCw className="text-brand w-10 h-10" />
             Training <span className="text-brand">Management</span>
           </h1>
@@ -116,13 +116,13 @@ export default function TrainingScreen() {
       {status && (
         <div
           className={clsx(
-            "mb-10 p-6 rounded-2xl flex items-center justify-between border",
+            "mb-10 p-6 rounded-2xl flex flex-wrap gap-3 items-center justify-between border",
             status.type === "success"
               ? "bg-emerald-50 text-emerald-700 border-emerald-100"
               : "bg-red-50 text-red-700 border-red-100",
           )}
         >
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             {status.type === "success" ? (
               <CheckCircle2 className="w-6 h-6" />
             ) : (
@@ -147,7 +147,7 @@ export default function TrainingScreen() {
               Train Model
             </h2>
           </div>
-          <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+          <div className="bg-white p-5 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
             <div className="mb-8">
               <label className="block text-xs font-bold text-slate-500 uppercase mb-3">
                 Fixed training batch
@@ -235,8 +235,8 @@ export default function TrainingScreen() {
             </h2>
           </div>
           <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-            <div className="max-h-[600px] overflow-y-auto">
-              <table className="w-full text-left">
+            <div className="max-h-[600px] overflow-auto">
+              <table className="min-w-[640px] w-full text-left">
                 <thead className="sticky top-0 bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-widest z-10">
                   <tr>
                     <th className="px-8 py-4">Pipeline Run</th>
@@ -300,7 +300,7 @@ export default function TrainingScreen() {
       {viewingLogs && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
           <div className="bg-white w-full max-w-4xl rounded-[2.5rem] flex flex-col max-h-[80vh] overflow-hidden shadow-2xl">
-            <div className="p-8 border-b border-slate-100 flex justify-between items-center">
+            <div className="p-8 border-b border-slate-100 flex flex-wrap gap-3 justify-between items-center">
               <div className="flex items-center gap-3">
                 <Terminal className="text-brand w-6 h-6" />
                 <h2 className="text-xl font-bold text-slate-800">
@@ -314,7 +314,7 @@ export default function TrainingScreen() {
                 <X className="w-6 h-6 text-slate-400" />
               </button>
             </div>
-            <div className="flex-1 p-8 bg-slate-900 overflow-auto font-mono text-xs text-slate-300 leading-relaxed">
+            <div className="flex-1 p-5 sm:p-8 bg-slate-900 overflow-auto font-mono text-xs text-slate-300 leading-relaxed">
               {fetchingLogs ? (
                 <div className="flex items-center gap-3">
                   <Loader2 className="w-4 h-4 animate-spin" /> Fetching latest

@@ -1,5 +1,12 @@
 # SentimentAI trên GCP · Kịch bản quay hai video độc lập
 
+**Bản sửa 12 lỗi — chỉ diễn tập đọc khi nghiệm thu.** Các bước đổi global, push, trigger training, promote và rollback bên dưới là kịch bản quay có điều kiện, không phải lệnh chạy trong lượt QA này. Dùng clip đã ghi nếu chưa được phép thay đổi. Không quay API key, mã mời, JWT, nội dung review thật.
+
+- **Video 1, lời thoại B02–B03:** “Instant chỉ phục vụ bản Production. Phiên bản trên thẻ kết quả do model thực sự trả về. Auto Apply có thể dừng tại Basic hoặc chuyển VIP; model score không phải xác suất dự đoán đúng.”
+- **Video 1, B06–B09:** “Bulk chọn một tier cho mỗi dòng. Kết quả lưu trong History tại nơi hiển thị ở Save to, không cộng vào Monitoring. HTML bao quát toàn nguồn hiện tại, CSV chỉ gồm dữ liệu theo bộ lọc.”
+- **Video 2, M03–M04, thao tác:** Mở Model Hub, ghi đúng tên model và version. So với GET /api/models/compare ở cùng cặp tên + version, không quay headers. Quay lại History và chỉ phiên bản thực dùng trong dự đoán.
+- **Video 2, lời thoại:** “Hai model đều có thể có phiên bản số một. Hệ thống tra theo tên và số phiên bản để không lấy nhầm metrics. Macro-F1 là trung bình F1 của từng lớp, không phải Weighted-F1. Dấu gạch ngang là chưa đo, không phải bằng không. Prediction log không tự động là dữ liệu có nhãn chuẩn.”
+
 [Checklist 20 mục, bằng chứng và hướng dẫn tự test](NGHIEM_THU_50K.md)
 
 | Video | Thời lượng sau dựng | Người quay | Người đọc |
@@ -37,7 +44,7 @@
 #### B02 · 00:25–01:00 · Instant Analysis · Manual
 
 1. Trong **Global AI Gateway**, bấm **Manual → Basic → Apply Globally**. Chờ thông báo thành công. Thao tác này đổi cấu hình dùng chung của cụm demo.
-2. Ở **Instant Analysis**, chọn **Current Production**. Giữ nguyên `Too many ads.` → **Extract**. Đợi kết quả trước khi chuyển chế độ.
+2. Ở **Instant Analysis**, chỉ vào nhãn **Production** (chỉ đọc, không còn danh sách chọn version). Giữ nguyên `Too many ads.` → **Extract**. Đợi kết quả trước khi chuyển chế độ.
 3. Chỉ vào **Predicted emotion**, **Serving details → Model tier: basic** và phiên bản. Không cần tìm đường đi hai tầng ở chế độ Manual.
 
 #### B03 · 01:00–01:45 · Auto Apply · Dừng ở Basic
@@ -55,7 +62,7 @@
 
 #### B05 · 02:35–03:10 · Bulk Analysis · Cố định một model cho cả file
 
-1. Mở **Analysis → Bulk Analysis → Choose CSV File**. Chọn `bulk_demo_50.csv` trong Downloads. Xác nhận đúng tên trước khi chạy.
+1. Mở **Analysis → Bulk Analysis → Choose CSV File**. Chọn `bulk_demo_50.csv` trong Downloads. Xác nhận đúng tên trước khi chạy và chỉ dòng **Save to: Global View · History only**. Nếu đang ở workspace, hãy quay lại Global View trước cảnh này.
 2. Chọn **Manual → Basic** trong **Serving Mode** của trang này → **Analyze Dataset**. Không bấm Apply Globally.
 3. Chờ **50 of 50 rows processed**. Quay **Basic tier (fixed)** và bộ đếm Basic 50, Pro 0, VIP 0. Giữ hình 3 giây trước khi chạy lượt tiếp theo. Có thể cắt đoạn chờ, không bấm gửi lần nữa.
 
@@ -122,9 +129,11 @@
 
 **Lời B08:** “Ở đây em cố ý gửi cùng một câu tới ba model song song để quan sát kết quả. Khác với Bulk, mỗi câu được chạy ba lần. Inference là thời gian model xử lý; HTTP total còn tính thời gian giao tiếp. Một model offline không làm mất hai thẻ còn lại.”
 
-**Thao tác B09:** Tạo workspace thử → Public App, mở hướng dẫn, chọn App Store và nhập 324684580. Vào Automation Hub, Sync, chỉ trạng thái và số đã lưu. Sau khi có dữ liệu mở Monitoring, mở Data Source & Processing. Chuyển strategy sang Custom API, xác nhận trạng thái trống. Quay lại History, che nội dung thật. Gửi một câu tổng hợp bằng công cụ test Webhook. Chờ xử lý rồi mở lại Monitoring.
+**Thao tác B09:** Tạo workspace thử → Public App, mở hướng dẫn, chọn App Store và nhập 324684580. Vào Automation Hub, Sync, chỉ lần lượt Collected, Processed, Inserted, Updated, Skipped và Failed. Chạy lại một lần để chỉ ra review giữ nguyên. Không hứa toàn bộ 50 dòng đều được thêm mới. Sau khi có dữ liệu mở Monitoring → Data Source & Processing. Chọn một cảm xúc để tải CSV, sau đó Download Report và mở HTML offline. Chỉ vào tám nhãn và tổng toàn nguồn; CSV mới chịu bộ lọc. Chuyển strategy sang Custom API, xác nhận trạng thái trống. Quay lại History, che nội dung thật. Gửi một câu tổng hợp bằng công cụ test Webhook. Chờ xử lý rồi mở lại Monitoring.
 
 **Lời B09:** “Review công khai lấy theo thị trường Mỹ, có giới hạn nguồn. Biểu đồ nhóm theo ngày đăng chứ không theo lúc đồng bộ. Khi đổi nguồn, hệ thống chuyển sang phiên mới và ngừng ghi vào phiên cũ. Lịch sử cũ vẫn tra được, nhưng không còn tính vào biểu đồ hiện tại.”
+
+**Lời thoại bổ sung B09:** “Mỗi nguồn có một mã phiên. Khi thay nguồn, biểu đồ chỉ dùng phiên mới. Dữ liệu cũ vẫn tra được tại History của workspace. Số review mới được ghi là Inserted, còn Updated là các bản ghi đã có được cập nhật. Mẫu không đổi và còn dùng đúng cấu hình model được bỏ qua.”
 
 ## Video 2
 
@@ -217,7 +226,7 @@ Ghi nhanh các giá trị sau ra giấy hoặc ghi chú riêng. Thay phần tron
 
 #### M04 · 02:10–03:00 · History và Evidently: dữ liệu nào được dùng để train?
 
-1. Mở **History → Intelligence Logs**. Chỉ vào tiêu đề các cột. Chỉ quay một dòng nếu đã xác nhận đó là dữ liệu giả lập. Nếu có dữ liệu thật, che toàn bộ phần nội dung hoặc bỏ cảnh bảng.
+1. Mở **History → Intelligence Logs**. Chỉ vào cột Version ở History; lọc Instant rồi Bulk và chỉ tổng số dòng. Chuyển trang, chọn Download All với dữ liệu thử để minh họa xuất toàn bộ kết quả đã lọc. Không bấm gửi lô HITL ở lượt kiểm tra chỉ đọc. Chỉ quay một dòng nếu đã xác nhận đó là dữ liệu giả lập. Nếu có dữ liệu thật, che toàn bộ phần nội dung hoặc bỏ cảnh bảng.
 2. **Model Hub → Evidently**. Nếu có báo cáo `Basic 50K V1 | 407 validation vs 100 synthetic predictions`, chỉ hai nhóm phân phối và kết quả thực tế. Nếu không có, bỏ đoạn lời thoại Evidently, không tạo số liệu minh họa.
 3. Mở **Training**, dừng ở tên bộ mẫu đã được duyệt. Chưa bấm Trigger.
 

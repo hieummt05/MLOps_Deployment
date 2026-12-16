@@ -153,3 +153,13 @@ html {
     max-width: 100% !important;
   }
 }
+
+/* Let grid tracks shrink; keep wide tables and code scrollable in their own panels. */
+main :is(.grid,.flex) > :not(svg) { min-width: 0; }
+main :is(input,select,textarea,button,pre) { max-width: 100%; }
+main :is(h1,h2,h3,p,dd,td,pre) { overflow-wrap: anywhere; }
+main table { overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  main button { white-space: normal; overflow-wrap: anywhere; }
+  main .text-5xl { font-size: 2rem; line-height: 1.15; }
+}

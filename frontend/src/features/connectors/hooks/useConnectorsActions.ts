@@ -1,4 +1,5 @@
 "use client";
+import {useState} from "react";
 import * as connectorsApi from "@/features/connectors/api";
 import type { HubActionContext } from "@/features/hub/types";
 export function useConnectorsActions({
@@ -15,9 +16,11 @@ export function useConnectorsActions({
   | "harvestLimit"
   | "setShowHarvestModal"
 >) {
+  const [harvestNotice,setNotice]=useState("");
   const handleHarvest = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!harvestId.trim()) return;
+    setNotice("");
     setHarvesting(true);
     try {
       const token = localStorage.getItem("token");
@@ -35,11 +38,12 @@ export function useConnectorsActions({
       link.href = url;
       link.setAttribute(
         "download",
-        `${harvestPlatform}_${harvestId}_harvest.csv`,
+        `${harvestPlatform}_harvest.csv`,
       );
       document.body.appendChild(link);
       link.click();
       link.remove();
+      setNotice(harvestPlatform+" · US · Downloaded "+res.headers["x-review-count"]+" of up to "+harvestLimit+" reviews.");
       setShowHarvestModal(false);
     } catch (err) {
       alert("Harvest failed");
@@ -47,5 +51,5 @@ export function useConnectorsActions({
       setHarvesting(false);
     }
   };
-  return { handleHarvest };
+  return { handleHarvest, harvestNotice };
 }

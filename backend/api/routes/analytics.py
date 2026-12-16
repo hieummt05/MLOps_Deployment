@@ -126,7 +126,13 @@ def get_daily_analytics(
 def get_history(
     project_id: int = None,
     db: Session = Depends(get_db),
+    page: int = None,
+    page_size: int = None,
+    emotion: str = None,
+    source: str = None,
+    sentiment: str = None,
+    scope: str = 'history',
     current_user: User = Depends(get_current_user),
 ):
     """HTTP adapter; workflow lives in services.analytics."""
-    return service.get_history(project_id=project_id, db=db, current_user=current_user)
+    return service.get_history(project_id=project_id, db=db, page=page, page_size=page_size, emotion=emotion, source=source, sentiment=sentiment, scope=scope, current_user=current_user)

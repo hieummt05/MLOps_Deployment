@@ -6,11 +6,25 @@ from repositories import datasets as dataset_repository
 from repositories import predictions as prediction_repository
 
 from datetime import datetime
-from sqlalchemy import text
+from fastapi import HTTPException
+from bson import ObjectId
 from sqlalchemy.orm import Session
 from db.models import HitlComment, User
+from services.log_scope import monitor_scope
 from services.access import verify_project_access, log_audit
 from repositories import feedback as repository
+
+
+def _target(project, key, source_epoch):
+    project_id = project.id if project else None
+    if not project_id or not ObjectId.is_valid(key):
+        raise HTTPException(404, "Review not found")
+    scope = {"project_id": {"$in": [project_id, str(project_id)]}}
+    if source_epoch is not None:
+        if project.source_epoch != source_epoch:
+            raise HTTPException(409, "Source changed; reload Monitoring before submitting")
+        scope = monitor_scope(project)
+    return {"_id": ObjectId(key), **scope}
 
 
 def correction(
@@ -20,17 +34,20 @@ def correction(
     db: Session = None,
     db_hitl: Session = None,
     current_user: User = None,
+    source_epoch=None,
 ):
-    verify_project_access(project_id, current_user, db)
-    from bson import ObjectId
+    project = verify_project_access(project_id, current_user, db)
 
     # 1. Update MongoDB
     res = prediction_repository.find_one_and_update(
-        {"_id": ObjectId(prediction_id)},
+        _target(project, prediction_id, source_epoch),
         {"$set": ({"emotion_corrected": corrected_sentiment, "sentiment_corrected": legacy_polarity(corrected_sentiment)}
                    if corrected_sentiment in EMOTIONS else {"sentiment_corrected": corrected_sentiment})},
         return_document=True,
     )
+
+    if not res:
+        raise HTTPException(404, "Review not found")
 
     # 2. Update MySQL HITL table if record exists (match by text and project)
     if res:
@@ -58,8 +75,9 @@ def correction(
 
 
 def get_hitl_audit(
-    project_id: int = None, db: Session = None, current_user: User = None
+    project_id: int = None, access_db=None, db: Session = None, current_user: User = None
 ):
+    verify_project_access(project_id or 0, current_user, access_db)
     query = repository.query_hitl_comment(db)
     if project_id:
         query = query.filter(HitlComment.project_id == project_id)
@@ -72,9 +90,11 @@ def add_hitl_audit(
     sentiment: str,
     notes: str = "",
     timestamp: str = None,
+    access_db=None,
     db: Session = None,
     current_user: User = None,
 ):
+    verify_project_access(project_id, current_user, access_db)
     comment_ts = datetime.utcnow()
     if timestamp:
         try:
@@ -101,17 +121,19 @@ def submit_audit_batch(
     prediction_ids: list[str],
     db: Session = None,
     current_user: User = None,
+    source_epoch=None,
 ):
-    verify_project_access(project_id, current_user, db)
-    from bson import ObjectId
+    project = verify_project_access(project_id, current_user, db)
 
-    count = 0
-    for p_id in prediction_ids:
-        # 1. Find the record in logs
-        record = prediction_repository.find_one({"_id": ObjectId(p_id)})
+
+    records = []
+    for key in dict.fromkeys(prediction_ids):
+        record = prediction_repository.find_one(_target(project, key, source_epoch))
         if not record:
-            continue
-
+            raise HTTPException(404, "Review not found")
+        records.append(record)
+    count = 0
+    for record in records:
         # 2. Prepare for training_datasets (Use corrected sentiment if exists)
         final_sentiment = record.get("sentiment_corrected") or record.get(
             "sentiment", "neutral"
@@ -132,14 +154,14 @@ def submit_audit_batch(
 
         # 3. Insert into global training collection (Upsert by text and dataset name)
         dataset_repository.update_one(
-            {"text": entry["text"], "dataset_name": dataset_name},
+            {"project_id": project_id, "text": entry["text"], "dataset_name": dataset_name},
             {"$set": entry},
             upsert=True,
         )
 
         # 4. Mark original as audited
         prediction_repository.update_one(
-            {"_id": ObjectId(p_id)}, {"$set": {"is_audited": True}}
+            _target(project, record["_id"], source_epoch), {"$set": {"is_audited": True}}
         )
         count += 1
 

@@ -6,8 +6,6 @@ it("renders the actual prediction while unavailable model metrics stay unavailab
   render(
     <PredictionResultPanel
       prediction={{ emotion: "joy", confidence: 0.95 }}
-      selectedVersion="7"
-      selectedModelMetrics={{ acc: "Chưa có dữ liệu", lat: "Chưa có dữ liệu" }}
     />,
   );
   expect(screen.getByText(/joy/i)).toBeVisible();
@@ -26,8 +24,6 @@ it("shows one emotion and tier without legacy sentiment", () => {
         model_version: "1",
         model_info: { inference_time_ms: 12.25 },
       }}
-      selectedVersion="7"
-      selectedModelMetrics={{ acc: "94.2%", lat: "42ms" }}
     />,
   );
   expect(screen.getByText("no emotion")).toBeVisible();
@@ -51,8 +47,6 @@ it("shows Basic as the serving tier when VIP was tried but failed", () => {
           final_tier: "basic",
         },
       }}
-      selectedVersion="1"
-      selectedModelMetrics={{ acc: "N/A", lat: "N/A" }}
     />,
   );
 

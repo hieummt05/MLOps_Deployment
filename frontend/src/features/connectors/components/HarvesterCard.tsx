@@ -21,7 +21,7 @@ export function HarvesterCard({
   | "harvesting"
 >) {
   return (
-    <div className="lg:col-span-1 bg-slate-900 p-10 rounded-3xl shadow-2xl relative overflow-hidden group">
+    <div className="lg:col-span-1 bg-slate-900 p-5 sm:p-10 rounded-3xl shadow-2xl relative overflow-hidden group">
       <div className="relative z-10">
         <div className="flex items-center gap-3 mb-8">
           <div className="bg-emerald-500/20 p-2.5 rounded-xl text-emerald-400">
@@ -54,6 +54,7 @@ export function HarvesterCard({
             className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none"
           />
           <StoreHelp platform={harvestPlatform}/>
+          <p className="text-xs text-slate-300">US · Up to 500 public reviews per download, subject to availability.</p>
           <button
             type="submit"
             disabled={harvesting || !harvestId.trim()}

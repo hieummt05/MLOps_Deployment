@@ -2,6 +2,34 @@
 
 Kịch bản có lời thoại và đường dẫn từng công cụ: [DEMO_50K.md](DEMO_50K.md). Bản này dùng để test, tra code và ghi chú báo cáo. Không chia sẻ invite, cookie, token, kubeconfig hay CSV người dùng. Không chạy thử trên workspace đang có người dùng khác.
 
+## Đợt 12 lỗi sau mốc 965b0e50 — nghiệm thu độc lập
+
+**Chưa push hoặc kiểm tra bản sửa này trên GCP.** Thông tin GCP phía dưới là bằng chứng của bản trước. Chỉ dùng tài khoản và workspace QA riêng, không thay đổi cấu hình global hoặc Production. Xem [báo cáo và lệnh test local](BUGFIX_REPORT_50K.md).
+
+| ID · Trước | Thao tác sau sửa và tiêu chí đạt | Kiểm chứng local | GCP |
+|---|---|---|---|
+|01 · Chọn version không có tác dụng|Ở Instant không còn dropdown. Đối chiếu version trong Network, Serving details và History. Truyền Candidate phải nhận 422.|pytest + Playwright|Chờ|
+|02 · CSV lỗi 500|Thử file rỗng, sai cột, thiếu review tại dòng 152: 422, không có prediction. File hợp lệ 151 review: xử lý 150, bỏ 1. Chọn lại file vừa sửa.|pytest + Playwright|Chờ|
+|03 · Logout còn lưu key|Mở hai tab tài khoản A, vào workspace. Storage chỉ lưu ID cho lựa chọn workspace. Logout, kiểm tra cả hai tab, đăng nhập B; thử lại khi token hết hạn.|Playwright|Chờ|
+|04 · Lệch phạm vi|Tạo A và B, cùng app. Đổi nguồn A. So tổng trên Monitoring với CSV không lọc và HTML. History A vẫn xem được nguồn cũ, không thấy B; tài khoản không sở hữu nhận 403.|pytest + Playwright|Chờ|
+|05 · HTML chỉ có ba sentiment|Chọn lọc trên Monitoring, mở report khi ngắt mạng: đủ tám nhãn kể cả số 0, review mơ hồ tách riêng, không chạy HTML trong comment. Phiên trống có hướng dẫn.|pytest kiểm nội dung + tải bằng Playwright|Chờ|
+|06 · Nhầm workspace|Mở A rồi vào /admin/connectors?id=B với ID số thực. Đối chiếu tên và project_id. Thử ID bị từ chối; không có nút thao tác trên A. Đổi trang khi đang Sync.|Playwright URL/403; pytest đổi nguồn|Chờ|
+|07 · Bulk thiếu ID|Chạy bulk_demo_50.csv ở Global và workspace QA; kiểm Network, History và tổng Monitoring trước/sau. Lấy bản sao CSV dùng thử, không đưa dữ liệu thật vào Git.|pytest + Playwright dùng fixture|Chờ|
+|08 · Compare thiếu Accuracy|So GET /api/models và /api/models/compare?v1=1&v2=1&m1_name=Emotion-50K-basic&m2_name=Emotion-50K-pro (thay số theo registry). So số thô, phân biệt 0 và null. Version không tồn tại: 404.|pytest|Chờ|
+|09 · Lịch sử bị cắt 200|Đổi 25/50/100 dòng, chuyển trang, lọc emotion và source, Download All. Đổi nhãn HITL trên một trang, chuyển trang rồi quay về. Chỉ submit trên dữ liệu QA; đổi nguồn phải hủy lựa chọn cũ.|pytest 499 ID + Playwright|Chờ|
+|10 · Sai giới hạn|Dán link Google Play rồi thử Apple ID; chỉ có 50/100/250/500. Mở CSV, đối chiếu số hàng không tính header với thông báo.|pytest + Playwright|Chờ|
+|11 · Sync báo sai saved|Sync lặp trên cùng app. Khi kết thúc bình thường: processed = inserted + updated + skipped + errors, saved = inserted + updated. Không suy số mới từ job cũ.|pytest kiểm cả số lần gọi model|Chờ|
+|12 · Tràn ngang|Mở Hub, Monitoring, Automation, Training, Model Hub, Bulk, Compare, History tại 360×800, 390×844, 768×1024, 1366×768, 1440×900, 1920×1080. Đo scrollWidth rồi kiểm tra bằng mắt nút, bảng, nhãn dài; thử tạo workspace, tải CSV/HTML.|Playwright đo chiều rộng và thao tác; cần kiểm tra trực quan dữ liệu thực|Chờ|
+
+### Trình tự tái kiểm trên cloud (chưa chạy)
+
+1. Chờ chủ cụm xác nhận GCP đã bật. Kiểm tra context, hai node, runner, Harbor, Argo CD và baseline digest, revision, cấu hình global, version model. Sao lưu riêng, tránh ghi key và dữ liệu thật vào log.
+2. Soát diff và file mới, chỉ push bộ sửa tương thích lên main khi được phép. Theo dõi Actions → Harbor → deploy → Argo CD Synced/Healthy → rollout đúng digest. Không bật Prune, Force, Self Heal. Nếu lỗi, hoàn nguyên digest ứng dụng qua GitOps.
+3. Dùng API thật và trình duyệt không mock. Chạy bảng trên, đăng ký và thu hồi tài khoản thử, đổi tên workspace, simulator Webhook, ba tier Compare, Gateway, liên kết công cụ quản trị. Không xoay mã mời dùng chung để kiểm tra thu hồi. Training và Model Hub chỉ đọc.
+4. Dọn đúng workspace/tài khoản QA, so lại baseline. Ghi revision, digest, thời gian, số dòng và ảnh đã che thông tin; không dùng HTTP 200 thay cho kiểm tra dữ liệu.
+
+---
+
 ## Kết nối và kiểm tra trước khi quay
 
 WSL tại thư mục gốc. Terminal A: `cd terraform/gcp` rồi `bash scripts/cluster.sh connect`. Terminal B: dán export KUBECONFIG do A in, không dùng tên tệp tạm cũ. Xác nhận trước mọi lệnh ghi:

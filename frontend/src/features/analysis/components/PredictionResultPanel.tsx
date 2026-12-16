@@ -4,16 +4,12 @@ import { emotionName } from "@/types/domain";
 import { Sparkles } from "lucide-react";
 export function PredictionResultPanel({
   prediction,
-  selectedModelMetrics,
-  selectedVersion,
 }: {
   prediction: PredictionResult;
-  selectedModelMetrics: { acc: string; lat: string };
-  selectedVersion: string;
 }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in slide-in-from-top duration-500">
-      <div className="md:col-span-2 p-6 bg-white/5 rounded-4xl border border-white/10 flex items-center gap-8">
+      <div className="md:col-span-2 p-6 bg-white/5 rounded-4xl border border-white/10 flex flex-wrap items-center gap-4 break-words">
         <div className="p-4 rounded-2xl bg-emerald-500/15 text-emerald-400">
           <Sparkles className="w-7 h-7" />
         </div>
@@ -59,7 +55,7 @@ export function PredictionResultPanel({
           Serving details
         </p>
         <div className="space-y-2">
-          <div className="flex justify-between text-xs">
+          <div className="flex flex-wrap gap-1 justify-between text-xs">
             <span className="text-slate-400">Model tier:</span>{" "}
             <span className="text-white font-bold">
               {prediction.routing?.final_tier ?? prediction.tier ?? "—"}
@@ -70,11 +66,13 @@ export function PredictionResultPanel({
             <span className="text-white font-bold">
               {typeof prediction.model_info?.inference_time_ms === "number"
                 ? `${prediction.model_info.inference_time_ms.toFixed(1)} ms`
-                : selectedModelMetrics.lat}
+                : "Chưa có dữ liệu"}
             </span>
           </div>
+          <p className="text-xs text-slate-300">Model score: {Number.isFinite(prediction.confidence) ? (prediction.confidence*100).toFixed(2)+"%" : "—"}</p>
+          <p className="text-xs text-slate-300">Status: {prediction.status ?? "—"}</p>
           <div className="flex justify-between text-xs">
-            <span className="text-brand">{prediction.model_version ?? selectedVersion}</span>
+            <span className="text-brand break-all">Version: </span><span className="text-brand break-all">{prediction.model_version ?? prediction.model_info?.version ?? "—"}</span>
           </div>
         </div>
       </div>

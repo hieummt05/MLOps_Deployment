@@ -36,31 +36,48 @@ def lifecycle(action, **data):
         raise HTTPException(502, "Lifecycle service unavailable") from exc
 
 
-def get_mlflow_metrics_internal(model_name, version):
+def metric(value):
+    return value if type(value) in (float, int) and math.isfinite(value) else None
+
+
+def normalized_metrics(raw):
+    def first(*keys):
+        return next((metric(raw[k]) for k in keys if metric(raw.get(k)) is not None), None)
+
+    macro = first("macro_f1_8", "macro_f1", "f1_macro")
+    return {"accuracy": first("accuracy", "val_accuracy", "acc"),
+            "macro_f1": macro, "f1": macro if macro is not None else first("f1_score", "f1"),
+            "precision": first("precision", "precision_score"),
+            "latency": first("latency", "latency_ms", "inference_time")}
+
+
+def get_mlflow_metrics_internal(model_name, version, *, strict=False):
     try:
         v_res = registry_client.model_version(model_name, version)
         run_id = v_res.get("model_version", {}).get("run_id")
+        if strict and not run_id:
+            if v_res.get("error_code") == "RESOURCE_DOES_NOT_EXIST":
+                raise HTTPException(404, "Model version not found")
+            raise HTTPException(502, "Invalid registry response")
         if not run_id:
             return {"accuracy": None, "f1": None, "precision": None, "latency": None}
         r_res = registry_client.run(run_id)
+        if strict and "run" not in r_res:
+            raise HTTPException(502, "Run unavailable")
         metrics = r_res.get("run", {}).get("data", {}).get("metrics", [])
         m = {
-            met["key"].lower(): (
-                round(met["value"], 3)
-                if isinstance(met.get("value"), (int, float))
-                and not isinstance(met["value"], bool)
-                and math.isfinite(met["value"])
-                else None
-            )
+            met["key"].lower(): metric(met.get("value"))
             for met in metrics
         }
-        return {
-            "accuracy": m.get("accuracy", m.get("val_accuracy", m.get("acc"))),
-            "f1": m.get("f1_score", m.get("f1", m.get("weighted f1"))),
-            "precision": m.get("precision", m.get("precision_score")),
-            "latency": m.get("latency", m.get("inference_time")),
-        }
-    except:
+        result = normalized_metrics(m)
+        if not strict and result["macro_f1"] is None:
+            result.pop("macro_f1")
+        return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        if strict:
+            raise HTTPException(502, "Registry unavailable") from exc
         return {"accuracy": None, "f1": None, "precision": None, "latency": None}
 
 
@@ -68,8 +85,19 @@ def get_models(current_user: User = None):
     if current_user.role not in ["admin", "ai_engineer", "analyst"]:
         raise HTTPException(status_code=403)
     if os.getenv("LIFECYCLE_URL"):
-        return [{**m, "metrics": {**m["metrics"], "f1": m["metrics"]["macro_f1"]}}
-                for m in lifecycle("models")]
+        models = lifecycle("models")
+        if not isinstance(models, list):
+            raise HTTPException(502, "Invalid lifecycle registry")
+        normalized = []
+        for row in models:
+            if not isinstance(row, dict) or not row.get("name") or "version" not in row:
+                raise HTTPException(502, "Invalid lifecycle model")
+            raw = row.get("metrics") or {}
+            if not isinstance(raw, dict):
+                raise HTTPException(502, "Invalid lifecycle metrics")
+            metrics = normalized_metrics(raw)
+            normalized.append({**row, "metrics": {**raw, **metrics}})
+        return normalized
     tier_names = [
         "Sentiment_Basic_Model",
         "Sentiment_Pro_Model",
@@ -108,8 +136,19 @@ def compare_models(
 ):
     if current_user.role not in ["admin", "ai_engineer", "analyst"]:
         raise HTTPException(status_code=403)
-    met1 = get_mlflow_metrics_internal(m1_name, v1)
-    met2 = get_mlflow_metrics_internal(m2_name, v2)
+    records = get_models(current_user) if os.getenv("LIFECYCLE_URL") else None
+
+    def lookup(name, version):
+        if records is None:
+            return get_mlflow_metrics_internal(name, version, strict=True)
+        for record in records:
+            if (record["name"], str(record["version"])) == (name, str(version)):
+                metrics = record["metrics"]
+                return {k: metric(metrics.get(k)) for k in
+                        ("accuracy", "f1", "macro_f1", "precision", "latency")}
+        raise HTTPException(404, "Model version not found")
+
+    met1, met2 = lookup(m1_name, v1), lookup(m2_name, v2)
     return {
         "model1": {
             **met1,

@@ -11,24 +11,27 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import { useLogPage } from "../hooks/useLogPage";
+import { Pagination } from "./Pagination";
 export function WorkspaceAuditPanel({
   pendingCorrections,
   submitChanges,
   submittingChanges,
-  fullHistory,
+  source, activeProject,
   handleCorrection,
 }: Pick<
   HubController,
   | "pendingCorrections"
   | "submitChanges"
   | "submittingChanges"
-  | "fullHistory"
+  | "activeProject" | "source"
   | "handleCorrection"
 >) {
+  const {rows: fullHistory, pagination} = useLogPage(activeProject?.id, "monitoring", "all", "all", source);
   return (
-    <div className="bg-white p-10 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-50">
-      <div className="flex items-center justify-between mb-10">
-        <div className="flex items-center gap-4">
+    <div className="bg-white p-5 sm:p-10 rounded-3xl shadow-xl shadow-slate-100/50 border border-slate-50">
+      <div className="flex flex-wrap gap-4 items-center justify-between mb-10">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="bg-slate-900 p-3 rounded-2xl text-brand shadow-lg shadow-brand/10">
             <Users className="w-6 h-6" />
           </div>
@@ -52,8 +55,9 @@ export function WorkspaceAuditPanel({
         )}
       </div>
 
+      <Pagination {...pagination} />
       <div className="max-h-[500px] overflow-y-auto pr-2 custom-scrollbar border border-slate-50 rounded-4xl">
-        <table className="w-full text-left">
+        <table className="min-w-[640px] w-full min-w-[700px] text-left">
           <thead>
             <tr className="border-b border-slate-50 sticky top-0 bg-white z-10">
               <th className="pb-6 pt-6 text-xs font-black text-slate-400 uppercase tracking-widest pl-6">
@@ -115,7 +119,7 @@ export function WorkspaceAuditPanel({
                   </div>
                 </td>
                 <td className="py-8 text-xs font-bold text-slate-500">
-                  {item.confidence
+                  {typeof item.confidence === "number"
                     ? `${(item.confidence * 100).toFixed(1)}%`
                     : "N/A"}
                 </td>

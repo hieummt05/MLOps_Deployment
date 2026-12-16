@@ -20,8 +20,8 @@ export function TrendSummary({
 }: Pick<HubController, "monthlyData" | "sentimentData">) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 print:grid-cols-2 print:gap-4">
-      <div className="lg:col-span-2 bg-white p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 relative overflow-hidden group print:shadow-none print:border-slate-100">
-        <div className="flex justify-between items-center mb-8">
+      <div className="lg:col-span-2 bg-white p-5 sm:p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 relative overflow-hidden group print:shadow-none print:border-slate-100">
+        <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
           <h2 className="text-xl font-black text-slate-800 tracking-tight">
             Intelligence Trends
           </h2>
@@ -65,7 +65,7 @@ export function TrendSummary({
           </ChartViewport>
         </div>
       </div>
-      <div className="bg-white p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 flex flex-col items-center justify-center print:shadow-none print:border-slate-100">
+      <div className="bg-white p-5 sm:p-8 rounded-5xl shadow-xl shadow-slate-200/40 border border-slate-50 flex flex-col items-center justify-center print:shadow-none print:border-slate-100">
         <h2 className="text-xl font-black text-slate-800 tracking-tight mb-10 w-full text-left">
           Emotion Split
         </h2>
@@ -98,7 +98,7 @@ export function TrendSummary({
             <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
               Single-label
             </p>
-            <p className="text-4xl font-black text-slate-900 tracking-tighter tabular-nums print:text-2xl">
+            <p className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tighter tabular-nums print:text-2xl">
               {sentimentData
                 .reduce((acc, curr) => acc + curr.value, 0)
                 .toLocaleString()}

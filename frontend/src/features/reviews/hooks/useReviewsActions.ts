@@ -1,4 +1,5 @@
 "use client";
+import {useEffect, useRef} from "react";
 import type { HubActionContext } from "@/features/hub/types";
 import * as reviewsApi from "@/features/reviews/api";
 export function useReviewsActions({
@@ -20,7 +21,12 @@ export function useReviewsActions({
   | "setSubmittingChanges"
   | "setAuditBatchName"
   | "fetchData"
->) {
+>, epoch?: string) {
+  const submitting = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setSubmittingChanges(false);
+    return () => submitting.current?.abort();
+  }, [activeProject?.id, epoch, setSubmittingChanges]);
   const handleCorrection = (id: string, corrected: string) => {
     setPendingCorrections((prev) => ({ ...prev, [id]: corrected }));
   };
@@ -31,22 +37,26 @@ export function useReviewsActions({
 
   const submitAuditBatch = async () => {
     const ids = Object.keys(pendingCorrections);
-    if (ids.length === 0 || !activeProject || !auditBatchName) return;
+    if (ids.length === 0 || !activeProject || !epoch || !auditBatchName) return;
 
+    const controller = new AbortController();
+    submitting.current = controller;
+    const { signal } = controller;
     setSubmittingChanges(true);
     try {
       const token = localStorage.getItem("token");
       for (const id of ids) {
         await reviewsApi.correctEmotion({
-          params: {prediction_id: id, project_id: activeProject.id, corrected_sentiment: pendingCorrections[id]},
+          signal, params: {source_epoch: epoch, prediction_id: id, project_id: activeProject.id, corrected_sentiment: pendingCorrections[id]},
           headers: { Authorization: `Bearer ${token}` },
         });
       }
       await reviewsApi.postApiCorrectionSubmitAudit(ids, {
-        params: { dataset_name: auditBatchName, project_id: activeProject.id },
+        signal, params: { source_epoch: epoch, dataset_name: auditBatchName, project_id: activeProject.id },
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (signal.aborted) return;
       setPendingCorrections({});
       setAuditBatchName("");
       setShowAuditModal(false);
@@ -55,9 +65,9 @@ export function useReviewsActions({
         `Successfully consolidated ${ids.length} records into dataset: ${auditBatchName}`,
       );
     } catch (err) {
-      alert("Failed to submit audit batch.");
+      if (!signal.aborted) alert("Failed to submit audit batch.");
     } finally {
-      setSubmittingChanges(false);
+      if (!signal.aborted) setSubmittingChanges(false);
     }
   };
   return { handleCorrection, submitChanges, submitAuditBatch };

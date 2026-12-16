@@ -2,8 +2,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import * as reportsApi from "@/features/reports/api";
-import * as reviewsApi from "@/features/reviews/api";
-import type { Review } from "@/types/domain";
+import { useLogPage } from "./useLogPage";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -14,33 +13,17 @@ export function useHistory() {
 
   const router = useRouter();
 
-  const [history, setHistory] = useState<Review[]>([]);
-
-  const [loading, setLoading] = useState(true);
-
   const [exportLimit, setExportLimit] = useState<number>(0);
 
   const [exportSentiment, setExportSentiment] = useState<string>("all");
 
+  const [source, setSource] = useState("all");
+  const logs = useLogPage(user ? activeProject?.id ?? 0 : undefined,
+    "history", exportSentiment, source);
+
   useEffect(() => {
     if (!authLoading && !user) router.push("/login");
-
-    const fetchHistory = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const res = await reviewsApi.getUserHistory({
-          params: { project_id: activeProject?.id || null },
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setHistory(res.data);
-      } catch (err) {
-        console.error("History failed", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (user) fetchHistory();
-  }, [user, authLoading, activeProject, router]);
+  }, [user, authLoading, router]);
 
   const handleDownloadLogs = async () => {
     try {
@@ -50,7 +33,7 @@ export function useHistory() {
         : `/api/export/global/excel`;
 
       const res = await reportsApi.downloadCsv(url, {
-        params: { sentiment: exportSentiment, limit: exportLimit },
+        params: { ...logs.filters, limit: exportLimit },
         headers: { Authorization: `Bearer ${token}` },
         responseType: "blob",
       });
@@ -74,10 +57,7 @@ export function useHistory() {
     authLoading,
     activeProject,
     router,
-    history,
-    setHistory,
-    loading,
-    setLoading,
+    ...logs, source, setSource,
     exportLimit,
     setExportLimit,
     exportSentiment,

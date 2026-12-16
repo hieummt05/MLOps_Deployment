@@ -490,6 +490,12 @@
         "annotation": "Session",
         "default": "Depends(get_db)"
       },
+      {"name":"page","annotation":"int","default":"None"},
+      {"name":"page_size","annotation":"int","default":"None"},
+      {"name":"emotion","annotation":"str","default":"None"},
+      {"name":"source","annotation":"str","default":"None"},
+      {"name":"sentiment","annotation":"str","default":"None"},
+      {"name":"scope","annotation":"str","default":"'history'"},
       {
         "name": "current_user",
         "annotation": "User",
@@ -512,6 +518,12 @@
         "annotation": "Session",
         "default": "Depends(get_db)"
       },
+      {"name":"page","annotation":"int","default":"None"},
+      {"name":"page_size","annotation":"int","default":"None"},
+      {"name":"emotion","annotation":"str","default":"None"},
+      {"name":"source","annotation":"str","default":"None"},
+      {"name":"sentiment","annotation":"str","default":"None"},
+      {"name":"scope","annotation":"str","default":"'history'"},
       {
         "name": "current_user",
         "annotation": "User",
@@ -581,6 +593,7 @@
         "annotation": "int",
         "default": null
       },
+      {"name": "source_epoch", "annotation": "str", "default": "None"},
       {
         "name": "db",
         "annotation": "Session",
@@ -613,6 +626,7 @@
         "annotation": "Session",
         "default": "Depends(get_db_hitl)"
       },
+      {"name":"access_db","annotation":"Session","default":"Depends(get_db)"},
       {
         "name": "current_user",
         "annotation": "User",
@@ -655,6 +669,7 @@
         "annotation": "Session",
         "default": "Depends(get_db_hitl)"
       },
+      {"name":"access_db","annotation":"Session","default":"Depends(get_db)"},
       {
         "name": "current_user",
         "annotation": "User",
@@ -885,6 +900,7 @@
         "annotation": "list[str]",
         "default": null
       },
+      {"name": "source_epoch", "annotation": "str", "default": "None"},
       {
         "name": "db",
         "annotation": "Session",
@@ -1081,6 +1097,9 @@
         "annotation": "Session",
         "default": "Depends(get_db)"
       },
+      {"name":"scope","annotation":"str","default":"'history'"},
+      {"name":"source","annotation":"str","default":"None"},
+      {"name":"emotion","annotation":"str","default":"None"},
       {
         "name": "current_user",
         "annotation": "User",
@@ -1103,6 +1122,8 @@
         "annotation": "int",
         "default": "0"
       },
+      {"name":"source","annotation":"str","default":"None"},
+      {"name":"emotion","annotation":"str","default":"None"},
       {
         "name": "current_user",
         "annotation": "User",

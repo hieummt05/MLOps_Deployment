@@ -32,10 +32,10 @@ export type ModelTier = (typeof MODEL_TIERS)[number]["id"];
 export type BulkMode = "manual" | "router";
 export interface Project {
   id: number;
-  uuid: string;
+  uuid?: string;
   name: string;
   description: string;
-  api_key: string;
+  api_key?: string;
   monitor_strategy?: string | null;
   created_at?: string;
   apply_mode?: string;
@@ -83,9 +83,9 @@ export interface Review {
   emotion?: Emotion | null;
   emotion_corrected?: Emotion | null;
   sentiment_corrected?: Sentiment | null;
-  confidence: number;
+  confidence: number | null;
   timestamp: string;
-  model_version: string;
+  model_version: string | null;
 }
 export interface AuditLog {
   id: number;
@@ -112,6 +112,7 @@ export interface Ticket {
   created_at: string;
 }
 export interface ModelMetrics {
+  macro_f1?: number | null;
   accuracy: number | null;
   f1: number | null;
   precision: number | null;
@@ -181,6 +182,7 @@ export interface CsvAnalysisResult {
   results: CsvRow[];
   total: number;
   processed: number;
+  skipped?: number;
   tier_distribution: Record<string, number>;
   escalations_total: number;
   escalation_rate: number;

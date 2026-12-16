@@ -19,9 +19,19 @@ import {
 
 import { useConnectors } from "./hooks/useConnectors";
 
+import { useProject } from "@/context/ProjectContext";
+import { useSearchParams } from "next/navigation";
+
 export default function ConnectorsScreen() {
+  const id = useSearchParams().get("id");
+  const {activeProject} = useProject();
+  return <ConnectorView key={id ?? activeProject?.id ?? "none"}/>;
+}
+
+function ConnectorView() {
   const {
     user,
+    loadError,
     authLoading,
     activeProject,
     setActiveProject,
@@ -70,6 +80,7 @@ export default function ConnectorsScreen() {
       </div>
     );
   }
+  if (loadError) return <p role="alert">{loadError}</p>;
   if (currentMode === "NONE") {
     return (
       <div className="max-w-4xl mx-auto py-20 px-4 animate-in fade-in duration-700">
@@ -85,7 +96,7 @@ export default function ConnectorsScreen() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <button
             onClick={() => setStrategy("crawler")}
-            className="group p-10 bg-white border-2 border-slate-100 rounded-[3.5rem] text-left hover:border-brand transition-all hover:shadow-2xl"
+            className="group p-5 sm:p-10 bg-white border-2 border-slate-100 rounded-[3.5rem] text-left hover:border-brand transition-all hover:shadow-2xl"
           >
             <Smartphone className="w-12 h-12 text-emerald-500 mb-6" />
             <h3 className="text-2xl font-semibold text-slate-900 mb-2">
@@ -97,7 +108,7 @@ export default function ConnectorsScreen() {
           </button>
           <button
             onClick={() => setStrategy("webhook")}
-            className="group p-10 bg-white border-2 border-slate-100 rounded-[3.5rem] text-left hover:border-brand transition-all hover:shadow-2xl"
+            className="group p-5 sm:p-10 bg-white border-2 border-slate-100 rounded-[3.5rem] text-left hover:border-brand transition-all hover:shadow-2xl"
           >
             <Code className="w-12 h-12 text-blue-500 mb-6" />
             <h3 className="text-2xl font-semibold text-slate-900 mb-2">
@@ -113,9 +124,9 @@ export default function ConnectorsScreen() {
   }
   return (
     <div className="max-w-6xl mx-auto animate-in fade-in duration-500 pb-20 px-4">
-      <div className="mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+      <div className="mb-10 flex flex-col md:flex-row flex-wrap justify-between items-start md:items-end gap-6">
         <div>
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex flex-wrap items-center gap-3 mb-2">
             <span
               className={clsx(
                 "px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest",
@@ -133,13 +144,13 @@ export default function ConnectorsScreen() {
               Change Mode
             </button>
           </div>
-          <h1 className="text-4xl font-black text-gray-900 flex items-center gap-3">
+          <h1 className="text-2xl sm:text-4xl font-black text-gray-900 flex items-center gap-3">
             Automation Hub
           </h1>
           {fullProject && <RenameProject project={fullProject} onRename={name=>setFullProject({...fullProject,name})}/>}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <button
             onClick={() => router.push("/")}
             className="bg-slate-900 text-white px-6 py-3 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-slate-800 transition-all flex items-center gap-2 shadow-xl shadow-slate-200"
@@ -181,13 +192,13 @@ export default function ConnectorsScreen() {
       {status && (
         <div
           className={clsx(
-            "mb-10 p-6 rounded-2xl flex items-center justify-between border animate-in slide-in-from-top",
+            "mb-10 p-6 rounded-2xl flex flex-wrap gap-3 items-center justify-between border animate-in slide-in-from-top",
             status.type === "success"
               ? "bg-emerald-50 text-emerald-700 border-emerald-100"
               : "bg-red-50 text-red-700 border-red-100",
           )}
         >
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             {status.type === "success" ? (
               <CheckCircle2 className="w-6 h-6" />
             ) : (
@@ -207,7 +218,7 @@ export default function ConnectorsScreen() {
       {activeTab === "crawlers" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
           <div className="lg:col-span-1">
-            <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+            <div className="bg-white p-5 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
               <h2 className="text-xl font-bold text-gray-800 mb-6">
                 Register App
               </h2>
@@ -250,13 +261,13 @@ export default function ConnectorsScreen() {
             </div>
           </div>
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-8 h-full">
+            <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-5 sm:p-8 h-full">
               <h3 className="text-xl font-bold mb-6">Tracked Application</h3>
               {sources.length > 0 ? (
                 sources.map((s) => (
                   <div
                     key={s.id}
-                    className="p-6 bg-slate-50 rounded-2xl border border-slate-100 flex justify-between items-center mb-4"
+                    className="p-6 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap gap-3 justify-between items-center mb-4"
                   >
                     <div>
                       <p className="font-bold text-slate-900">{s.app_id}</p>
@@ -296,9 +307,9 @@ export default function ConnectorsScreen() {
 
       {activeTab === "webhooks" && (
         <div className="space-y-8">
-          <div className="bg-slate-900 p-12 rounded-[3rem] text-white relative overflow-hidden shadow-2xl">
+          <div className="bg-slate-900 p-5 sm:p-12 rounded-[3rem] text-white relative overflow-hidden shadow-2xl">
             <div className="relative z-10">
-              <h2 className="text-4xl font-black mb-4">API Credentials</h2>
+              <h2 className="text-2xl sm:text-4xl font-black mb-4">API Credentials</h2>
               <p className="text-slate-400 text-lg mb-10">
                 Unique UUID and Secret Key for{" "}
                 <strong className="text-white">
@@ -306,7 +317,7 @@ export default function ConnectorsScreen() {
                 </strong>
                 .
               </p>
-              <div className="bg-white/5 border border-white/10 rounded-[2rem] p-8 space-y-6">
+              <div className="bg-white/5 border border-white/10 rounded-[2rem] p-5 sm:p-8 space-y-6">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
                     Webhook Endpoint
@@ -361,13 +372,13 @@ export default function ConnectorsScreen() {
             </div>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-sm">
+            <div className="bg-white p-5 sm:p-10 rounded-[3rem] border border-slate-100 shadow-sm">
               <h3 className="text-xl font-bold mb-6">Payload Specification</h3>
               <pre className="bg-slate-50 p-6 rounded-2xl text-xs font-mono text-slate-600 overflow-x-auto whitespace-pre-wrap">
                 {webhookExample}
               </pre>
             </div>
-            <div className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-sm">
+            <div className="bg-white p-5 sm:p-10 rounded-[3rem] border border-slate-100 shadow-sm">
               <h3 className="text-xl font-bold mb-6">Webhook Simulator</h3>
               <div className="space-y-4">
                 <input

@@ -21,7 +21,7 @@ import { useCsvAnalysis } from "./hooks/useCsvAnalysis";
 
 export default function AnalyzeScreen() {
   const {
-    user,
+    user, error, activeProject,
     authLoading,
     router,
     file,
@@ -41,7 +41,7 @@ export default function AnalyzeScreen() {
 
   return (
     <div className="max-w-6xl mx-auto py-10 px-4 animate-in fade-in duration-500">
-      <div className="mb-12 flex justify-between items-end">
+      <div className="mb-12 flex flex-wrap gap-3 justify-between items-end">
         <div>
           <h1 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">
             Bulk Analysis
@@ -49,6 +49,8 @@ export default function AnalyzeScreen() {
           <p className="text-slate-500 font-medium">
             Analyze up to 150 reviews per CSV. Choose how each row is served.
           </p>
+          <p className="text-sm mt-2">Save to: {activeProject?.name ?? "Global View"} · History only</p>
+          {!!results?.skipped && <p role="status">Skipped {results.skipped} rows after the first 150.</p>}
         </div>
         {results && (
           <button
@@ -69,8 +71,8 @@ export default function AnalyzeScreen() {
             <form onSubmit={handleUpload} className="space-y-6">
               <div className="border-2 border-dashed border-slate-100 rounded-[2rem] p-8 text-center hover:border-brand/30 transition-all group">
                 <input
-                  type="file"
-                  accept=".csv"
+                  key={activeProject?.id ?? 0} type="file"
+                  disabled={analyzing} accept=".csv"
                   onChange={handleFileChange}
                   className="hidden"
                   id="csv-upload"
@@ -84,6 +86,7 @@ export default function AnalyzeScreen() {
                   </p>
                 </label>
               </div>
+              {error && <p role="alert" className="whitespace-pre-line break-words text-sm text-red-700 mt-3">{error}</p>}
 
               <div>
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">
@@ -138,7 +141,7 @@ export default function AnalyzeScreen() {
                 )}
                 Analyze Dataset
               </button>
-            </form>
+          </form>
           </div>
         </div>
 

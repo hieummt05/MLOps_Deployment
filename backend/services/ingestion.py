@@ -7,7 +7,7 @@ from repositories import predictions as prediction_repository
 from datetime import datetime
 import io
 import json
-import pandas as pd
+import csv
 from fastapi import HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from db.models import User
@@ -19,6 +19,63 @@ from services.routing import (
     TierUnavailable, active_tier, auto_route_predict, call_emotion_tier,
 )
 from db.runtime import redis_client
+
+
+REVIEW_COLUMNS = ("text", "review", "comment", "content", "review_text", "raw_text")
+
+
+def _csv_lines(decoded):
+    """csv.reader(strict=True) alone allows stray quotes inside unquoted fields."""
+    in_quotes = False
+    for number, line in enumerate(io.StringIO(decoded, newline=""), 1):
+        i = 0
+        while i < len(line):
+            quote = line.find('"', i)
+            if quote < 0:
+                break
+            if in_quotes and line.startswith('""', quote):
+                i = quote + 2
+                continue
+            if not in_quotes and quote and line[quote - 1] != ",":
+                raise HTTPException(422, f"Row {number}: Unexpected quote in unquoted field.")
+            in_quotes = not in_quotes
+            i = quote + 1
+        yield line
+
+
+def validate_csv(content):
+    """Validate the entire file before inference; retain only the first 150 records."""
+    rows, errors, total = [], [], 0
+    try:
+        decoded = content.decode("utf-8-sig")
+        reader = csv.reader(_csv_lines(decoded), strict=True)
+        names = [c.strip().lower() for c in next(reader, [])]
+        if not names or len(set(names)) != len(names) or "" in names:
+            raise HTTPException(422, "Expected a non-empty CSV with unique column names.")
+        column = next((c for c in REVIEW_COLUMNS if c in names), None)
+        if not column:
+            raise HTTPException(422, "Expected a review column: " + ", ".join(REVIEW_COLUMNS))
+        line = reader.line_num + 1
+        for fields in reader:
+            total += 1
+            if len(fields) != len(names):
+                errors.append(f"Row {line}: Expected {len(names)} fields.")
+            elif not fields[names.index(column)].strip():
+                errors.append(f"Row {line}: Review is empty.")
+            elif len(fields[names.index(column)]) > 12000:
+                errors.append(f"Row {line}: Review exceeds 12000 characters.")
+            elif total <= 150:
+                rows.append(dict(zip(names, fields)))
+            line = reader.line_num + 1
+    except UnicodeDecodeError as exc:
+        raise HTTPException(422, "Save the CSV using UTF-8 encoding.") from exc
+    except csv.Error as exc:
+        raise HTTPException(422, f"Row {reader.line_num}: Invalid CSV format.") from exc
+    if not total:
+        raise HTTPException(422, "CSV has no reviews.")
+    if errors:
+        raise HTTPException(422, "CSV validation failed:\n" + "\n".join(errors) + "\nNo predictions were saved.")
+    return rows, column, total
 
 
 async def analyze_csv(
@@ -48,20 +105,15 @@ async def analyze_csv(
     pid_param = str(pid_to_save) if pid_to_save else "default"
 
     content = await file.read()
-    df = pd.read_csv(io.BytesIO(content))
+    rows, col, total = validate_csv(content)
     summary, results, log_entries = dict.fromkeys(EMOTIONS, 0), [], []
     tier_distribution = {
         t: 0 for t in TIER_LADDER
     }  # how many rows each tier finally served
     escalations_total = 0
 
-    col = next(
-        (c for c in ["text", "review", "comment", "content"] if c in df.columns),
-        df.columns[0],
-    )
-
-    for i, row in df.head(150).iterrows():
-        txt = str(row[col])
+    for i, row in enumerate(rows):
+        txt = row[col]
         try:
             if apply_mode == "router":
                 res = auto_route_predict(txt, pid_param)
@@ -134,7 +186,8 @@ async def analyze_csv(
     return {
         "summary": summary,
         "results": results,
-        "total": len(df),
+        "total": total,
+        "skipped": total - processed,
         "processed": processed,
         "status": "processed",
         "apply_mode": apply_mode,

@@ -2,7 +2,6 @@
 import {sourceInfo} from "@/features/connectors/api";
 import type {StoreInfo} from "@/features/connectors/api";
 import * as analyticsApi from "@/features/analytics/api";
-import * as modelManagementApi from "@/features/model-management/api";
 import * as reviewsApi from "@/features/reviews/api";
 import * as workspacesApi from "@/features/workspaces/api";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,13 +12,9 @@ export function useHubData({
   setStats,
   setMonthlyData,
   setProjects,
-  setFullHistory,
   setAuditLogs,
-  setModelOptions,
   setGlobalModel,
   setApplyMode,
-  setAlertRules,
-  setTickets,
   setSlackUrl,
   setSupportEmail,
   setTopIssues,
@@ -38,13 +33,9 @@ export function useHubData({
   | "setStats"
   | "setMonthlyData"
   | "setProjects"
-  | "setFullHistory"
   | "setAuditLogs"
-  | "setModelOptions"
   | "setGlobalModel"
   | "setApplyMode"
-  | "setAlertRules"
-  | "setTickets"
   | "setSlackUrl"
   | "setSupportEmail"
   | "setTopIssues"
@@ -72,19 +63,15 @@ export function useHubData({
         statsRes,
         analyticsRes,
         projectsRes,
-        historyRes,
         auditRes,
-        modelsRes,
         configRes,
       ] = await Promise.all([
         analyticsApi.getStats({ headers, params }),
         analyticsApi.getMonthlyAnalytics({ headers, params }),
         workspacesApi.listProjects({ headers }),
-        reviewsApi.getHistory({ headers, params }),
         user?.role === "admin"
           ? reviewsApi.getAuditLogs({ headers })
           : Promise.resolve({ data: [] }),
-        modelManagementApi.listModels({ headers }).catch(() => ({ data: [] })),
         user?.role === "admin"
           ? workspacesApi.getSystemConfig({ headers }).catch(() => ({
               data: { current_model_key: "basic", apply_mode: "manual" },
@@ -98,9 +85,7 @@ export function useHubData({
       setStats(statsRes.data);
       setMonthlyData(analyticsRes.data || []);
       setProjects(projectsRes.data || []);
-      setFullHistory(historyRes.data || []);
       setAuditLogs(auditRes.data || []);
-      setModelOptions(modelsRes.data || []);
       if (configRes.data?.current_model_key)
         setGlobalModel(configRes.data.current_model_key);
       if (
@@ -147,7 +132,7 @@ export function useHubData({
     } catch (err) {
       console.error("Fetch failed", err);
     } finally {
-      setLoading(false);
+      if (request === generation.current) setLoading(false);
     }
   }, [
     activeProject,
@@ -155,13 +140,9 @@ export function useHubData({
     setStats,
     setMonthlyData,
     setProjects,
-    setFullHistory,
     setAuditLogs,
-    setModelOptions,
     setGlobalModel,
     setApplyMode,
-    setAlertRules,
-    setTickets,
     setSlackUrl,
     setSupportEmail,
     setTopIssues,
@@ -179,11 +160,12 @@ export function useHubData({
       router.push("/login");
       return;
     }
+    const requests = generation;
     setLoadedProject(null);
+    setSource(null);
     setMonthlyData([]);
-    setFullHistory([]);
     fetchData();
-    return ()=>{generation.current++};
-  }, [user, authLoading, activeProject, fetchData, router]);
+    return ()=>{requests.current++};
+  }, [user, authLoading, activeProject, fetchData, router, setMonthlyData]);
   return { fetchData, source,loadedProject };
 }

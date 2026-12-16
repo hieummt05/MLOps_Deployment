@@ -106,6 +106,7 @@ def test_history_and_exports_preserve_sentiment_and_emotion(client, auth, resour
     ]:
         log.insert_one(dict(project_id=1, source="csv_upload", **fields))
 
+        log.insert_one(dict(project_id=0, source="csv_upload", **fields))
     history = client.get("/api/user-history", params={"project_id": 1}, headers=auth).json()
     by_text = {row["text"]: row for row in history}
     assert by_text["legacy"]["emotion"] is None

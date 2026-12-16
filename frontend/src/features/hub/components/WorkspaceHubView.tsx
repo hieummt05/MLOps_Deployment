@@ -52,7 +52,7 @@ export function WorkspaceHubView(
     | "pendingCorrections"
     | "submitChanges"
     | "submittingChanges"
-    | "fullHistory"
+
     | "handleCorrection"
     | "handleDeleteProject"
   >,
@@ -79,7 +79,7 @@ export function WorkspaceHubView(
       <KeywordBreakdown {...props} />
       <VersionActivityCharts {...props} />
 
-      <WorkspaceAuditPanel {...props} fullHistory={props.fullHistory.filter((r)=>r.source_epoch===props.source?.epoch)}/>
+      <WorkspaceAuditPanel key={props.activeProject?.id + ":" + props.source?.epoch} {...props} />
       </>}
       </>}
       <DeleteWorkspaceButton {...props} />

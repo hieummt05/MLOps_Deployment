@@ -124,6 +124,7 @@ def harvest_data(
             output,
             media_type="text/csv",
             headers={
+                "X-Review-Count": str(len(data)),
                 "Content-Disposition": f"attachment; filename={key}_harvest.csv"
             },
         )

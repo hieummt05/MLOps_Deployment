@@ -25,7 +25,7 @@ export function useReportsActions({
         : `/api/export/global/excel`;
 
       const response = await reportsApi.downloadCsv(url, {
-        params: { sentiment: exportSentiment, limit: exportLimit },
+        params: { scope: "monitoring", sentiment: exportSentiment, limit: exportLimit },
         headers: { Authorization: `Bearer ${token}` },
         responseType: "blob",
       });

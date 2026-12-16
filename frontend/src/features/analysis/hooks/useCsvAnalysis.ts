@@ -1,16 +1,25 @@
 "use client";
 
+import {useProject} from "@/context/ProjectContext";
 import { useAuth } from "@/context/AuthContext";
 import * as analysisApi from "@/features/analysis/api";
-import { apiErrorMessage, apiErrorStatus } from "@/lib/api/client";
+import { apiErrorMessage } from "@/lib/api/client";
 import type { CsvAnalysisResult } from "@/types/domain";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { BulkMode } from "@/types/domain";
 
 export function useCsvAnalysis() {
   const { user, loading: authLoading } = useAuth();
 
+  const {activeProject}=useProject();
+  const projectId=activeProject?.id ?? 0;
+  const [error,setError]=useState("");
+  const pending=useRef<AbortController|null>(null);
+  useEffect(()=>{
+    setResults(null); setError(""); setAnalyzing(false); setFile(null);
+    return ()=> pending.current?.abort();
+  },[projectId]);
   const router = useRouter();
 
   const [file, setFile] = useState<File | null>(null);
@@ -28,43 +37,39 @@ export function useCsvAnalysis() {
   }, [user, authLoading, router]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) setFile(e.target.files[0]);
+    setFile(e.target.files?.[0] ?? null);
+    setError("");
+    setResults(null);
+    e.target.value = ""; // allow reselecting the same file after editing it
   };
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return;
     setResults(null);
+    setError("");
+    const request=new AbortController();
+    pending.current=request;
     setAnalyzing(true);
     const formData = new FormData();
     formData.append("file", file);
     try {
       const token = localStorage.getItem("token");
-      const params: { apply_mode: BulkMode; model_key?: string } = {
+      const params: { project_id:number; apply_mode: BulkMode; model_key?: string } = {
+        project_id:projectId,
         apply_mode: applyMode,
       };
       if (applyMode === "manual") params.model_key = tier;
       // Let axios set the multipart Content-Type (with boundary) automatically.
       const res = await analysisApi.analyzeCsv(formData, {
-        params,
+        params, signal:request.signal,
         headers: { Authorization: `Bearer ${token}` },
       });
-      setResults(res.data);
+      if (!request.signal.aborted) setResults(res.data);
     } catch (err) {
-      if (apiErrorStatus(err) === 401) {
-        alert("Your session has expired. Please log in again.");
-        localStorage.removeItem("token");
-        router.push("/login");
-      } else {
-        alert(
-          apiErrorMessage(
-            err,
-            "Analysis failed. Please check the CSV and try again.",
-          ),
-        );
-      }
+      if (!request.signal.aborted) setError(apiErrorMessage(err,"Analysis failed. Please check the CSV and try again."));
     } finally {
-      setAnalyzing(false);
+      if (!request.signal.aborted) setAnalyzing(false);
     }
   };
 
@@ -103,7 +108,7 @@ export function useCsvAnalysis() {
     link.remove();
   };
   return {
-    user,
+    user, error, activeProject,
     authLoading,
     router,
     file,

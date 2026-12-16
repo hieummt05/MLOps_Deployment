@@ -27,6 +27,9 @@ def export_csv_report(
     sentiment: str = None,
     limit: int = 0,
     db: Session = Depends(get_db),
+    scope: str = 'history',
+    source: str = None,
+    emotion: str = None,
     current_user: User = Depends(get_current_user),
 ):
     """HTTP adapter; workflow lives in services.reports."""
@@ -35,7 +38,7 @@ def export_csv_report(
         sentiment=sentiment,
         limit=limit,
         db=db,
-        current_user=current_user,
+        scope=scope, source=source, emotion=emotion, current_user=current_user,
     )
 
 
@@ -43,9 +46,11 @@ def export_csv_report(
 def export_global_csv(
     sentiment: str = None,
     limit: int = 0,
+    source: str = None,
+    emotion: str = None,
     current_user: User = Depends(get_current_user),
 ):
     """HTTP adapter; workflow lives in services.reports."""
     return service.export_global_csv(
-        sentiment=sentiment, limit=limit, current_user=current_user
+        sentiment=sentiment, limit=limit, source=source, emotion=emotion, current_user=current_user
     )

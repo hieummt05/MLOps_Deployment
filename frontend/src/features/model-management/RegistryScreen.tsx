@@ -48,9 +48,9 @@ export default function RegistryScreen() {
     );
   return (
     <div className="max-w-[1400px] mx-auto animate-in fade-in duration-500 pb-20 px-4">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
+      <div className="flex flex-col md:flex-row flex-wrap justify-between items-start md:items-end mb-12 gap-6">
         <div>
-          <h1 className="text-4xl font-black text-gray-900 flex items-center gap-3">
+          <h1 className="text-2xl sm:text-4xl font-black text-gray-900 flex items-center gap-3">
             <Layers className="text-brand w-10 h-10" />
             Model <span className="text-brand">Registry</span>
           </h1>
@@ -86,17 +86,17 @@ export default function RegistryScreen() {
         </div>
       </div>
 
-      <div className="flex gap-2 mb-6">{["basic","pro","vip"].map(t=><button key={t} aria-pressed={t===tier} onClick={()=>setTier(t)} className={clsx("px-6 py-2 font-bold rounded-xl uppercase",t===tier?"bg-slate-900 text-white":"bg-white")}>{t}</button>)}</div>
+      <div className="flex flex-wrap gap-2 mb-6">{["basic","pro","vip"].map(t=><button key={t} aria-pressed={t===tier} onClick={()=>setTier(t)} className={clsx("px-6 py-2 font-bold rounded-xl uppercase",t===tier?"bg-slate-900 text-white":"bg-white")}>{t}</button>)}</div>
       {status && (
         <div
           className={clsx(
-            "mb-10 p-6 rounded-2xl flex items-center justify-between border animate-in slide-in-from-top",
+            "mb-10 p-6 rounded-2xl flex flex-wrap gap-3 items-center justify-between border animate-in slide-in-from-top",
             status.type === "success"
               ? "bg-emerald-50 text-emerald-700 border-emerald-100"
               : "bg-red-50 text-red-700 border-red-100",
           )}
         >
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             {status.type === "success" ? (
               <CheckCircle2 className="w-6 h-6" />
             ) : (
@@ -128,8 +128,8 @@ export default function RegistryScreen() {
             </p>
           )}
           <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden h-[650px] flex flex-col">
-            <div className="overflow-y-auto flex-1">
-              <table className="w-full text-left">
+            <div className="overflow-auto flex-1">
+              <table className="min-w-[640px] w-full text-left">
                 <thead className="sticky top-0 bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-widest z-10">
                   <tr>
                     <th className="px-3 py-4">Version</th>
@@ -145,7 +145,7 @@ export default function RegistryScreen() {
                       className="hover:bg-slate-50/30 transition-colors"
                     >
                       <td className="px-3 py-6">
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                           <div className="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-xs font-bold text-brand shadow-lg">
                             {model.name.toLowerCase().includes("basic") ? "LR" : tier==="pro" ? "FT" : "DBT"}
                           </div>
@@ -249,8 +249,8 @@ export default function RegistryScreen() {
             </h2>
           </div>
           <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden h-[650px] flex flex-col">
-            <div className="overflow-y-auto flex-1">
-              <table className="w-full text-left">
+            <div className="overflow-auto flex-1">
+              <table className="min-w-[640px] w-full text-left">
                 <thead className="sticky top-0 bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-widest z-10">
                   <tr>
                     <th className="px-3 py-4">Pipeline</th>

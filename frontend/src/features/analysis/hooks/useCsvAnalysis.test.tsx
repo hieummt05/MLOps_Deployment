@@ -12,6 +12,7 @@ vi.mock("@/context/AuthContext", () => ({
     loading: false,
   }),
 }));
+vi.mock("@/context/ProjectContext",()=>({useProject:()=>({activeProject:null})}));
 vi.mock("../api", () => ({ analyzeCsv: vi.fn() }));
 
 beforeEach(() => {
@@ -51,7 +52,7 @@ it("submits the existing CSV multipart/query contract and displays results", asy
   expect(result.current.results).toEqual(payload);
   const [body, config] = vi.mocked(api.analyzeCsv).mock.calls[0];
   expect(body).toBeInstanceOf(FormData);
-  expect(config?.params).toEqual({ apply_mode: "manual", model_key: "basic" });
+  expect(config?.params).toEqual({ project_id:0, apply_mode: "manual", model_key: "basic" });
   expect(result.current.analyzing).toBe(false);
 });
 
@@ -75,5 +76,5 @@ it("defaults to Auto Routing without sending a fixed tier", async () => {
   await act(async () => {
     await result.current.handleUpload({ preventDefault: vi.fn() } as unknown as React.FormEvent);
   });
-  expect(vi.mocked(api.analyzeCsv).mock.calls[0][1]?.params).toEqual({ apply_mode: "router" });
+  expect(vi.mocked(api.analyzeCsv).mock.calls[0][1]?.params).toEqual({ project_id:0, apply_mode: "router" });
 });
