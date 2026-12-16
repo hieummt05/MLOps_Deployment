@@ -511,3 +511,40 @@ test("expired session discards the workspace",async ({page})=>{
   await expect(page).toHaveURL(/login/);
   expect(await page.evaluate(()=>[localStorage.getItem("token"),localStorage.getItem("activeProjectId")])).toEqual([null,null]);
 });
+
+test("upload preview gates training, resets on tier change and sends only an ID", async ({page}) => {
+  await page.addInitScript(() => Object.assign(localStorage, {
+    token:"browser-test-token", role:"admin", username:"admin"
+  }));
+  const source = "upload_" + "a".repeat(32);
+  let calls = 0;
+  await page.route("**/api/datasets/preview?*", route => {
+    if (!calls++) return route.fulfill({status:422,json:{detail:"Row 2: invalid emotion"}});
+    return route.fulfill({json:{source, expires: Date.now()/1000+3600,
+      total:2, accepted:1, duplicates:1, excluded:0, counts:{joy:1}, file_sha:"b".repeat(64)}});
+  });
+  await page.route("**/api/train?*", route => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("dataset_source")).toBe(source);
+    expect(url.searchParams.get("tier")).toBe("pro");
+    expect(route.request().postData()).toBeFalsy();
+    return route.fulfill({json:{message:"demo_pro_qa"}});
+  });
+  await page.goto("/admin/training");
+  await page.locator("select").filter({hasText:"Select Workspace"}).selectOption("1");
+  await page.getByRole("button",{name:/Upload labeled CSV/}).click();
+  const trigger = page.getByRole("button",{name:/trigger training/i});
+  const upload = () => page.getByLabel("Upload training CSV").setInputFiles({
+    name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from("text,emotion\ntest,joy\nTEST,joy")});
+  await upload();
+  await expect(page.locator("section").getByRole("alert")).toContainText("Row 2: invalid emotion");
+  await expect(trigger).toBeDisabled();
+  await upload();
+  await expect(page.getByText(/1 of 2 accepted/)).toBeVisible();
+  await page.getByText("Pro",{exact:true}).click();
+  await expect(trigger).toBeDisabled();
+  await upload();
+  await trigger.click();
+  await expect(page.getByText(/Airflow queued: demo_pro_qa/)).toBeVisible();
+  await expect(trigger).toBeDisabled();
+});

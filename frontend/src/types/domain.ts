@@ -118,7 +118,22 @@ export interface ModelMetrics {
   precision: number | null;
   latency: number | null;
 }
+export interface UploadSummary {
+  total: number;
+  accepted: number;
+  duplicates: number;
+  excluded: number;
+  file_sha: string;
+  counts: Record<string, number>;
+}
+export interface UploadPreview extends UploadSummary {
+  source: string;
+  expires: number;
+}
 export interface RegisteredModel {
+  upload?: UploadSummary;
+  compared_to?: string;
+  gate_failures?: string[];
   name: string;
   version: string;
   current_stage: string;
@@ -223,7 +238,7 @@ export interface AirflowRun {
   state: string;
   execution_date: string;
   html_url?: string;
-  conf?: { data_source?: string; tier?: string; finished?: string; run_id?: string };
+  conf?: { upload?: UploadSummary; data_source?: string; tier?: string; finished?: string; run_id?: string };
 }
 export interface DisplayRun {
   id: string | number;

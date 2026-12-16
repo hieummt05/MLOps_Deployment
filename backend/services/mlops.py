@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from db.models import User
 from core.config import AIRFLOW_AUTH, AIRFLOW_URL, MLFLOW_URL
 from clients import http as requests
+from services.training_csv import parse_training_csv
 from services.access import verify_project_access
 
 
@@ -25,8 +26,11 @@ def lifecycle(action, **data):
     try:
         response = requests.post(
             url + "/control/" + action, json=data,
-            headers={"X-Key": os.environ["LIFECYCLE_TOKEN"]}, timeout=35,
+            headers={"X-Key": os.environ["LIFECYCLE_TOKEN"]}, timeout=90 if action == "preview" else 35,
         )
+        if action in ("preview", "train") and response.status_code in (410, 422, 429):
+            detail = response.json().get("detail")
+            raise HTTPException(response.status_code, detail if isinstance(detail, str) else "Invalid upload")
         if response.status_code == 409:
             raise HTTPException(409, "Release blocked or another operation is pending")
         if response.status_code != 200:
@@ -218,6 +222,22 @@ def get_datasets(project_id: int = None, db: Session = None, current_user: User 
     return datasets
 
 
+def preview(file, project_id, tier, current_user, db):
+    check_training(project_id, tier, current_user, db)
+    return lifecycle("preview", project_id=project_id, user=current_user.username,
+                     user_id=current_user.id, tier=tier, **parse_training_csv(file))
+
+
+def check_training(project_id, tier, current_user, db):
+    if current_user.role not in ("admin", "ai_engineer"):
+        raise HTTPException(403)
+    if not os.getenv("LIFECYCLE_URL"):
+        raise HTTPException(503, "Training controller is not configured")
+    if project_id <= 0 or tier not in TIERS:
+        raise HTTPException(422, "Select a workspace and Basic, Pro or VIP.")
+    verify_project_access(project_id, current_user, db)
+
+
 def train(
     dataset_source: str,
     project_id: int,
@@ -225,15 +245,11 @@ def train(
     current_user: User = None,
     db: Session = None,
 ):
-    if current_user.role not in ["admin", "ai_engineer"]:
-        raise HTTPException(status_code=403)
-    if not os.getenv("LIFECYCLE_URL"):
-        raise HTTPException(503, "Training controller is not configured")
-    if tier not in TIERS or dataset_source != DEMO_BATCH:
-        raise HTTPException(400, "Only the approved demo batch and Basic, Pro or VIP are supported")
-    verify_project_access(project_id, current_user, db)
+    check_training(project_id, tier, current_user, db)
+    if dataset_source != DEMO_BATCH and not re.fullmatch(r"upload_[0-9a-f]{32}", dataset_source):
+        raise HTTPException(400, "Choose the demo batch or validate a CSV first.")
     run = lifecycle("train", data_source=dataset_source, project_id=project_id,
-                    tier=tier, user=current_user.username)
+                    tier=tier, user=current_user.username, user_id=current_user.id)
     return {"status": "queued", "message": run["dag_run_id"]}
 
 
@@ -243,7 +259,8 @@ def airflow_runs(current_user: User = None):
     if os.getenv("LIFECYCLE_URL"):
         return [{"dag_run_id": r["dag_run_id"], "state": r["state"],
                  "execution_date": r.get("start_date") or r.get("run_after"),
-                 "conf": {"data_source": DEMO_BATCH, "tier": r["conf"].get("tier", "basic"),
+                 "conf": {"data_source": r["conf"].get("data_source", DEMO_BATCH),
+                          "upload": r["conf"].get("upload"), "tier": r["conf"].get("tier", "basic"),
                  "run_id": r.get("mlflow_id"), "finished": r.get("end_date")}} for r in lifecycle("runs")]
     try:
         return pipelines.airflow_runs()

@@ -1,6 +1,6 @@
 """HTTP endpoints for mlops."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile
 from sqlalchemy.orm import Session
 from db.models import User
 from api.dependencies import get_current_user, get_db
@@ -53,6 +53,12 @@ def get_datasets(
 ):
     """HTTP adapter; workflow lives in services.mlops."""
     return service.get_datasets(project_id=project_id, db=db, current_user=current_user)
+
+
+@api_router.post("/datasets/preview")
+def preview(file: UploadFile, project_id: int, tier: str,
+            current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return service.preview(file, project_id, tier, current_user, db)
 
 
 @api_router.post("/train")

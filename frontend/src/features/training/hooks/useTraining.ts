@@ -6,7 +6,7 @@ import { useProject } from "@/context/ProjectContext";
 import * as modelManagementApi from "@/features/model-management/api";
 import * as workspacesApi from "@/features/workspaces/api";
 import { apiErrorMessage } from "@/lib/api/client";
-import type { Dataset, DisplayRun, Project } from "@/types/domain";
+import type { Dataset, DisplayRun, Project, UploadPreview } from "@/types/domain";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -27,7 +27,12 @@ export function useTraining() {
 
   const [selectedTier, setSelectedTier] = useState<string>("basic");
 
-  const [customDataset, setCustomDataset] = useState<string>("");
+  const [preview, setPreview] = useState<UploadPreview | null>(null);
+  const uploading = selectedDataset === "upload";
+  useEffect(() => {
+    setPreview(null);
+    setStatus(null);
+  }, [activeProject?.id, selectedTier, selectedDataset]);
 
   const [triggering, setTriggering] = useState(false);
 
@@ -67,7 +72,7 @@ export function useTraining() {
         status: r.state,
         time: r.execution_date,
         details: r.conf?.data_source
-          ? `${r.conf.tier?.toUpperCase() || "Basic"} · 50K + 100 · ${r.dag_run_id} ${r.conf.finished ? " · ended "+new Date(r.conf.finished).toLocaleString() : ""}`
+          ? `${r.conf.tier?.toUpperCase() || "Basic"} · 50K + ${r.conf.upload ? r.conf.upload.accepted + " CSV · " + r.conf.upload.file_sha.slice(0,12) : "100 synthetic"} · ${r.dag_run_id} ${r.conf.finished ? " · ended "+new Date(r.conf.finished).toLocaleString() : ""}`
           : "Spotify Sentiment Pipeline",
         raw: r,
       }));
@@ -90,7 +95,7 @@ export function useTraining() {
       setRuns(combinedRuns);
 
       if (!selectedDataset && datasetsRes.data.length > 0) {
-        setSelectedDataset(datasetsRes.data[0].source);
+        setSelectedDataset(prev => prev || datasetsRes.data[0].source);
       }
     } catch (err) {
       setStatus({type:"error", msg:apiErrorMessage(err,"Training service unavailable")});
@@ -119,7 +124,8 @@ export function useTraining() {
     setStatus(null);
     try {
       const token = localStorage.getItem("token");
-      const source = customDataset || selectedDataset;
+      const source = uploading ? preview?.source : selectedDataset;
+      if (!source) throw new Error("Validate the CSV before training.");
       const queued = await modelManagementApi.triggerTraining(null, {
         params: {
           dataset_source: source,
@@ -128,6 +134,7 @@ export function useTraining() {
         },
         headers: { Authorization: `Bearer ${token}` },
       });
+      setPreview(null);
       setStatus({
         type: "success",
         msg: `Airflow queued: ${queued.data.message}`,
@@ -166,8 +173,9 @@ export function useTraining() {
     setSelectedDataset,
     selectedTier,
     setSelectedTier,
-    customDataset,
-    setCustomDataset,
+    uploading,
+    preview,
+    setPreview,
     triggering,
     setTriggering,
     status,

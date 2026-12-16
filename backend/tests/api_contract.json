@@ -784,6 +784,38 @@
   },
   {
     "method": "POST",
+    "path": "/datasets/preview",
+    "handler": "preview",
+    "parameters": [
+      {
+        "name": "file",
+        "annotation": "UploadFile",
+        "default": null
+      },
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "tier",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      }
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/train",
     "handler": "train",
     "parameters": [

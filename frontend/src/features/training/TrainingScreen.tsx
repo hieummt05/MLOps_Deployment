@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 
+import { TrainingUpload } from "./TrainingUpload";
 import { useTraining } from "./hooks/useTraining";
 
 export default function TrainingScreen() {
@@ -35,8 +36,9 @@ export default function TrainingScreen() {
     setSelectedDataset,
     selectedTier,
     setSelectedTier,
-    customDataset,
-    setCustomDataset,
+    uploading,
+    preview,
+    setPreview,
     triggering,
     setTriggering,
     status,
@@ -71,7 +73,7 @@ export default function TrainingScreen() {
             Training <span className="text-brand">Management</span>
           </h1>
           <p className="text-gray-500 mt-2">
-            Basic: full classifier · Pro and VIP: frozen encoder, new head · 50,000 training rows + 100 synthetic examples. Validation: 407 separate rows.
+            Basic: full classifier · Pro and VIP: frozen encoder, new head · 50,000 base rows + one batch. Validation: 407 separate rows.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
@@ -140,7 +142,7 @@ export default function TrainingScreen() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-        <div className="lg:col-span-1 space-y-6">
+        <div className="min-w-0 lg:col-span-1 space-y-6">
           <div className="flex items-center gap-2 px-2">
             <Database className="w-5 h-5 text-brand" />
             <h2 className="text-xl font-bold text-gray-800 uppercase">
@@ -150,7 +152,7 @@ export default function TrainingScreen() {
           <div className="bg-white p-5 sm:p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
             <div className="mb-8">
               <label className="block text-xs font-bold text-slate-500 uppercase mb-3">
-                Fixed training batch
+                Additional training data
               </label>
               <div className="space-y-2">
                 {datasets.map((ds) => (
@@ -158,11 +160,11 @@ export default function TrainingScreen() {
                     key={ds.source}
                     onClick={() => {
                       setSelectedDataset(ds.source);
-                      setCustomDataset("");
+                      setPreview(null);
                     }}
                     className={clsx(
                       "p-4 rounded-xl border-2 cursor-pointer flex items-center justify-between",
-                      selectedDataset === ds.source && !customDataset
+                      selectedDataset === ds.source
                         ? "border-brand bg-brand/5"
                         : "border-slate-50 hover:border-slate-200 bg-slate-50/50",
                     )}
@@ -171,7 +173,7 @@ export default function TrainingScreen() {
                       <Database
                         className={clsx(
                           "w-5 h-5",
-                          selectedDataset === ds.source && !customDataset
+                          selectedDataset === ds.source
                             ? "text-brand"
                             : "text-slate-400",
                         )}
@@ -187,6 +189,18 @@ export default function TrainingScreen() {
                     </div>
                   </div>
                 ))}
+                {["admin","ai_engineer"].includes(user?.role || "") && (
+                  <button type="button" disabled={triggering}
+                    onClick={() => setSelectedDataset("upload")} aria-pressed={uploading}
+                    className={clsx("w-full rounded-xl border-2 p-4 text-left text-xs font-bold",
+                      uploading ? "border-brand bg-brand/5" : "border-slate-100")}>
+                    Upload labeled CSV
+                    <span className="block mt-1 font-normal">Use your rows instead of the 100 synthetic examples.</span>
+                  </button>
+                )}
+                {uploading && <TrainingUpload key={activeProject?.id + ":" + selectedTier}
+                  project={activeProject?.id} tier={selectedTier} preview={preview}
+                  onChange={setPreview} disabled={triggering} />}
               </div>
             </div>
             <div className="mb-8">
@@ -214,8 +228,8 @@ export default function TrainingScreen() {
             </div>
             <button
               onClick={handleTrain}
-              disabled={triggering || selectedDataset !== "validated_50k_plus_100" || runs.some(r => ["queued","running"].includes(r.status))}
-              className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-md flex items-center justify-center gap-3"
+              disabled={triggering || !activeProject?.id || !["admin","ai_engineer"].includes(user?.role || "") || (uploading ? !preview : selectedDataset !== "validated_50k_plus_100") || runs.some(r => ["queued","running"].includes(r.status))}
+              className="disabled:cursor-not-allowed disabled:opacity-50 w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-md flex items-center justify-center gap-3"
             >
               {triggering ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -255,8 +269,10 @@ export default function TrainingScreen() {
                         <p className="text-sm font-bold text-slate-900">
                           {run.type}
                         </p>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5 break-all">
                           {run.details}
+                          {"conf" in run.raw && run.raw.conf?.upload && run.status === "success" &&
+                            <a href={"/admin/registry?tier="+run.raw.conf.tier} className="block text-emerald-700">Review in Model Hub ↗</a>}
                           {"conf" in run.raw && run.raw.conf?.run_id && <a className="block text-emerald-700" href={serviceLinks.mlflow+"#/experiments/3/runs/"+run.raw.conf.run_id} target="_blank" rel="noreferrer">MLflow run ↗</a>}
                         </p>
                       </td>

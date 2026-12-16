@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { serviceLinks } from "@/lib/serviceLinks";
 import { formatPercent } from "@/lib/formatters/metrics";
 import { clsx } from "clsx";
@@ -36,6 +36,10 @@ export default function RegistryScreen() {
     handleDeploy,
   } = useRegistry();
   const [tier,setTier]=useState("basic");
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tier");
+    if (requested === "pro" || requested === "vip") setTier(requested);
+  }, []);
   const models=allModels.filter(m=>m.name.toLowerCase().endsWith(tier));
   if (authLoading || loading)
     return (
@@ -159,6 +163,13 @@ export default function RegistryScreen() {
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">
                               {model.name.toLowerCase().includes("basic") ? "Logistic Regression" : tier==="pro" ? "FastText-style" : "DistilBERT"}
                             </p>
+                            {model.upload && (
+                              <div className="mt-2 text-xs text-slate-600">
+                                <p>50K + {model.upload.accepted} CSV · SHA-256 <code title={model.upload.file_sha}>{model.upload.file_sha.slice(0,12)}</code></p>
+                                <p>Gate vs v{model.compared_to}: {model.gate_failures?.length ? "Failed · "+model.gate_failures.join(", ") : "Passed"}</p>
+                                <a className="text-emerald-700" target="_blank" rel="noreferrer" href={serviceLinks.mlflow+"#/experiments/3/runs/"+model.run_id}>View MLflow run ↗</a>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>

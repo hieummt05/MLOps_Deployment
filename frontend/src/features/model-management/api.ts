@@ -4,6 +4,7 @@ import type {
   AirflowRun,
   Dataset,
   RegisteredModel,
+  UploadPreview,
   WorkflowRun,
 } from "@/types/domain";
 import type { AxiosRequestConfig } from "axios";
@@ -30,6 +31,10 @@ export function listDatasets(config?: AxiosRequestConfig) {
 
 export function listAirflowRuns(config?: AxiosRequestConfig) {
   return client.get<AirflowRun[]>("/api/airflow/runs", config);
+}
+
+export function previewTraining(data: FormData, config: AxiosRequestConfig) {
+  return client.post<UploadPreview>("/api/datasets/preview", data, config);
 }
 
 export function triggerTraining(data?: unknown, config?: AxiosRequestConfig) {
