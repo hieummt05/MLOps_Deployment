@@ -284,7 +284,7 @@ patches:
   patch: |-
     - op: replace
       path: /spec/template/spec/containers/0/image
-      value: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a # pin:pro
+      value: 10.43.0.99/mlops/model-service@sha256:a961b80f91cd41d4074378b630a2110c3e4bb897a53aac2419264a213f0dad78 # pin:pro
 - target:
     kind: Deployment
     name: model-vip
