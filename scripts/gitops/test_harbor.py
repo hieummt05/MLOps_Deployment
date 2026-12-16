@@ -1,4 +1,7 @@
+import shutil
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import harbor as h
 
@@ -32,6 +35,31 @@ class ReleaseTest(unittest.TestCase):
                 (self.block * 2, "backend", self.new)]:
             with self.assertRaises(ValueError):
                 h.replace_digest(content, service, digest)
+
+    def test_shared_backend_excludes_pinned_services(self):
+        current = {n: h.REGISTRY + "backend@" + self.old for n in
+                   ("backend", "model-router", "prediction-gateway", "evidently-ui")}
+        result = h.expected_images(current, "backend", self.new)
+        for name in ("backend", "model-router", "prediction-gateway"):
+            self.assertEqual(result[name], h.REGISTRY + "backend@" + self.new)
+        self.assertEqual(result["evidently-ui"], current["evidently-ui"])
+        current["prediction-gateway"] = "unrelated:latest"
+        with self.assertRaises(ValueError):
+            h.expected_images(current, "backend", self.new)
+
+    @unittest.skipUnless(h.MANIFEST.exists(), "requires checkout of deploy")
+    def test_rendered_app_release_matches_expected_images(self):
+        # Catch shared-image drift before building or publishing to Harbor.
+        with TemporaryDirectory() as directory:
+            tree = Path(directory) / "k8s"
+            shutil.copytree(h.OVERLAY.parents[1], tree)
+            overlay = tree / "overlays/gcp-harbor"
+            manifest = overlay / "kustomization.yaml"
+            expected = h.render(overlay)
+            for service in ("backend", "frontend"):
+                expected = h.expected_images(expected, service, self.new)
+                manifest.write_text(h.replace_digest(manifest.read_text(), service, self.new))
+                self.assertEqual(h.render(overlay), expected)
 
     @unittest.skipUnless(h.MANIFEST.exists(), "requires checkout of deploy")
     def test_real_overlay(self):

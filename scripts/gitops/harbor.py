@@ -34,10 +34,24 @@ def replace_digest(content, service, digest):
     return result
 
 
-def render():
-    docs = sp.check_output(["kubectl", "kustomize", str(OVERLAY)])
+def render(overlay=OVERLAY):
+    docs = sp.check_output(["kubectl", "kustomize", str(overlay)])
     return {d["metadata"]["name"]: d["spec"]["template"]["spec"]["containers"][0]["image"]
             for d in yaml.safe_load_all(docs) if d and d["kind"] == "Deployment"}
+
+
+def expected_images(current, service, digest):
+    # Only these two additional workloads intentionally follow the backend.
+    # Evidently and the model tiers have their own immutable pins.
+    expected = dict(current)
+    expected[service] = REGISTRY + service + "@" + digest
+    if service == "backend":
+        for name in ("model-router", "prediction-gateway"):
+            if name in current:
+                if current[name] != current[service]:
+                    raise ValueError(f"Unexpected independent image for {name}")
+                expected[name] = expected[service]
+    return expected
 
 
 def build(images):
@@ -65,10 +79,7 @@ def publish(images):
                     image, "docker://" + image], check=True)
             digest = out.read_text().strip()
             text = replace_digest(text, service, digest)
-            target[service] = REGISTRY + service + "@" + digest
-            # A separate router process shares backend code, not its credentials.
-            if service == "backend" and "model-router" in target:
-                target["model-router"] = target[service]
+            target = expected_images(target, service, digest)
             print(service, digest)
     MANIFEST.write_text(text)
     if render() != target:
