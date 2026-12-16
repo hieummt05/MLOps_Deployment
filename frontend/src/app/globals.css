@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --font-inter: 'Inter Variable';
   --brand-green: #1DB954;
   --brand-black: #191414;
   --sentiment-positive: #10b981;
