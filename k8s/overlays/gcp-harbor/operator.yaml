@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: release-operator, namespace: mlops-sentiment}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: release-operator, namespace: mlops-sentiment}
+rules:
+- apiGroups: [apps]
+  resources: [deployments]
+  resourceNames: [model-service, model-pro, model-vip]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: release-operator, namespace: mlops-sentiment}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: release-operator}
+subjects: [{kind: ServiceAccount, name: release-operator, namespace: mlops-sentiment}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: release-operator, namespace: mlops-sentiment}
+spec:
+  selector: {app: release-operator}
+  ports: [{port: 8012, targetPort: 8012}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: release-operator, namespace: mlops-sentiment}
+spec:
+  podSelector: {matchLabels: {app: release-operator}}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - ipBlock: {cidr: 10.60.0.2/32}
+    - ipBlock: {cidr: 10.60.0.3/32}
+    ports: [{port: 8012, protocol: TCP}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: release-operator, namespace: mlops-sentiment}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: release-operator}}
+  template:
+    metadata:
+      labels: {app: release-operator}
+      annotations: {lifecycle-checksum: "96ff81bdbda97db27d53e23c3e25f55ac5dea995139c0e0c26779636dad21417-0afbb48eb5c3b95570173af0c1d3be6300e7dc4898bbf90f89c24595186fa4e1"}
+    spec:
+      serviceAccountName: release-operator
+      imagePullSecrets: [{name: demo-pull}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      containers:
+      - name: release-operator
+        image: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a
+        command: ["uvicorn","release_operator:api","--app-dir","/code","--host","0.0.0.0","--port","8012","--no-access-log"]
+        env:
+        - name: RELEASE_KEY
+          valueFrom: {secretKeyRef: {name: demo-lifecycle, key: release}}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+        resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {cpu: "1", memory: 1Gi}}
+        readinessProbe:
+          tcpSocket: {port: 8012}
+        volumeMounts:
+        - {name: data, mountPath: /private}
+        - {name: code, mountPath: /code, readOnly: true}
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: basic-private}
+      - name: code
+        configMap: {name: lifecycle-code}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: demo-observer, namespace: argocd}
+rules:
+- apiGroups: [argoproj.io]
+  resources: [applications]
+  resourceNames: [mlops-sentiment-gcp]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: demo-observer, namespace: argocd}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: demo-observer}
+subjects: [{kind: ServiceAccount, name: release-operator, namespace: mlops-sentiment}]

@@ -5,12 +5,16 @@ resources:
 - evidently-ui.yaml
 - airflow-demo.yaml
 - lifecycle.yaml
+- operator.yaml
 configMapGenerator:
 - name: lifecycle-code
   namespace: mlops-sentiment
-  files: [trainer.py]
+  options: {disableNameSuffixHash: true}
+  files: [trainer.py, release_operator.py]
 # Park retired tiers without deleting their definitions, images or history.
 replicas:
+- name: crawler
+  count: 0
 - name: model-standard
   count: 0
 - name: model-premium
@@ -39,6 +43,9 @@ patches:
     kind: Deployment
     name: backend
   patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value: {name: CRAWL_WORKER, value: "1"}
     - op: add
       path: /spec/template/spec/containers/0/env/-
       value: {name: LIFECYCLE_URL, value: "http://basic-training:8001"}
@@ -263,11 +270,24 @@ patches:
       value:
       - name: MODEL_TIER
         value: vip
-# Only active tiers carry the single-label bundle. Leave parked images intact.
 - target:
     kind: Deployment
-    name: (model-service|model-pro|model-vip)
+    name: model-service
   patch: |-
     - op: replace
       path: /spec/template/spec/containers/0/image
-      value: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a
+      value: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a # pin:basic
+- target:
+    kind: Deployment
+    name: model-pro
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/image
+      value: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a # pin:pro
+- target:
+    kind: Deployment
+    name: model-vip
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/image
+      value: 10.43.0.99/mlops/model-service@sha256:12001bc9bddb0dc345ea5ac9cac3192cd6c8a6ca746c9f90e33433d26ea3541a # pin:vip

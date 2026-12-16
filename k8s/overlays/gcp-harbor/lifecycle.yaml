@@ -32,16 +32,20 @@ spec:
     - podSelector: {matchLabels: {app: mlflow}}
     - podSelector: {matchLabels: {app: airflow-demo}}
     - podSelector: {matchLabels: {app: model-service}}
+    - podSelector: {matchLabels: {app: model-pro}}
+    - podSelector: {matchLabels: {app: model-vip}}
     ports: [{port: 5000}, {port: 8080}, {port: 8000}]
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: basic-training, namespace: mlops-sentiment}
 spec:
+  revisionHistoryLimit: 0
   strategy: {type: Recreate}
   selector: {matchLabels: {app: basic-training}}
   template:
     metadata:
+      annotations: {lifecycle-checksum: "96ff81bdbda97db27d53e23c3e25f55ac5dea995139c0e0c26779636dad21417-0afbb48eb5c3b95570173af0c1d3be6300e7dc4898bbf90f89c24595186fa4e1"}
       labels: {app: basic-training}
     spec:
       automountServiceAccountToken: false
