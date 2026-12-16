@@ -8,7 +8,7 @@ from core.security import create_access_token
 
 def test_route_and_parameter_inventory():
     expected = json.loads((Path(__file__).parent / "api_contract.json").read_text())
-    assert len(expected) == 53
+    assert len(expected) == 51
     application = create_app(initialize_resources=False, start_worker=False)
     paths = application.openapi()["paths"]
     import importlib, inspect, pkgutil

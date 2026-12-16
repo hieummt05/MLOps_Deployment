@@ -1,10 +1,10 @@
 "use client";
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
-import * as alertsApi from "@/features/alerts/api";
+import {apiErrorMessage} from "@/lib/api/client";
 import * as connectorsApi from "@/features/connectors/api";
 import * as workspacesApi from "@/features/workspaces/api";
-import type { AlertRule, Connector, Project } from "@/types/domain";
+import type { Connector, Project } from "@/types/domain";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -18,7 +18,7 @@ export function useConnectors() {
   const searchParams = useSearchParams();
 
   const [activeTab, setActiveTab] = useState<
-    "crawlers" | "webhooks" | "alerts"
+    "crawlers" | "webhooks"
   >("crawlers");
 
   const [loading, setLoading] = useState(true);
@@ -40,7 +40,7 @@ export function useConnectors() {
 
   const [newPlatform, setNewPlatform] = useState("Google Play");
 
-  const [alerts, setAlerts] = useState<AlertRule[]>([]);
+  const [jobId,setJobId]=useState<string|null>(null);
 
   const [fullProject, setFullProject] = useState<Project | null>(null);
 
@@ -86,14 +86,17 @@ export function useConnectors() {
 
       const params = { project_id: pid };
 
-      const [sourcesRes, alertsRes, projectRes] = await Promise.all([
+      const [sourcesRes, info, projectRes] = await Promise.all([
         connectorsApi.getApiConnectors({ headers, params }),
-        alertsApi.listAlerts({ headers, params }),
+        connectorsApi.sourceInfo({ headers, params }),
         workspacesApi.getApiProjectsById(pid, { headers }),
       ]);
 
       setSources(sourcesRes.data || []);
-      setAlerts(alertsRes.data || []);
+      const job=info.data.job;
+      if(job && ["Running","Pending"].includes(job.status)) {
+        setJobId(job._id); setSyncing(job.connector_id);
+      }
       if (projectRes.data) {
         setFullProject(projectRes.data);
         // Sync context
@@ -139,7 +142,7 @@ export function useConnectors() {
       setStats({ type: "success", msg: "Application registered!" });
       fetchData();
     } catch (err) {
-      setStats({ type: "error", msg: "Failed to update" });
+      setStats({ type: "error", msg: apiErrorMessage(err,"Failed to update") });
     } finally {
       setSubmitting(false);
     }
@@ -184,17 +187,39 @@ export function useConnectors() {
         null,
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      setStats({
-        type: "success",
-        msg: `Synced ${res.data.synced_count} records!`,
-      });
-      fetchData();
+      setJobId(res.data.job_id);
+      setStats({type:"success",msg:"Pending · waiting for crawler"});
     } catch (err) {
-      setStats({ type: "error", msg: "Sync failed" });
-    } finally {
+      setStats({type:"error",msg:apiErrorMessage(err,"Unable to start sync")});
       setSyncing(null);
     }
   };
+  useEffect(()=>{
+    setJobId(null); setSyncing(null); setStats(null);
+  },[activeProject?.id]);
+  useEffect(()=>{
+    if(!jobId) return;
+    let closed=false;
+    let timer:ReturnType<typeof setTimeout>;
+    const poll=async()=>{
+      try {
+        const {data:j}=await connectorsApi.getJob(jobId,{headers:{Authorization:"Bearer "+localStorage.getItem("token")},timeout:10000});
+        if(closed)return;
+        setStats({type:["Partial","Failed"].includes(j.status)?"error":"success",
+          msg:[j.status,j.processed+"/"+j.total+" processed",j.saved+" saved",j.message].filter(Boolean).join(" · ")});
+        if(["Pending","Running"].includes(j.status)){
+          timer=setTimeout(poll,2000);return;
+        }
+      }catch(err){
+        if(closed)return;
+        setStats({type:"error",msg:apiErrorMessage(err,"Cannot read sync status. Reopen to resume tracking.")});
+      }
+      setJobId(null);setSyncing(null);
+    };
+    void poll();
+    return ()=>{closed=true;clearTimeout(timer)};
+  },[jobId]);
+
   const setStrategy = async (strategy: "crawler" | "webhook") => {
     try {
       const token = localStorage.getItem("token");
@@ -244,18 +269,10 @@ export function useConnectors() {
     }
   };
 
-  const handleDeleteAlert = async (alertId: number) => {
-    const token = localStorage.getItem("token");
-    await alertsApi.deleteApiAlertsById(alertId, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    fetchData();
-  };
   return {
     setStrategy,
     handleDeleteSource,
     handleTestPayload,
-    handleDeleteAlert,
     user,
     authLoading,
     activeProject,
@@ -280,8 +297,6 @@ export function useConnectors() {
     setNewAppId,
     newPlatform,
     setNewPlatform,
-    alerts,
-    setAlerts,
     fullProject,
     setFullProject,
     currentMode,

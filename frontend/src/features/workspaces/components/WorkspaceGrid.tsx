@@ -1,15 +1,16 @@
 "use client";
 
+import {RenameProject} from "./RenameProject";
 import type { HubController } from "@/features/hub/hooks/useHubController";
 import { ArrowRight, FolderPlus, LayoutGrid, Plus } from "lucide-react";
 export function WorkspaceGrid({
   name,
   setShowCreate,
-  projects,
+  projects,setProjects,
   setActiveProject,
 }: Pick<
   HubController,
-  "name" | "setShowCreate" | "projects" | "setActiveProject"
+  "name" | "setShowCreate" | "projects" | "setProjects" | "setActiveProject"
 >) {
   return (
     <div>
@@ -38,6 +39,7 @@ export function WorkspaceGrid({
             <h3 className="text-sm font-black text-slate-900 mb-0.5 truncate">
               {p.name}
             </h3>
+            <RenameProject project={p} onRename={name=>setProjects(prev=>prev.map(x=>x.id===p.id?{...x,name}:x))}/>
             <p className="text-[11px] text-slate-400 font-bold uppercase mb-4">
               {p.monitor_strategy || "No Strategy"}
             </p>

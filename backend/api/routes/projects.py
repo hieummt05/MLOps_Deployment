@@ -128,3 +128,7 @@ def update_sys_config(
     return service.update_sys_config(
         model_key=model_key, apply_mode=apply_mode, db=db, current_user=current_user
     )
+
+@api_router.patch("/projects/{project_id}")
+def rename_project(project_id: int, name: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return service.rename_project(project_id,name,db,current_user)

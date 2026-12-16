@@ -27,6 +27,8 @@ export function PredictionResultPanel({
           {prediction.routing && (
             <div className="mt-3 text-xs text-slate-300">
               <p>Attempted: {prediction.routing.attempted_tiers.join(" → ")}</p>
+              {prediction.routing.reason && <p>Decision: {prediction.routing.reason.replaceAll("_"," ")}</p>}
+              {prediction.routing.total_ms != null && <p>Serving total: {prediction.routing.total_ms.toFixed(1)} ms</p>}
               <p>Served by: {prediction.routing.final_tier}</p>
               {prediction.routing.basic_score != null && prediction.routing.threshold != null && (
                 <p>Basic score: {prediction.routing.basic_score.toFixed(4)} · Threshold: {prediction.routing.threshold.toFixed(2)}</p>

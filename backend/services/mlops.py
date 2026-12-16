@@ -16,7 +16,7 @@ from clients import http as requests
 from services.access import verify_project_access
 
 
-DEMO_MODEL = "Emotion-50K-basic"
+TIERS = ("basic", "pro", "vip")
 DEMO_BATCH = "validated_50k_plus_100"
 
 
@@ -131,7 +131,7 @@ def deploy_model(version: str, model_name: str, current_user: User = None):
         raise HTTPException(status_code=403)
     if not os.getenv("LIFECYCLE_URL"):
         raise HTTPException(503, "Gated release controller is not configured")
-    if model_name != DEMO_MODEL or not re.fullmatch(r"[1-9][0-9]*", version):
+    if model_name not in {"Emotion-50K-"+t for t in TIERS} or not re.fullmatch(r"[1-9][0-9]*", version):
         raise HTTPException(400, "Unknown release")
     return lifecycle("release", model_name=model_name, version=version, user=current_user.username)
 
@@ -190,8 +190,8 @@ def train(
         raise HTTPException(status_code=403)
     if not os.getenv("LIFECYCLE_URL"):
         raise HTTPException(503, "Training controller is not configured")
-    if tier != "basic" or dataset_source != DEMO_BATCH:
-        raise HTTPException(400, "Only the approved demo batch and Basic are supported")
+    if tier not in TIERS or dataset_source != DEMO_BATCH:
+        raise HTTPException(400, "Only the approved demo batch and Basic, Pro or VIP are supported")
     verify_project_access(project_id, current_user, db)
     run = lifecycle("train", data_source=dataset_source, project_id=project_id,
                     tier=tier, user=current_user.username)
@@ -204,7 +204,8 @@ def airflow_runs(current_user: User = None):
     if os.getenv("LIFECYCLE_URL"):
         return [{"dag_run_id": r["dag_run_id"], "state": r["state"],
                  "execution_date": r.get("start_date") or r.get("run_after"),
-                 "conf": {"data_source": DEMO_BATCH}} for r in lifecycle("runs")]
+                 "conf": {"data_source": DEMO_BATCH, "tier": r["conf"].get("tier", "basic"),
+                 "run_id": r.get("mlflow_id"), "finished": r.get("end_date")}} for r in lifecycle("runs")]
     try:
         return pipelines.airflow_runs()
     except:
@@ -217,8 +218,9 @@ def github_runs(current_user: User = None):
     if os.getenv("LIFECYCLE_URL"):
         return [{"id": r["id"], "path": "basic_release.yml", "status": r["status"],
                  "created_at": datetime.fromtimestamp(r["time"]/1000, timezone.utc).isoformat(),
-                 "name": f"Basic v{r['previous']} → v{r['version']} · {r['user']}",
-                 "html_url": "https://github.com/hieummt05/MLOps_Deployment/actions/workflows/basic_release.yml"}
+                 "name": f"{r.get('tier', 'basic').upper()} v{r['previous']} → v{r['version']} · {r['user']}",
+                 "html_url": "https://github.com/hieummt05/MLOps_Deployment/actions/"+(
+                     "runs/"+str(r["workflow"]) if r.get("workflow") else "workflows/basic_release.yml")}
                 for r in lifecycle("history")]
     try:
         # Fetch all runs to allow frontend filtering

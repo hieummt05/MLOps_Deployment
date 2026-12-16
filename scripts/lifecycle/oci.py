@@ -22,13 +22,13 @@ def digest(data):
     return "sha256:"+hashlib.sha256(data).hexdigest()
 
 
-def overlay(manifest,config,weights,version):
+def overlay(manifest,config,weights,version,tier='basic'):
     if len(config["rootfs"]["diff_ids"])!=len(manifest["layers"]):
         raise ValueError("Base diff ids do not match layers")
     config["history"] = [dict(created_by="pinned V1 layer "+x["digest"]) for x in manifest["layers"]]
-    files = {"candidate.py":Path(__file__).with_name("candidate.py").read_bytes(),
+    files = {"tier.txt":tier.encode(),"candidate.py":Path(__file__).with_name("candidate.py").read_bytes(),
              "release.txt":("single-50k-v"+version).encode(),"weights.npz":weights}
-    return append_files(manifest,config,files,"Basic "+version+" gated numeric overlay","candidate:app")
+    return append_files(manifest,config,files,tier+" "+version+" gated numeric overlay","candidate:app")
 
 
 def append_files(manifest,config,files,description,entry):
@@ -51,8 +51,8 @@ def append_files(manifest,config,files,description,entry):
     return cfg,compressed,json.dumps(manifest,separators=(",",":")).encode()
 
 
-def publish(user,password,rid,version,weights):
-    return publish_layer(user,password,"basic-"+rid,lambda m,c:overlay(m,c,weights,version),base=BASIC_BASE)
+def publish(user,password,rid,version,weights,tier='basic'):
+    return publish_layer(user,password,tier+"-"+rid,lambda m,c:overlay(m,c,weights,version,tier),base=BASIC_BASE)
 
 
 def publish_layer(user,password,tag,build,base=BASE):

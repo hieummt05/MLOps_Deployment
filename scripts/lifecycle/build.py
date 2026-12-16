@@ -30,7 +30,8 @@ def main():
     if hashlib.sha256(data).hexdigest()!=sha:
         raise ValueError("Artifact digest does not match approved request")
     print("Verified candidate",sha,flush=True)
-    image = publish(user,password,rid,version,data)
+    tier = checked("TIER",r"basic|pro|vip")
+    image = publish(user,password,rid,version,data,tier)
     receipt = dict(id=rid,version=version,sha256=sha,image=image)
     print("Published",image)
     Path("basic-digest.json").write_text(json.dumps(receipt))

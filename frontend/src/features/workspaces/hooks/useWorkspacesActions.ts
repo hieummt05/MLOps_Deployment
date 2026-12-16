@@ -50,6 +50,8 @@ export function useWorkspacesActions({
     setCreating(true);
     try {
       const token = localStorage.getItem("token");
+      const platform=String(new FormData(e.currentTarget as HTMLFormElement).get("store") || "Google Play");
+      if(monitorType==="crawler") await connectorsApi.validateApp({headers:{Authorization:"Bearer "+token},params:{platform,app_id:appId}});
       const res = await workspacesApi.createProject(null, {
         params: { name, description: desc, monitor_type: monitorType },
         headers: { Authorization: `Bearer ${token}` },
@@ -58,7 +60,7 @@ export function useWorkspacesActions({
       if (monitorType === "crawler" && appId) {
         await connectorsApi.postApiConnectors(null, {
           params: {
-            platform: "Google Play",
+            platform,
             app_id: appId,
             project_id: project.id,
           },

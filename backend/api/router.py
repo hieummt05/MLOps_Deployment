@@ -10,7 +10,7 @@ from api.routes import feedback
 from api.routes import mlops
 from api.routes import ingestion
 from api.routes import connectors
-from api.routes import notifications
+
 
 api_router = APIRouter()
 api_router.include_router(auth.api_router)
@@ -22,4 +22,3 @@ api_router.include_router(feedback.api_router)
 api_router.include_router(mlops.api_router)
 api_router.include_router(ingestion.api_router)
 api_router.include_router(connectors.api_router)
-api_router.include_router(notifications.api_router)

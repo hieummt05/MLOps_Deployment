@@ -3,6 +3,8 @@
 from services.prediction_fields import emotion_of
 from time import monotonic
 import re
+import os
+import json
 from requests.exceptions import RequestException
 from clients.model import predict_checked
 from sqlalchemy.orm import Session
@@ -67,7 +69,15 @@ def auto_route_predict(review_text: str, pid_param: str) -> dict:
     }
 
 
-BASIC_THRESHOLD = 0.95  # single-50k-v1 policy.json; selected on 407 validation rows
+BASIC_THRESHOLD = 0.95  # fallback when a pair has no validated override
+PAIR_THRESHOLDS = json.loads(os.getenv("AUTO_PAIR_THRESHOLDS","{}"))
+VIP_VERSION = os.getenv("AUTO_VIP_VERSION","single-50k-v1")
+
+
+def threshold_for(result):
+    key = str(result.get("model_version")) + ":" + VIP_VERSION
+    value=PAIR_THRESHOLDS.get(key,BASIC_THRESHOLD)
+    return value if type(value) in (float,int) and 0<=value<=1 else BASIC_THRESHOLD
 
 
 def basic_score(result):
@@ -91,7 +101,7 @@ def predict_two_tier(call_model, accept_basic, *, time_left=lambda: True):
             "routing": {
                 "attempted_tiers": attempted.copy(),
                 "final_tier": tier,
-                **({"basic_score": score, "threshold": BASIC_THRESHOLD}
+                **({"basic_score": score, "threshold": threshold_for(basic)}
                    if score is not None and accept_basic is should_accept_basic else {}),
             },
         }
@@ -143,22 +153,33 @@ def call_emotion_tier(tier, review, project_id, *, timeout=3):
 def should_accept_basic(result: dict) -> bool:
     # Frozen validation policy for this bundle only; unknown versions keep the old fallback.
     score = basic_score(result)
-    return score is not None and score >= BASIC_THRESHOLD
+    return score is not None and score >= threshold_for(result)
 
 
 def predict_review_two_tier(review, project_id, *, accept_basic=None):
     # One monotonic model-call budget shared by API and worker. Requests' socket
     # timeout is not a hard interrupt: discard a response that arrived too late.
-    deadline = monotonic() + 5
+    started=monotonic()
+    deadline = started + 5
+    basic_seen=None
 
     def call_model(tier):
+        nonlocal basic_seen
         remaining = deadline - monotonic()
         if remaining <= 0:
             raise TierUnavailable("Serving deadline exhausted")
         result = call_emotion_tier(tier, review, project_id, timeout=min(3, remaining))
         if monotonic() > deadline:
             raise TierUnavailable(f"{tier}: response after deadline")
+        if tier=="basic":
+            basic_seen=result
         return result
 
     policy = should_accept_basic if accept_basic is None else accept_basic
-    return predict_two_tier(call_model, policy, time_left=lambda: monotonic() < deadline)
+    result=predict_two_tier(call_model, policy, time_left=lambda: monotonic() < deadline)
+    route=result["routing"]
+    route["total_ms"]=round((monotonic()-started)*1000,2)
+    route["reason"]=("basic_unavailable" if not basic_seen else
+        "basic_accepted" if route["attempted_tiers"]==["basic"] and result["status"]=="ok" else
+        "unverified_score" if basic_score(basic_seen) is None else "below_threshold")
+    return result

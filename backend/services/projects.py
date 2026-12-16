@@ -2,6 +2,8 @@
 
 from repositories import predictions as prediction_repository
 
+from workers.crawl import rotate
+from sqlalchemy.exc import IntegrityError
 import secrets
 import uuid
 from fastapi import HTTPException
@@ -116,13 +118,9 @@ def update_project_config(
 
     # If strategy is changing, clear existing project data as requested
     if monitor_strategy is not None and monitor_strategy != p.monitor_strategy:
-        prediction_repository.delete_many(
-            {"project_id": {"$in": [project_id, str(project_id)]}}
-        )
-        repository.delete_ticket_for_project(db, project_id)
-        print(
-            f"[DEBUG] Cleared data for project {project_id} due to strategy change to {monitor_strategy}"
-        )
+        if monitor_strategy not in ("crawler","webhook"):
+            raise HTTPException(422,"Unknown monitoring strategy")
+        rotate(db,p)
 
     if slack_webhook is not None:
         p.slack_webhook = slack_webhook
@@ -138,10 +136,7 @@ def reset_project_strategy(
     project_id: int, db: Session = None, current_user: User = None
 ):
     p = verify_project_access(project_id, current_user, db)
-    repository.delete_data_source_for_project(db, project_id)
-    prediction_repository.delete_many(
-        {"project_id": {"$in": [project_id, str(project_id)]}}
-    )
+    rotate(db,p)
     p.monitor_strategy = None
     db.commit()
     return {"status": "success"}
@@ -222,3 +217,18 @@ def update_sys_config(
 
     db.commit()
     return cfg
+
+def rename_project(project_id, name, db, user):
+    p=verify_project_access(project_id,user,db)
+    if user.role!="admin" and p.owner_id!=user.id:
+        raise HTTPException(403)
+    name=name.strip()
+    if not name or len(name)>100 or not name.isprintable():
+        raise HTTPException(422,"Name must be 1–100 printable characters")
+    p.name=name
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409,"Project name already exists")
+    return {"id":p.id,"name":p.name}

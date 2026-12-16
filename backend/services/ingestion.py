@@ -161,7 +161,10 @@ async def collect_comment(project_uuid: str, data: dict, db: Session = None):
     if not text_content:
         raise HTTPException(status_code=400, detail="Missing text field")
 
+    if project.monitor_strategy == "crawler":
+        raise HTTPException(409, "Webhook not active")
     payload = {
+        "source_epoch": project.source_epoch,
         "project_id": project.id,
         "text": text_content,
         "user_id": data.get("user_id") or data.get("customer_id") or "anon",

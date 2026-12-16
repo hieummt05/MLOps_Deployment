@@ -1,4 +1,6 @@
 "use client";
+import { StoreHelp } from "@/features/connectors/components/StoreHelp";
+import {useState} from "react";
 import { clsx } from "clsx";
 import { ChevronRight, Loader2, X } from "lucide-react";
 
@@ -25,9 +27,10 @@ export function CreateWorkspaceModal({
   | "setAppId"
   | "creating"
 >) {
+  const [store,setStore]=useState("Google Play");
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xl z-[100] flex items-center justify-center p-6">
-      <div className="bg-white w-full max-w-lg rounded-3xl p-12 shadow-2xl relative">
+      <div className="bg-white w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl p-12 shadow-2xl relative">
         <button
           onClick={() => setShowCreate(false)}
           className="absolute top-8 right-8 text-slate-300 hover:text-slate-900"
@@ -88,6 +91,9 @@ export function CreateWorkspaceModal({
           </div>
           {monitorType === "crawler" && (
             <div className="animate-in slide-in-from-top duration-300">
+              <select aria-label="Store" name="store" value={store} onChange={e=>{setStore(e.target.value);setAppId("")}} className="mb-4 rounded-xl w-full bg-slate-50 p-3 font-semibold">
+                <option>Google Play</option><option>App Store</option>
+              </select>
               <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-3 pl-1">
                 Application ID
               </label>
@@ -95,9 +101,10 @@ export function CreateWorkspaceModal({
                 type="text"
                 value={appId}
                 onChange={(e) => setAppId(e.target.value)}
-                placeholder="e.g. com.spotify.music"
+                required placeholder={store==="App Store"?"324684580":"com.spotify.music"}
                 className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold text-sm"
               />
+              <StoreHelp platform={store}/>
             </div>
           )}
           <div className="pt-6">

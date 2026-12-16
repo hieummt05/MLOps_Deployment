@@ -33,6 +33,7 @@ export function GlobalHubView(
     | "globalModel"
     | "setShowCreate"
     | "projects"
+    | "setProjects"
     | "setActiveProject"
   >,
 ) {

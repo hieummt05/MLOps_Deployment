@@ -1041,153 +1041,6 @@
   },
   {
     "method": "GET",
-    "path": "/alerts",
-    "handler": "get_alerts",
-    "parameters": [
-      {
-        "name": "project_id",
-        "annotation": "int",
-        "default": null
-      },
-      {
-        "name": "db",
-        "annotation": "Session",
-        "default": "Depends(get_db)"
-      },
-      {
-        "name": "current_user",
-        "annotation": "User",
-        "default": "Depends(get_current_user)"
-      }
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/alerts",
-    "handler": "create_alert",
-    "parameters": [
-      {
-        "name": "project_id",
-        "annotation": "int",
-        "default": null
-      },
-      {
-        "name": "name",
-        "annotation": "str",
-        "default": null
-      },
-      {
-        "name": "threshold",
-        "annotation": "int",
-        "default": null
-      },
-      {
-        "name": "channel",
-        "annotation": "str",
-        "default": null
-      },
-      {
-        "name": "db",
-        "annotation": "Session",
-        "default": "Depends(get_db)"
-      },
-      {
-        "name": "current_user",
-        "annotation": "User",
-        "default": "Depends(get_current_user)"
-      }
-    ]
-  },
-  {
-    "method": "DELETE",
-    "path": "/alerts/{alert_id}",
-    "handler": "delete_alert",
-    "parameters": [
-      {
-        "name": "alert_id",
-        "annotation": "int",
-        "default": null
-      },
-      {
-        "name": "db",
-        "annotation": "Session",
-        "default": "Depends(get_db)"
-      },
-      {
-        "name": "current_user",
-        "annotation": "User",
-        "default": "Depends(get_current_user)"
-      }
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/alerts/test/{alert_id}",
-    "handler": "test_alert_rule",
-    "parameters": [
-      {
-        "name": "alert_id",
-        "annotation": "int",
-        "default": null
-      },
-      {
-        "name": "db",
-        "annotation": "Session",
-        "default": "Depends(get_db)"
-      },
-      {
-        "name": "current_user",
-        "annotation": "User",
-        "default": "Depends(get_current_user)"
-      }
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/tickets",
-    "handler": "get_tickets",
-    "parameters": [
-      {
-        "name": "project_id",
-        "annotation": "int",
-        "default": null
-      },
-      {
-        "name": "db",
-        "annotation": "Session",
-        "default": "Depends(get_db)"
-      },
-      {
-        "name": "current_user",
-        "annotation": "User",
-        "default": "Depends(get_current_user)"
-      }
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/tickets/forward",
-    "handler": "forward_tickets_to_support",
-    "parameters": [
-      {
-        "name": "project_id",
-        "annotation": "int",
-        "default": null
-      },
-      {
-        "name": "db",
-        "annotation": "Session",
-        "default": "Depends(get_db)"
-      },
-      {
-        "name": "current_user",
-        "annotation": "User",
-        "default": "Depends(get_current_user)"
-      }
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/audit-logs",
     "handler": "get_audit_logs",
     "parameters": [
@@ -1276,6 +1129,99 @@
         "name": "db",
         "annotation": "Session",
         "default": "Depends(get_db)"
+      }
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/projects/{project_id}",
+    "handler": "rename_project",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "name",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/connectors/jobs/{job_id}",
+    "handler": "get_sync_job",
+    "parameters": [
+      {
+        "name": "job_id",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/connectors/source",
+    "handler": "get_source",
+    "parameters": [
+      {
+        "name": "project_id",
+        "annotation": "int",
+        "default": null
+      },
+      {
+        "name": "db",
+        "annotation": "Session",
+        "default": "Depends(get_db)"
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/connectors/validate",
+    "handler": "validate_source",
+    "parameters": [
+      {
+        "name": "platform",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "app_id",
+        "annotation": "str",
+        "default": null
+      },
+      {
+        "name": "current_user",
+        "annotation": "User",
+        "default": "Depends(get_current_user)"
       }
     ]
   }

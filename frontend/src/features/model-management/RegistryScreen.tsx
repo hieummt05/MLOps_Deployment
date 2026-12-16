@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { serviceLinks } from "@/lib/serviceLinks";
 import { formatPercent } from "@/lib/formatters/metrics";
 import { clsx } from "clsx";
@@ -8,7 +9,6 @@ import {
   CheckCircle2,
   ExternalLink,
   Layers,
-  LayoutGrid,
   Loader2,
   Settings,
   ShieldCheck,
@@ -21,13 +21,9 @@ export default function RegistryScreen() {
   const {
     user,
     authLoading,
-    activeProject,
-    setActiveProject,
     router,
-    models,
+    models: allModels, active,
     setModels,
-    projects,
-    setProjects,
     runs,
     setRuns,
     deploying,
@@ -39,6 +35,8 @@ export default function RegistryScreen() {
     fetchData,
     handleDeploy,
   } = useRegistry();
+  const [tier,setTier]=useState("basic");
+  const models=allModels.filter(m=>m.name.toLowerCase().endsWith(tier));
   if (authLoading || loading)
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
@@ -57,30 +55,10 @@ export default function RegistryScreen() {
             Model <span className="text-brand">Registry</span>
           </h1>
           <p className="text-gray-500 mt-2 font-medium">
-            Shared Basic 50K · Production reflects the live endpoint. A queued change still needs the release operator.
+            Shared 50K models · Production changes after live verification.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
-          <div className="flex items-center gap-3 bg-white border border-slate-200 px-4 py-2 rounded-xl shadow-sm">
-            <LayoutGrid className="w-4 h-4 text-brand" />
-            <select
-              value={activeProject?.id || ""}
-              onChange={(e) => {
-                const p = projects.find(
-                  (p) => p.id === parseInt(e.target.value),
-                );
-                setActiveProject(p || null);
-              }}
-              className="text-xs font-bold bg-transparent outline-none cursor-pointer min-w-[150px]"
-            >
-              <option value="">Select Workspace...</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
           <a
             href={serviceLinks.evidently}
             target="_blank"
@@ -108,6 +86,7 @@ export default function RegistryScreen() {
         </div>
       </div>
 
+      <div className="flex gap-2 mb-6">{["basic","pro","vip"].map(t=><button key={t} aria-pressed={t===tier} onClick={()=>setTier(t)} className={clsx("px-6 py-2 font-bold rounded-xl uppercase",t===tier?"bg-slate-900 text-white":"bg-white")}>{t}</button>)}</div>
       {status && (
         <div
           className={clsx(
@@ -153,10 +132,10 @@ export default function RegistryScreen() {
               <table className="w-full text-left">
                 <thead className="sticky top-0 bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-widest z-10">
                   <tr>
-                    <th className="px-8 py-4">Version</th>
-                    <th className="px-8 py-4">Intelligence Metrics</th>
-                    <th className="px-8 py-4">Stage</th>
-                    <th className="px-8 py-4 text-right">Action</th>
+                    <th className="px-3 py-4">Version</th>
+                    <th className="px-3 py-4">Intelligence Metrics</th>
+                    <th className="px-3 py-4">Stage</th>
+                    <th className="px-3 py-4 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -165,10 +144,10 @@ export default function RegistryScreen() {
                       key={`${model.name}-${model.version}`}
                       className="hover:bg-slate-50/30 transition-colors"
                     >
-                      <td className="px-8 py-6">
+                      <td className="px-3 py-6">
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-xs font-bold text-brand shadow-lg">
-                            {model.name.toLowerCase().includes("basic") ? "LR" : model.name.includes("Pro") ? "FT" : "DBT"}
+                            {model.name.toLowerCase().includes("basic") ? "LR" : tier==="pro" ? "FT" : "DBT"}
                           </div>
                           <div>
                             <p className="text-base font-semibold text-slate-900 tracking-tight">
@@ -178,12 +157,12 @@ export default function RegistryScreen() {
                               Tier
                             </p>
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">
-                              {model.name.toLowerCase().includes("basic") ? "Logistic Regression" : model.name.includes("Pro") ? "FastText-style" : "DistilBERT"}
+                              {model.name.toLowerCase().includes("basic") ? "Logistic Regression" : tier==="pro" ? "FastText-style" : "DistilBERT"}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="px-3 py-6">
                         <div className="flex gap-8 text-xs">
                           {model.metrics ? (
                             <>
@@ -219,7 +198,7 @@ export default function RegistryScreen() {
                           )}
                         </div>
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="px-3 py-6">
                         <span
                           className={clsx(
                             "px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest border",
@@ -233,7 +212,7 @@ export default function RegistryScreen() {
                           {model.current_stage || "None"}
                         </span>
                       </td>
-                      <td className="px-8 py-6 text-right">
+                      <td className="px-3 py-6 text-right">
                         {model.current_stage === "Production" ? (
                           <div className="bg-teal-500 text-white p-2 rounded-xl inline-flex shadow-lg shadow-teal-100">
                             <ShieldCheck className="w-5 h-5" />
@@ -243,13 +222,13 @@ export default function RegistryScreen() {
                             onClick={() =>
                               handleDeploy(model.version, model.name)
                             }
-                            disabled={!!deploying || !models.some(m=>m.current_stage==="Production") || !["Candidate","Rollback"].includes(model.current_stage) || runs.some(r=>r.status==="queued") || (model.current_stage==="Candidate" && models.some(m=>m.current_stage==="Production" && m.version!=="1"))}
+                            disabled={!!deploying || !models.some(m=>m.current_stage==="Production") || !["Candidate","Rollback"].includes(model.current_stage) || active || !["admin","ai_engineer"].includes(user?.role || "")}
                             className="bg-brand text-slate-900 p-3 rounded-xl hover:scale-110 transition-all disabled:bg-slate-100 disabled:text-slate-300 shadow-xl shadow-brand/20"
                           >
                             {deploying === model.version ? (
                               <Loader2 className="w-5 h-5 animate-spin" />
                             ) : (
-                              <span className="text-xs">{model.current_stage==="Rollback"?"Rollback":model.current_stage==="Candidate"?"Promote":"Blocked"}</span>
+                              <span className="text-xs">{model.current_stage==="Rollback"?"Rollback":model.current_stage==="Candidate"?"Promote":model.current_stage}</span>
                             )}
                           </button>
                         )}
@@ -274,9 +253,9 @@ export default function RegistryScreen() {
               <table className="w-full text-left">
                 <thead className="sticky top-0 bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-widest z-10">
                   <tr>
-                    <th className="px-8 py-4">Pipeline</th>
-                    <th className="px-8 py-4">Status</th>
-                    <th className="px-8 py-4 text-right">Link</th>
+                    <th className="px-3 py-4">Pipeline</th>
+                    <th className="px-3 py-4">Status</th>
+                    <th className="px-3 py-4 text-right">Link</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -286,7 +265,7 @@ export default function RegistryScreen() {
                         key={run.id}
                         className="hover:bg-slate-50/30 transition-colors group"
                       >
-                        <td className="px-8 py-5">
+                        <td className="px-3 py-5">
                           <p className="text-sm font-bold text-slate-900 line-clamp-1">
                             {run.details}
                           </p>
@@ -294,7 +273,7 @@ export default function RegistryScreen() {
                             {new Date(run.time).toLocaleString()}
                           </p>
                         </td>
-                        <td className="px-8 py-5">
+                        <td className="px-3 py-5">
                           <span
                             className={clsx(
                               "px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-tighter border",
@@ -309,7 +288,7 @@ export default function RegistryScreen() {
                             {run.status}
                           </span>
                         </td>
-                        <td className="px-8 py-5 text-right">
+                        <td className="px-3 py-5 text-right">
                           <a
                             href={run.raw?.html_url}
                             target="_blank"

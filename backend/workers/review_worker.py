@@ -5,15 +5,15 @@ from repositories import predictions as prediction_repository
 
 import json
 from db.runtime import SessionLocal, redis_client
-from db.models import Ticket
+from db.models import Project
 from core.config import QUEUE_NAME
 from services.routing import resolve_project_routing, predict_review_two_tier, call_emotion_tier
-from services.notifications import check_and_trigger_alerts
+
 from core.timestamps import review_timestamp
 
 
 def process_review(data, db_session):
-    """Predict, persist, create a negative ticket and evaluate alerts for one item."""
+    """Predict and persist within the original webhook session."""
     pid, txt = data["project_id"], data["text"]
     msg_ts = review_timestamp(data.get("timestamp"))
     # Per-workspace routing: manual fixed tier or the shared Basic/VIP controller.
@@ -42,6 +42,9 @@ def process_review(data, db_session):
         serving_fields = {"apply_mode": "manual", "routed_tier": manual_tier}
     serving_fields.update(emotion=res["emotion"], emotion_labels=res["emotion_labels"])
 
+    project=db_session.query(Project).populate_existing().filter_by(id=pid).with_for_update().first()
+    if not project or project.monitor_strategy=="crawler" or project.source_epoch!=data.get("source_epoch","initial"):
+        return
     prediction_repository.insert_one(
         {
             "text": txt,
@@ -51,21 +54,13 @@ def process_review(data, db_session):
             "user": data.get("user_id", "worker"),
             "timestamp": msg_ts,
             "source": "webhook_async",
+            "source_epoch": project.source_epoch,
             **serving_fields,
             "model_version": m_version,
             "rating": data.get("rating"),
             "app_version": data.get("app_version"),
         }
     )
-
-    if sent == "negative":
-        db_session.add(
-            Ticket(project_id=pid, review_text=txt, sentiment_score="negative")
-        )
-        db_session.commit()
-
-    # Check Thresholds for this project
-    check_and_trigger_alerts(pid, db_session)
 
 
 def redis_worker(stop_event):

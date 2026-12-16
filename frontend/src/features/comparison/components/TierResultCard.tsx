@@ -11,57 +11,20 @@ export const TierResultCard = ({
   data: TierPrediction;
 }) => {
   const isError = !data.emotion;
+  const ms = (n?:number) => n == null ? "—" : n.toFixed(1)+" ms";
   return (
-    <div
-      className={clsx(
-        "bg-white p-6 rounded-[2.5rem] border shadow-sm transition-all hover:shadow-xl group relative overflow-hidden flex flex-col items-center text-center",
-        isError ? "border-slate-100 opacity-50" : "border-slate-50",
-      )}
-    >
-      <div className="absolute top-0 left-0 w-full h-1 bg-brand opacity-0 group-hover:opacity-100 transition-opacity"></div>
-      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-4">
-        {tier}
-      </span>
-
-      <div
-        className={clsx(
-          "w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-xl transition-transform group-hover:scale-110",
-          data.emotion ? emotionStyle[data.emotion] : "bg-slate-100 text-slate-400",
-        )}
-      >
-        <Sparkles className="w-6 h-6" />
+    <article className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <h3 className="font-black uppercase">{tier} <span className="text-xs text-slate-500 normal-case">{data.version}</span></h3>
+        <span className={clsx("rounded-xl px-3 py-1 font-bold uppercase",data.emotion && emotionStyle[data.emotion])}>
+          {isError ? "Offline" : emotionName(data.emotion)}
+        </span>
       </div>
-
-      <h3 className="text-lg font-semibold text-slate-900 uppercase tracking-tighter mb-1">
-        {isError ? "OFFLINE" : emotionName(data.emotion)}
-      </h3>
-      <p className="text-xs font-bold text-slate-400 mb-4 uppercase tracking-widest">
-        {isError
-          ? "Service Unavailable"
-          : `${(data.confidence * 100).toFixed(1)}% Model score`}
-      </p>
-
-      <div className="mt-auto w-full pt-4 border-t border-slate-50 space-y-2">
-        <div className="flex justify-between items-center">
-          <span className="text-[11px] font-bold text-slate-300 uppercase">
-            Version
-          </span>
-          <span className="text-[11px] font-bold text-slate-500">
-            {data.version}
-          </span>
-        </div>
+      <div className="grid grid-cols-3 text-xs gap-2 text-slate-500">
+        <p>Model score<b className="block text-slate-900 mt-1">{data.confidence == null ? "—" : (data.confidence*100).toFixed(1)+"%"}</b></p>
+        <p>Inference<b className="block text-slate-900 mt-1">{ms(data.inference_time_ms)}</b></p>
+        <p>HTTP total<b className="block text-slate-900 mt-1">{ms(data.http_ms)}</b></p>
       </div>
-    </div>
+    </article>
   );
 };
-export const CheckCircle2 = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth="3"
-  >
-    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-  </svg>
-);

@@ -1,4 +1,6 @@
 "use client";
+import { StoreHelp } from "@/features/connectors/components/StoreHelp";
+
 
 import type { HubController } from "@/features/hub/hooks/useHubController";
 import { Database, Download, Loader2 } from "lucide-react";
@@ -48,9 +50,10 @@ export function HarvesterCard({
             type="text"
             value={harvestId}
             onChange={(e) => setHarvestId(e.target.value)}
-            placeholder="App ID (e.g. com.spotify.music)"
+            placeholder="Application ID or store URL"
             className="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none"
           />
+          <StoreHelp platform={harvestPlatform}/>
           <button
             type="submit"
             disabled={harvesting || !harvestId.trim()}

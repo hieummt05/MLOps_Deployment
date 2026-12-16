@@ -1,37 +1,30 @@
-name: Build Basic candidate
-run-name: Basic release ${{ inputs.request_id }}
+name: Reconcile model releases
 on:
   workflow_dispatch:
-    inputs:
-      request_id: {type: string, required: true}
-      version: {type: string, required: true}
-      artifact: {type: string, required: true}
-      sha256: {type: string, required: true}
-
+  schedule:
+    - cron: '*/5 * * * *'
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: model-release-operator
+  cancel-in-progress: false
 jobs:
-  build:
+  reconcile:
     if: github.ref == 'refs/heads/main'
     runs-on: mlops-gcp-harbor
-    timeout-minutes: 20
-    env:
-      REQUEST_ID: ${{ inputs.request_id }}
-      VERSION: ${{ inputs.version }}
-      ARTIFACT: ${{ inputs.artifact }}
-      EXPECTED: ${{ inputs.sha256 }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Verify candidate and publish only (no cluster credentials)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: deploy
+          path: desired
+      - name: Publish one approved digest and await live verification
         env:
           HARBOR_USER: ${{ secrets.GCP_HARBOR_USERNAME }}
           HARBOR_PASS: ${{ secrets.GCP_HARBOR_PASSWORD }}
-        run: python3 scripts/lifecycle/build.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: basic-digest
-          path: basic-digest.json
-          if-no-files-found: error
-          retention-days: 3
+          OPERATOR_IP: ${{ vars.GCP_OPERATOR_IP }}
+          RELEASE_KEY: ${{ secrets.GCP_RELEASE_KEY }}
+        run: python3 scripts/lifecycle/drain.py

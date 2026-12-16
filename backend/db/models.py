@@ -49,6 +49,7 @@ class Project(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     slack_webhook = Column(String, nullable=True)
     support_email = Column(String, nullable=True)
+    source_epoch = Column(String, nullable=False, default="initial")
     monitor_strategy = Column(String, nullable=True)  # "crawler", "webhook"
     apply_mode = Column(
         String, default="manual"

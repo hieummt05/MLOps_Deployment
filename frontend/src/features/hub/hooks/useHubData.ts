@@ -1,10 +1,11 @@
 "use client";
-import * as alertsApi from "@/features/alerts/api";
+import {sourceInfo} from "@/features/connectors/api";
+import type {StoreInfo} from "@/features/connectors/api";
 import * as analyticsApi from "@/features/analytics/api";
 import * as modelManagementApi from "@/features/model-management/api";
 import * as reviewsApi from "@/features/reviews/api";
 import * as workspacesApi from "@/features/workspaces/api";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { HubState } from "./useHubState";
 export function useHubData({
   activeProject,
@@ -56,7 +57,12 @@ export function useHubData({
   | "authLoading"
   | "router"
 >) {
+  const [source,setSource]=useState<StoreInfo | null>(null);
+  const [loadedProject,setLoadedProject]=useState<number|null>(null);
+  const generation=useRef(0);
   const fetchData = useCallback(async () => {
+    const request=++generation.current;
+    const project=activeProject?.id ?? null;
     try {
       const token = localStorage.getItem("token");
       const headers = { Authorization: `Bearer ${token}` };
@@ -88,6 +94,7 @@ export function useHubData({
             }),
       ]);
 
+      if(request!==generation.current)return;
       setStats(statsRes.data);
       setMonthlyData(analyticsRes.data || []);
       setProjects(projectsRes.data || []);
@@ -104,8 +111,7 @@ export function useHubData({
 
       if (activeProject) {
         const [
-          alertsRes,
-          ticketsRes,
+          sourceRes,
           detailsRes,
           issuesRes,
           posIssuesRes,
@@ -114,8 +120,7 @@ export function useHubData({
           heatmapRes,
           ratingRes,
         ] = await Promise.all([
-          alertsApi.listAlerts({ headers, params }),
-          alertsApi.listTickets({ headers, params }),
+          sourceInfo({headers,params}),
           workspacesApi.getApiProjectsById(activeProject.id, { headers }),
           analyticsApi.getApiAnalyticsTopIssues({ headers, params }),
           analyticsApi.getApiAnalyticsTopPositiveIssues({ headers, params }),
@@ -127,8 +132,8 @@ export function useHubData({
           analyticsApi.getApiAnalyticsHeatmap({ headers, params }),
           analyticsApi.getApiAnalyticsRatingDistribution({ headers, params }),
         ]);
-        setAlertRules(alertsRes.data || []);
-        setTickets(ticketsRes.data || []);
+        if(request!==generation.current)return;
+        setSource(sourceRes.data);
         setSlackUrl(detailsRes.data.slack_webhook || "");
         setSupportEmail(detailsRes.data.support_email || "");
         setTopIssues(issuesRes.data || []);
@@ -138,6 +143,7 @@ export function useHubData({
         setHeatmapData(heatmapRes.data || []);
         setRatingDist(ratingRes.data || []);
       }
+      setLoadedProject(project);
     } catch (err) {
       console.error("Fetch failed", err);
     } finally {
@@ -173,7 +179,11 @@ export function useHubData({
       router.push("/login");
       return;
     }
+    setLoadedProject(null);
+    setMonthlyData([]);
+    setFullHistory([]);
     fetchData();
+    return ()=>{generation.current++};
   }, [user, authLoading, activeProject, fetchData, router]);
-  return { fetchData };
+  return { fetchData, source,loadedProject };
 }

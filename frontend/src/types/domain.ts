@@ -75,6 +75,8 @@ export interface RatingDatum {
   count: number;
 }
 export interface Review {
+  source_epoch?: string;
+  source?: string;
   id: string;
   text: string;
   sentiment: Sentiment;
@@ -125,6 +127,8 @@ export interface RegisteredModel {
   metrics: ModelMetrics;
 }
 export interface TierPrediction {
+  http_ms?: number;
+  inference_time_ms?: number;
   emotion?: Emotion;
   error?: string;
   confidence: number;
@@ -157,6 +161,8 @@ export interface PredictionResult {
     final_tier: string;
     basic_score?: number;
     threshold?: number;
+    reason?: string;
+    total_ms?: number;
   };
 }
 export interface CsvRow {
@@ -215,7 +221,7 @@ export interface AirflowRun {
   state: string;
   execution_date: string;
   html_url?: string;
-  conf?: { data_source?: string };
+  conf?: { data_source?: string; tier?: string; finished?: string; run_id?: string };
 }
 export interface DisplayRun {
   id: string | number;

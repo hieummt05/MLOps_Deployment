@@ -28,6 +28,8 @@ def test_pipeline_status_uses_fake_github_and_airflow(client, auth, monkeypatch)
 def test_google_play_sync_is_mocked_and_deduplicated(
     client, auth, resources, monkeypatch
 ):
+    from workers import crawl
+    monkeypatch.setattr(connectors.stores, "validate", lambda platform,key:key)
     response = client.post(
         "/connectors",
         params={"project_id": 1, "platform": "Google Play", "app_id": "test.app"},
@@ -45,16 +47,20 @@ def test_google_play_sync_is_mocked_and_deduplicated(
         "reviewCreatedVersion": "1",
     }
     scraper = Mock(return_value=([item, item], None))
-    monkeypatch.setattr(connectors, "reviews", scraper)
+    monkeypatch.setattr(connectors.stores, "reviews", scraper)
     monkeypatch.setattr(
         http,
         "post",
         Mock(
-            return_value=Mock(json=lambda: {"sentiment": "positive", "confidence": 0.9})
+            return_value=Mock(json=lambda: {"emotion_labels":["joy"], "confidence": 0.9})
         ),
     )
     result = client.post(f"/connectors/sync/{connector_id}", headers=auth)
-    assert result.json()["synced_count"] == 1
+    assert result.status_code == 202
+    jid=result.json()["job_id"]
+    assert client.post(f"/connectors/sync/{connector_id}",headers=auth).json()["job_id"]==jid
+    crawl.execute(jid)
+    assert client.get("/api/connectors/jobs/"+jid,headers=auth).json()["saved"]==1
     assert resources.mongo_database.predictions_log.count_documents({}) == 1
     assert scraper.call_count == 2
     # Model service does not use the former backend admin-bypass credential.

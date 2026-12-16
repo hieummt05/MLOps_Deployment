@@ -28,16 +28,13 @@ def test_worker_preserves_client_timestamp(resources, monkeypatch):
             return_value=Mock(json=lambda: {"emotion_labels": ["anger"], "confidence": 0.9})
         ),
     )
-    alerts = Mock()
-    monkeypatch.setattr(review_worker, "check_and_trigger_alerts", alerts)
     review_worker.redis_worker(stop)
     saved = resources.mongo_database.predictions_log.find_one()
     assert saved["timestamp"] == datetime(2026, 1, 2, 3, 4, 5)
-    assert alerts.call_count == 1
     from db.models import Ticket
 
     with resources.session_factory() as db:
-        assert db.query(Ticket).count() == 1
+        assert db.query(Ticket).count() == 0
 
 
 def test_missing_registry_metrics_are_null(monkeypatch):
@@ -90,7 +87,6 @@ def test_worker_continues_after_missing_timestamp(resources, monkeypatch):
     monkeypatch.setattr(
         http, "post", Mock(return_value=Mock(json=lambda: {"emotion_labels": ["joy"]}))
     )
-    monkeypatch.setattr(review_worker, "check_and_trigger_alerts", Mock())
     before = datetime.utcnow()
     review_worker.redis_worker(stop)
     records = list(resources.mongo_database.predictions_log.find())

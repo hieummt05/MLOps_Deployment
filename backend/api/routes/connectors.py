@@ -51,7 +51,7 @@ def delete_connector(
     )
 
 
-@api_router.post("/connectors/sync/{connector_id}")
+@api_router.post("/connectors/sync/{connector_id}",status_code=202)
 def sync_connector(
     connector_id: int,
     db: Session = Depends(get_db),
@@ -80,3 +80,17 @@ def harvest_data(
 def compare_tiers(review_text: str, current_user: User = Depends(get_current_user)):
     """HTTP adapter; workflow lives in services.connectors."""
     return service.compare_tiers(review_text=review_text, current_user=current_user)
+
+@api_router.get("/connectors/jobs/{job_id}")
+def get_sync_job(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return service.job_details(job_id,db,current_user)
+
+
+@api_router.get("/connectors/source")
+def get_source(project_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return service.source_info(project_id,db,current_user)
+
+
+@api_router.get("/connectors/validate")
+def validate_source(platform: str, app_id: str, current_user: User = Depends(get_current_user)):
+    return {"app_id":service.stores.validate(platform,app_id)}

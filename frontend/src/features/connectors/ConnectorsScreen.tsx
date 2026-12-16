@@ -1,4 +1,6 @@
 "use client";
+import {StoreHelp} from "./components/StoreHelp";
+import {RenameProject} from "@/features/workspaces/components/RenameProject";
 import { clsx } from "clsx";
 import {
   AlertCircle,
@@ -43,8 +45,6 @@ export default function ConnectorsScreen() {
     setNewAppId,
     newPlatform,
     setNewPlatform,
-    alerts,
-    setAlerts,
     fullProject,
     setFullProject,
     currentMode,
@@ -58,11 +58,10 @@ export default function ConnectorsScreen() {
     setStrategy,
     handleDeleteSource,
     handleTestPayload,
-    handleDeleteAlert,
   } = useConnectors();
   if (
     authLoading ||
-    (loading && !sources.length && !alerts.length && currentMode === "NONE")
+    (loading && !sources.length && currentMode === "NONE")
   ) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
@@ -137,6 +136,7 @@ export default function ConnectorsScreen() {
           <h1 className="text-4xl font-black text-gray-900 flex items-center gap-3">
             Automation Hub
           </h1>
+          {fullProject && <RenameProject project={fullProject} onRename={name=>setFullProject({...fullProject,name})}/>}
         </div>
 
         <div className="flex items-center gap-4">
@@ -173,17 +173,7 @@ export default function ConnectorsScreen() {
                 Webhook
               </button>
             )}
-            <button
-              onClick={() => setActiveTab("alerts")}
-              className={clsx(
-                "px-5 py-2 rounded-xl font-bold text-xs transition-all",
-                activeTab === "alerts"
-                  ? "bg-white shadow-sm"
-                  : "text-slate-500",
-              )}
-            >
-              Alerts
-            </button>
+
           </div>
         </div>
       </div>
@@ -243,10 +233,11 @@ export default function ConnectorsScreen() {
                     type="text"
                     value={newAppId}
                     onChange={(e) => setNewAppId(e.target.value)}
-                    placeholder="e.g. com.spotify.music"
+                    placeholder="Application ID or store URL"
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl font-bold text-sm"
                     required
                   />
+                  <StoreHelp platform={newPlatform}/>
                 </div>
                 <button
                   type="submit"
@@ -397,40 +388,6 @@ export default function ConnectorsScreen() {
         </div>
       )}
 
-      {activeTab === "alerts" && (
-        <div className="bg-slate-900 p-10 rounded-[3rem] shadow-2xl text-white">
-          <h2 className="text-2xl font-black mb-8 flex items-center gap-3">
-            <Bell className="text-brand" /> Smart Alert Rules
-          </h2>
-          <div className="space-y-4">
-            {alerts.map((a) => (
-              <div
-                key={a.id}
-                className="p-4 bg-white/5 border border-white/10 rounded-2xl flex justify-between items-center group"
-              >
-                <div>
-                  <p className="font-bold">{a.name}</p>
-                  <p className="text-xs text-slate-400 uppercase">
-                    Trigger: {">"}
-                    {a.threshold}% Negative
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleDeleteAlert(a.id)}
-                  className="opacity-0 group-hover:opacity-100 text-rose-500 hover:bg-rose-500/10 p-2 rounded-xl transition-all"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-            {alerts.length === 0 && (
-              <div className="py-20 text-center text-slate-500 italic font-medium">
-                No alerts configured.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -18,11 +18,18 @@ def get_audit_logs(db: Session = None, current_user: User = None):
     return repository.recent_audit_logs(db)
 
 
+def monitor_scope(project):
+    query={"project_id":{"$in":[project.id,str(project.id)]}}
+    if project.monitor_strategy or project.source_epoch!="initial":
+        query["source_epoch"]=project.source_epoch
+        query["source"]={"crawler":"crawler","webhook":"webhook_async"}.get(project.monitor_strategy,"unconfigured")
+    return query
+
+
 def get_stats(project_id: int = None, db: Session = None, current_user: User = None):
     query = {}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
     elif current_user.role not in ["admin", "ai_engineer", "analyst"]:
         query["project_id"] = {
             "$in": [
@@ -47,8 +54,7 @@ def get_monthly_analytics(
 ):
     query = {}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
     elif current_user.role not in ["admin", "ai_engineer", "analyst"]:
         query["project_id"] = {
             "$in": [
@@ -118,8 +124,7 @@ def get_top_issues(
 ):
     query = {"sentiment": "negative"}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
 
     cursor = prediction_repository.find(query).sort("timestamp", -1).limit(1000)
     words = {}
@@ -161,8 +166,7 @@ def get_top_positive_issues(
 ):
     query = {"sentiment": "positive"}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
 
     cursor = prediction_repository.find(query).sort("timestamp", -1).limit(1000)
     words = {}
@@ -210,8 +214,7 @@ def get_version_negative_sentiment(
 ):
     query = {}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
 
     cursor = prediction_repository.find(query)
     versions = {}
@@ -242,8 +245,7 @@ def get_version_sentiment(
 ):
     query = {}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
 
     cursor = prediction_repository.find(query)
     versions = {}
@@ -277,8 +279,7 @@ def get_version_sentiment(
 def get_heatmap(project_id: int = None, db: Session = None, current_user: User = None):
     query = {}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
 
     cursor = prediction_repository.find(query)
     heatmap = {}  # (day, hour) -> count
@@ -311,8 +312,7 @@ def get_rating_distribution(
 ):
     query = {}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
 
     cursor = prediction_repository.find(query)
     dist = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
@@ -328,8 +328,7 @@ def get_daily_analytics(
 ):
     query = {}
     if project_id:
-        verify_project_access(project_id, current_user, db)
-        query["project_id"] = {"$in": [project_id, str(project_id)]}
+        query.update(monitor_scope(verify_project_access(project_id,current_user,db)))
     elif current_user.role not in ["admin", "ai_engineer", "analyst"]:
         query["project_id"] = {
             "$in": [
@@ -401,6 +400,7 @@ def get_history(project_id: int = None, db: Session = None, current_user: User =
         history.append(
             {
                 "id": str(d["_id"]),
+                "source": d.get("source"), "source_epoch": d.get("source_epoch","legacy"),
                 "text": d.get("text", "No Content"),
                 "emotion": emotion_of(d),
                 "emotion_corrected": d.get("emotion_corrected"),

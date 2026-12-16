@@ -71,7 +71,7 @@ export default function TrainingScreen() {
             Training <span className="text-brand">Management</span>
           </h1>
           <p className="text-gray-500 mt-2">
-            Basic demo · 50,000 training rows + 100 synthetic examples. Validation: 407 separate rows.
+            Basic: full classifier · Pro and VIP: frozen encoder, new head · 50,000 training rows + 100 synthetic examples. Validation: 407 separate rows.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-end">
@@ -195,7 +195,7 @@ export default function TrainingScreen() {
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "basic", name: "Basic" },
+                  { id: "basic", name: "Basic" }, {id:"pro",name:"Pro"}, {id:"vip",name:"VIP"},
                 ].map((tier) => (
                   <div
                     key={tier.id}
@@ -257,6 +257,7 @@ export default function TrainingScreen() {
                         </p>
                         <p className="text-xs text-slate-400 mt-0.5">
                           {run.details}
+                          {"conf" in run.raw && run.raw.conf?.run_id && <a className="block text-emerald-700" href={serviceLinks.mlflow+"#/experiments/3/runs/"+run.raw.conf.run_id} target="_blank" rel="noreferrer">MLflow run ↗</a>}
                         </p>
                       </td>
                       <td className="px-8 py-5">

@@ -40,10 +40,12 @@ def ensure_admin(db):
 def migrate_db():
     db = SessionLocal()
     try:
-        # MongoDB Index for de-duplication
+        db.execute(text("ALTER TABLE projects ADD COLUMN IF NOT EXISTS source_epoch VARCHAR NOT NULL DEFAULT 'initial'"))
+        db.commit()
+        preds_log_col.create_index([(k,1) for k in ("project_id","source_epoch","platform","app_id","store_review_id")],
+            unique=True,partialFilterExpression={"store_review_id":{"$exists":True}},name="per_source_review")
+        # Old crawler records are kept, never merged across projects.
         try:
-            # Ensure unique index on reviewId to prevent duplicate scrapes
-            preds_log_col.create_index("reviewId", unique=True, sparse=True)
             mongo_db["training_datasets"].create_index(
                 [("text", 1), ("dataset_name", 1)], unique=True
             )

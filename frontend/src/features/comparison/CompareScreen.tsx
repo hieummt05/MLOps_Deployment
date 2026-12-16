@@ -7,24 +7,7 @@ import { TierResultCard } from "./components/TierResultCard";
 import { useComparison } from "./hooks/useComparison";
 
 export default function CompareScreen() {
-  const {
-    user,
-    authLoading,
-    router,
-    models,
-    setModels,
-    loadingModels,
-    setLoadingModels,
-    compareText,
-    setCompareText,
-    results,
-    setResults,
-    comparing,
-    setComparing,
-    fetchData,
-    benchmarkData,
-    handleCompare,
-  } = useComparison();
+  const {compareText,setCompareText,results,comparing,handleCompare} = useComparison();
 
   return (
     <div className="max-w-[1600px] mx-auto py-10 px-8 animate-in fade-in duration-700 pb-20">
@@ -78,104 +61,26 @@ export default function CompareScreen() {
                   {comparing ? "Neural Processing..." : "Run Benchmarking"}
                 </button>
                 <p className="text-slate-500 text-xs font-bold uppercase tracking-widest text-center">
-                  Broadcasts to 5 independent Kubernetes pods.
+                  One review · Three models · Independent predictions
                 </p>
               </div>
             </form>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Intelligence Benchmarking */}
-        <div className="space-y-8 h-full">
-          <div className="flex items-center gap-4 px-2">
-            <div className="bg-brand p-3 rounded-2xl text-slate-900 shadow-lg shadow-brand/20">
-              <BarChart3 className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight uppercase">
-                Intelligence Benchmarking
-              </h2>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                Performance visualization (Accuracy vs Latency)
-              </p>
-            </div>
-          </div>
-
-          {loadingModels ? (
-            <div className="h-[400px] flex items-center justify-center bg-slate-50 rounded-[3rem] border border-dashed border-slate-200">
-              <Loader2 className="w-8 h-8 animate-spin text-slate-300" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4">
-              {benchmarkData.map((data, idx) => (
-                <div
-                  key={data.key}
-                  className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm relative overflow-hidden group hover:shadow-md transition-all"
-                >
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-sm font-semibold text-slate-900 uppercase tracking-tight">
-                      {data.name}
-                    </h3>
-                    <div className="bg-slate-900 text-brand px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-tighter">
-                      v{data.version}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-8">
-                    <div>
-                      <div className="flex justify-between text-[11px] font-bold text-slate-400 uppercase mb-1.5">
-                        <span>Accuracy</span>
-                        <span>{formatPercent(data.accuracy)}</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-slate-50 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-emerald-500 rounded-full transition-all duration-1000"
-                          style={{
-                            width: `${data.accuracy === null ? 0 : data.accuracy * (data.accuracy > 1 ? 1 : 100)}%`,
-                          }}
-                        ></div>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-[11px] font-bold text-slate-400 uppercase mb-1.5">
-                        <span>Latency</span>
-                        <span>{formatLatency(data.latency)}</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-slate-50 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-amber-400 rounded-full transition-all duration-1000"
-                          style={{
-                            width: `${Math.min(100, ((data.latency ?? 0) / 200) * 100)}%`,
-                          }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <section className="space-y-4" aria-live="polite">
+          <h2 className="flex gap-2 items-center text-2xl font-black text-slate-900">
+            <BarChart3 className="text-brand"/> Aggregation Results
+          </h2>
+          {["basic","pro","vip"].map(tier=>results?.[tier] ?
+            <TierResultCard key={tier} tier={tier} data={results[tier]} /> :
+            <div key={tier} className="rounded-3xl border bg-white p-8 flex justify-between">
+              <b className="uppercase">{tier}</b>
+              <span className="text-slate-500">{comparing ? "Analyzing…" : "Awaiting a review"}</span>
+            </div>)}
+          <p className="text-xs text-slate-500">Model scores are not calibrated probabilities. HTTP time includes inference and network overhead.</p>
+        </section>
       </div>
-
-      {/* BOTTOM SECTION: Aggregation Results */}
-      {results && (
-        <div className="animate-in slide-in-from-bottom duration-700 mb-20">
-          <div className="flex items-center gap-4 mb-10">
-            <div className="bg-slate-900 p-3 rounded-2xl text-brand shadow-lg">
-              <Sparkles className="w-6 h-6 fill-brand" />
-            </div>
-            <h2 className="text-3xl font-black text-slate-900 tracking-tight uppercase">
-              Aggregation Results
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {["basic", "pro", "vip"].map((tier) => (
-              <TierResultCard key={tier} tier={tier} data={results[tier]} />
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

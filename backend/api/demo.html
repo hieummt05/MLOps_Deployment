@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SentimentAI · Demo</title>
+<style>body{font:16px system-ui;background:#f5f8fb;color:#132036;margin:8vh auto;padding:1rem;max-width:740px}section{background:white;border-radius:1rem;padding:2rem}button,input,textarea{font:inherit;padding:.8rem;border-radius:.7rem;border:1px solid #bbc9d7;margin:.5rem 0;max-width:100%;box-sizing:border-box}button{background:#112037;color:white;cursor:pointer}button:hover{background:#097451}pre{white-space:pre-wrap}textarea{width:100%}</style>
+<h1>SentimentAI · Prediction demo</h1>
+<section id="login"><form><label>Demo access code <input required type="password"></label> <button>Log in</button></form></section>
+<section hidden id="work"><label>Review<textarea rows="4" placeholder="Enter a review"></textarea></label>
+<button data-mode="instant">Instant · Auto Apply</button> <button data-mode="compare">Compare</button>
+<hr><label>CSV · up to 150 reviews <input type="file" accept=".csv"></label><button data-mode="bulk">Bulk · Auto Routing</button>
+<p>Use synthetic examples only. Sessions last 15 minutes.</p><button onclick="location.reload()">Log out</button></section><pre role="status"></pre>
+<script>
+const $=s=>document.querySelector(s);let session="";
+async function send(action,body){
+ const out=$("pre");out.textContent="Working…";
+ try{
+ const r=await fetch("/api/"+action,{method:"POST",headers:{"Content-Type":"text/plain",Authorization:session},body});
+ if(!r.ok){if(r.status===401){$("#work").hidden=true;$("#login").hidden=false}throw Error("Request failed: "+r.status)}
+ const data=await r.json();
+ if(action==="login"){session=data.session;$("#work").hidden=false;$("#login").hidden=true;$("form").reset();out.textContent=""}
+ else out.textContent=JSON.stringify(data,null,2)
+ }catch(e){out.textContent=e.message}
+}
+$("form").onsubmit=e=>{e.preventDefault();send("login",$("input").value)};
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=async()=>{const mode=b.dataset.mode;
+if(mode==="bulk"){const f=$("input[type=file]").files[0];if(!f||f.size>262144){$("pre").textContent="Select a CSV up to 256 KiB.";return}await send(mode,await f.text())}else await send(mode,$("textarea").value)});
+</script></html>

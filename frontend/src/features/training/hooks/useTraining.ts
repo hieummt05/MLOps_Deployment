@@ -67,7 +67,7 @@ export function useTraining() {
         status: r.state,
         time: r.execution_date,
         details: r.conf?.data_source
-          ? `Source: ${r.conf.data_source.split("/").pop()}`
+          ? `${r.conf.tier?.toUpperCase() || "Basic"} · 50K + 100 · ${r.dag_run_id} ${r.conf.finished ? " · ended "+new Date(r.conf.finished).toLocaleString() : ""}`
           : "Spotify Sentiment Pipeline",
         raw: r,
       }));
