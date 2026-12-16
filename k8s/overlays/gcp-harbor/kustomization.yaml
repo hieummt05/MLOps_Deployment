@@ -6,6 +6,7 @@ resources:
 - airflow-demo.yaml
 - lifecycle.yaml
 - operator.yaml
+- gateway.yaml
 configMapGenerator:
 - name: lifecycle-code
   namespace: mlops-sentiment

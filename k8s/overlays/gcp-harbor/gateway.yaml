@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prediction-gateway, namespace: mlops-sentiment}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: prediction-gateway}}
+  template:
+    metadata:
+      labels: {app: prediction-gateway}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: demo-pull}]
+      containers:
+      - name: gateway
+        image: asia-southeast1-docker.pkg.dev/core-trees-517508-d5/mlops-k3s/backend
+        command: ["uvicorn","api.public_demo:app","--host","0.0.0.0","--port","8080","--no-access-log"]
+        env:
+        - name: PREDICTION_PASSWORD
+          valueFrom: {secretKeyRef: {name: prediction-demo, key: password}}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+        resources: {requests: {cpu: 50m, memory: 192Mi}, limits: {cpu: "1", memory: 512Mi}}
+        readinessProbe:
+          httpGet: {port: 8080, path: /healthz}
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prediction-gateway, namespace: mlops-sentiment}
+spec:
+  type: NodePort
+  selector: {app: prediction-gateway}
+  ports: [{port: 80, targetPort: 8080, nodePort: 31243}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prediction-gateway, namespace: mlops-sentiment}
+spec:
+  podSelector: {matchLabels: {app: prediction-gateway}}
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+    ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+  - to:
+    - podSelector:
+        matchExpressions: [{key: app, operator: In, values: [model-service,model-pro,model-vip,model-router]}]
+    ports: [{port: 8000, protocol: TCP}]
