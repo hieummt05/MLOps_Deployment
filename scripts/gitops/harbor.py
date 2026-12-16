@@ -58,7 +58,9 @@ def build(images):
     for service, image in images.items():
         print("Building", image, flush=True)
         # Podman 4 does not reliably invalidate RUN cache when bind inputs change.
-        sp.run([*PODMAN, "build", "--layers=false", "--no-cache", "--pull=missing",
+        # Use the VM's GCE DNS directly in this GCP-only build. Avoid sharing
+        # the host network or changing DNS for K3s and serving containers.
+        sp.run([*PODMAN, "build", "--dns=169.254.169.254", "--layers=false", "--no-cache", "--pull=missing",
                 "--tag", image, service], check=True)
 
 
