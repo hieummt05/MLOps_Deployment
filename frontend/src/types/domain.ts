@@ -227,7 +227,7 @@ export interface SystemConfig {
   apply_mode: string;
 }
 export interface WorkflowRun {
-  id: number;
+  id: string | number;
   path?: string;
   conclusion?: string | null;
   status: string;

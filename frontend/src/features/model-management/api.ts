@@ -18,7 +18,7 @@ export function listGithubRuns(config?: AxiosRequestConfig) {
 }
 
 export function promoteModel(data?: unknown, config?: AxiosRequestConfig) {
-  return client.post<ActionResponse>("/api/deploy-model", data, config);
+  return client.post<ActionResponse & { id?: string; time?: number }>("/api/deploy-model", data, config);
 }
 
 export function triggerDeployment(data?: unknown, config?: AxiosRequestConfig) {

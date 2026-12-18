@@ -359,6 +359,31 @@ test("registry follows a global Pro release without refresh", async ({page})=>{
   await expect(page.locator("tr").filter({hasText:"v2 ·"})).toContainText("Production");
 });
 
+test("registry warns during the first five minutes and surfaces early release failures", async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("token","browser-test-token");
+    localStorage.setItem("role","admin");
+    localStorage.setItem("username","admin");
+  });
+  let status = "queued";
+  const created_at = new Date(Date.now() - 30000).toISOString();
+  await page.route("**/api/models", route => route.fulfill({json:[
+    {name:"Emotion-50K-basic",version:"7",current_stage:"Candidate"},
+    {name:"Emotion-50K-basic",version:"1",current_stage:"Production"},
+  ]}));
+  await page.route("**/api/github/runs", route => route.fulfill({json:[
+    {id:"release7",name:"BASIC v1 → v7",status,created_at,path:"basic_release.yml"},
+  ]}));
+  await page.goto("/admin/registry");
+  const warning = page.getByRole("region", { name: "Release warning" }).getByRole("alert");
+  await expect(warning).toContainText("Release queued");
+  await expect(page.getByRole("link",{name:"Reconcile model releases"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Promote"})).toBeDisabled();
+  status = "failed";
+  await expect(warning).toContainText("Release failed", { timeout: 6500 });
+  await expect(page.getByRole("button",{name:"Promote"})).toBeEnabled();
+});
+
 test("Training Management links to the private Airflow UI", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("token", "browser-test-token");

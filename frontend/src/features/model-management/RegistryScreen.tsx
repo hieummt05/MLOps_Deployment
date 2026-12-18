@@ -6,7 +6,6 @@ import { clsx } from "clsx";
 import {
   Activity,
   AlertCircle,
-  CheckCircle2,
   ExternalLink,
   Layers,
   Loader2,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { useRegistry } from "./hooks/useRegistry";
+import { ReleaseNotice } from "./ReleaseNotice";
 
 export default function RegistryScreen() {
   const {
@@ -28,8 +28,9 @@ export default function RegistryScreen() {
     setRuns,
     deploying,
     setDeploying,
-    status,
-    setStatus,
+    pollError,
+    submitError,
+    setSubmitError,
     loading,
     setLoading,
     fetchData,
@@ -91,25 +92,19 @@ export default function RegistryScreen() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-6">{["basic","pro","vip"].map(t=><button key={t} aria-pressed={t===tier} onClick={()=>setTier(t)} className={clsx("px-6 py-2 font-bold rounded-xl uppercase",t===tier?"bg-slate-900 text-white":"bg-white")}>{t}</button>)}</div>
-      {status && (
+      <ReleaseNotice runs={runs} />
+      {pollError && <p role="alert" className="mb-4 text-sm font-semibold text-rose-700">{pollError}</p>}
+      {submitError && (
         <div
-          className={clsx(
-            "mb-10 p-6 rounded-2xl flex flex-wrap gap-3 items-center justify-between border animate-in slide-in-from-top",
-            status.type === "success"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-100"
-              : "bg-red-50 text-red-700 border-red-100",
-          )}
+          role="alert"
+          className="mb-6 p-4 rounded-2xl flex flex-wrap gap-3 items-center justify-between border bg-red-50 text-red-700 border-red-100"
         >
           <div className="flex flex-wrap items-center gap-4">
-            {status.type === "success" ? (
-              <CheckCircle2 className="w-6 h-6" />
-            ) : (
-              <AlertCircle className="w-6 h-6" />
-            )}
-            <span className="font-bold">{status.msg}</span>
+            <AlertCircle className="w-6 h-6" />
+            <span className="font-bold">{submitError}</span>
           </div>
           <button
-            onClick={() => setStatus(null)}
+            onClick={() => setSubmitError(null)}
             className="text-sm opacity-50 font-bold uppercase"
           >
             Dismiss
@@ -291,7 +286,7 @@ export default function RegistryScreen() {
                               run.status === "success" ||
                                 run.status === "completed"
                                 ? "bg-teal-50 text-teal-600 border-teal-100"
-                                : run.status === "failed"
+                                : ["failed","failure","recovering","halted","timed_out"].includes(run.status)
                                   ? "bg-rose-50 text-rose-600 border-rose-100"
                                   : "bg-amber-50 text-amber-600 border-amber-100",
                             )}

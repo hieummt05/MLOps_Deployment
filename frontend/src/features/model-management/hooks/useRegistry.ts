@@ -5,7 +5,7 @@ import * as modelManagementApi from "@/features/model-management/api";
 import { apiErrorMessage } from "@/lib/api/client";
 import type { DisplayRun, RegisteredModel } from "@/types/domain";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useRegistry() {
   const { user, loading: authLoading } = useAuth();
@@ -18,23 +18,26 @@ export function useRegistry() {
 
   const [deploying, setDeploying] = useState<string | null>(null);
 
-  const [status, setStatus] = useState<{
-    type: "success" | "error";
-    msg: string;
-  } | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pollError, setPollError] = useState<string | null>(null);
+  const pending = useRef<AbortController | null>(null);
 
   const [loading, setLoading] = useState(true);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (force = false) => {
+    if (pending.current && !force) return;
+    pending.current?.abort();
+    const request = new AbortController();
+    pending.current = request;
     try {
-      const token = localStorage.getItem("token");
-      const headers = { Authorization: `Bearer ${token}` };
-      const [modelsRes, githubRunsRes] = await Promise.all([
-        modelManagementApi.listModels({ headers }),
-        modelManagementApi.listGithubRuns({ headers }),
+      const config = { signal: request.signal, timeout: 10000 };
+      const [modelsRes, githubRunsRes] = await Promise.allSettled([
+        modelManagementApi.listModels(config),
+        modelManagementApi.listGithubRuns(config),
       ]);
-
-      setModels(modelsRes.data || []);
+      if (request.signal.aborted) return;
+      if (modelsRes.status === "fulfilled") setModels(modelsRes.value.data || []);
+      if (githubRunsRes.status === "rejected") throw githubRunsRes.reason;
 
       const deployWorkflows = [
         "basic_release.yml",
@@ -42,7 +45,7 @@ export function useRegistry() {
         "manual_build_deploy_model_service.yml",
         "manual_deploy_model.yml",
       ];
-      const githubRuns = (githubRunsRes.data || [])
+      const githubRuns = (githubRunsRes.value.data || [])
         .filter((r) => deployWorkflows.includes(r.path?.split("/").pop() || ""))
         .map((r) => ({
           id: r.id,
@@ -53,58 +56,69 @@ export function useRegistry() {
           raw: r,
         }));
 
-      setStatus(old=>old?.type==="success"&&!githubRuns.some(r=>r.status==="queued")?null:old);
       setRuns(
         githubRuns.sort(
           (a, b) => new Date(b.time).getTime() - new Date(a.time).getTime(),
         ),
       );
+      if (modelsRes.status === "rejected") throw modelsRes.reason;
+      setPollError(null);
     } catch (err) {
-      setStatus({type:"error", msg: apiErrorMessage(err, "Registry unavailable")});
+      if (!request.signal.aborted)
+        setPollError("Release data may be outdated. " + apiErrorMessage(err, "Registry unavailable"));
     } finally {
-      setLoading(false);
+      if (pending.current === request) {
+        pending.current = null;
+        setLoading(false);
+      }
     }
   }, []);
 
   const active = runs.some(r=>["queued","building","published","deploying","verifying","recovering","halted"].includes(r.status));
+  const fastPolling = active || !!pollError;
   useEffect(() => {
     const allowedRoles = ["admin", "ai_engineer", "analyst"];
     if (!authLoading && !allowedRoles.includes(user?.role || ""))
       router.push("/");
     if (allowedRoles.includes(user?.role || "")) {
       fetchData();
-      const interval = setInterval(fetchData, active ? 2000 : 15000);
-      return () => clearInterval(interval);
+      const interval = setInterval(() => fetchData(), fastPolling ? 2000 : 15000);
+      return () => {
+        clearInterval(interval);
+        pending.current?.abort();
+        pending.current = null;
+      };
     }
-  }, [user, authLoading, fetchData, router, active]);
+  }, [user, authLoading, fetchData, router, fastPolling]);
 
   const handleDeploy = async (version: string, modelName: string) => {
     if (!window.confirm(`Change the shared ${modelName} demo to v${version}? This affects all workspaces.`)) return;
     setDeploying(version);
-    setStatus(null);
+    setSubmitError(null);
     try {
       const token = localStorage.getItem("token");
-      await modelManagementApi.promoteModel(null, {
+      const { data } = await modelManagementApi.promoteModel(null, {
         params: { version, model_name: modelName },
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      setStatus({
-        type: "success",
-        msg: `${modelName} v${version} queued for GitOps. Verify the served version after rollout.`,
-      });
-      fetchData();
+      // Show the accepted request immediately, even before the history poll returns.
+      if (data.status === "queued") {
+        const time = new Date(data.time ?? Date.now()).toISOString();
+        const name = `${modelName} → v${version}`;
+        const raw = { id: data.id ?? time, name, path: "basic_release.yml", status: "queued", created_at: time, html_url: "" };
+        setRuns(old => [{ id: raw.id, type: "GitHub (Build/Deploy)", status: raw.status, time, details: name, raw }, ...old]);
+      }
+      await fetchData(true);
     } catch (err) {
-      setStatus({
-        type: "error",
-        msg: apiErrorMessage(err, "Error deploying model"),
-      });
+      setSubmitError(apiErrorMessage(err, "Error deploying model"));
+      void fetchData(true);
     } finally {
       setDeploying(null);
     }
   };
   return {
-    active,
+    active: active || !!pollError,
     user,
     authLoading,
     router,
@@ -114,8 +128,9 @@ export function useRegistry() {
     setRuns,
     deploying,
     setDeploying,
-    status,
-    setStatus,
+    pollError,
+    submitError,
+    setSubmitError,
     loading,
     setLoading,
     fetchData,
