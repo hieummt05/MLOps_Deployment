@@ -121,14 +121,9 @@ ReportLatex_English/
 /demo-measurement-*.json
 /k8s/table3-original-aws-transcript-recovered-20260703/source_fragments/*.transcript-recovered.txt
 
-## Only the root docs referenced by README should be visible by default
-!/docs/
-/docs/*
-!/docs/API_CONTRACT.md
-!/docs/REFACTOR_GUIDE.md
-!/docs/REFACTOR_CHANGELOG.md
-!/docs/REFACTOR_VALIDATION.md
-!/docs/REFACTOR_BACKLOG.md
+## Keep thesis and internal lifecycle documentation local.
+/docs/
+/scripts/lifecycle/*.md
 
 # Private data: keep these root directories on disk only.
 /data/
